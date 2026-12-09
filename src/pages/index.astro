@@ -1,0 +1,377 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatDate, getCleanExcerpt, getPostUrl, getReadingTime, getSortedPosts, getTagMap } from '../utils/posts';
+
+const posts = await getSortedPosts();
+const tagMap = getTagMap(posts);
+const topTags = tagMap.slice(0, 8);
+---
+
+<BaseLayout watermark="WDREAM">
+  <div class="site-status-band">
+    <span class="status-left">
+      <span class="signal" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>WDREAM.SITE<span class="slash">//</span>INDEX</span>
+    </span>
+  </div>
+
+  <section class="editorial-hero">
+    <div class="hero-left">
+      <h1 class="hero-display">
+        { 'Wdream' }
+        <span>Notes &amp; Code.</span>
+      </h1>
+    </div>
+    <div class="hero-right">
+      <p class="hero-lead">
+        记录计算机基础、Unity 2D 开发、逆向分析、算法与日常折腾笔记。
+      </p>
+      <div class="hero-actions">
+        <a href="/archive" class="btn btn-primary">全部文章 →</a>
+        <button type="button" class="btn" data-search-open>站内搜索</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="articles-section">
+    <div class="section-head">
+      <div class="section-title-wrap">
+        <span class="section-idx font-mono">01</span>
+        <h2>全部文章</h2>
+        <span class="en-sub">LATEST<span class="slash">//</span>POSTS</span>
+      </div>
+    </div>
+
+    <div class="filter-strip" role="tablist" aria-label="按标签筛选文章">
+      <button type="button" class="filter-btn is-active" data-feed-tab="">
+        全部
+      </button>
+      {topTags.map(([tag]) => (
+        <button type="button" class="filter-btn" data-feed-tab={tag}>
+          {tag}
+        </button>
+      ))}
+      <a href="/tags" class="filter-btn filter-more">全部标签 →</a>
+    </div>
+
+    <div class="article-list">
+      {posts.map((post) => {
+        const dateStr = formatDate(post.data.date);
+        const readingTime = getReadingTime(post.body);
+        const excerpt = post.data.description || getCleanExcerpt(post.body, post.data.title, 130);
+        return (
+          <a
+            href={getPostUrl(post)}
+            class="article-item surface-card hud-card"
+            data-feed-row
+            data-tags={post.data.tags.join(',')}
+          >
+            <div class="item-meta-row">
+              <time class="font-mono item-date" datetime={dateStr}>{dateStr}</time>
+              <span class="meta-dot">·</span>
+              <span class="font-mono item-read">约 {readingTime} 分钟</span>
+              {post.data.tags.length > 0 && (
+                <div class="item-tags">
+                  {post.data.tags.slice(0, 3).map((tag) => (
+                    <span class="tag-chip">#{tag}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div class="item-title-row">
+              <h3 class="item-title">{post.data.title}</h3>
+              <span class="item-arrow font-mono" aria-hidden="true">→</span>
+            </div>
+
+            {excerpt && <p class="item-excerpt">{excerpt}</p>}
+          </a>
+        );
+      })}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .status-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .editorial-hero {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    align-items: end;
+    gap: 36px;
+    padding: 20px 0 40px;
+    margin-bottom: 34px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .hero-display {
+    margin: 0;
+    font-size: clamp(42px, 5.2vw, 72px);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    color: var(--text);
+  }
+
+  .hero-display span {
+    display: block;
+    color: var(--text-muted);
+  }
+
+  .hero-right {
+    padding-left: 28px;
+    border-left: 1px solid var(--line);
+  }
+
+  .hero-lead {
+    margin: 0 0 18px;
+    font-size: 14.5px;
+    line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .section-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-idx {
+    --cut: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 7px;
+    border-radius: 0;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut))
+    );
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .section-title-wrap h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .filter-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 20px;
+  }
+
+  .filter-btn {
+    --cut: 5px;
+    --frame: var(--line);
+    padding: 5px 12px;
+    border-radius: 0;
+    border: 1px solid var(--frame);
+    background-color: var(--bg-card);
+    background-image:
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px)),
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px));
+    background-size: var(--cut) var(--cut);
+    background-position: top right, bottom left;
+    background-repeat: no-repeat;
+    background-origin: border-box;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut))
+    );
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+
+  .filter-btn:hover {
+    --frame: var(--text);
+    border-color: var(--frame);
+    background-color: var(--text);
+    color: var(--bg);
+  }
+
+  .filter-btn.is-active {
+    --frame: var(--accent);
+    border-color: var(--frame);
+    background-color: var(--accent);
+    color: var(--accent-fg);
+    font-weight: 600;
+  }
+
+  .filter-more {
+    margin-left: auto;
+  }
+
+  .article-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .article-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px 24px;
+  }
+
+  .article-item[hidden] {
+    display: none;
+  }
+
+  .article-item:hover {
+    background-color: var(--bg-card-hover);
+  }
+
+  .item-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  .meta-dot {
+    opacity: 0.6;
+  }
+
+  .item-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: 4px;
+  }
+
+  .item-title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .item-title {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 700;
+    line-height: 1.38;
+    color: var(--text);
+  }
+
+  .item-arrow {
+    font-size: 15px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    transition: transform 0.16s ease, color 0.16s ease;
+  }
+
+  .article-item:hover .item-arrow {
+    transform: translateX(3px);
+    color: var(--accent-text);
+  }
+
+  .item-excerpt {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.62;
+    color: var(--text-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  @media (max-width: 960px) {
+    .editorial-hero {
+      grid-template-columns: 1fr;
+      gap: 20px;
+      padding: 12px 0 28px;
+    }
+
+    .hero-right {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .article-item {
+      padding: 16px 18px;
+    }
+
+    .filter-more {
+      margin-left: 0;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    if (window.__indexFeedBound) return;
+    window.__indexFeedBound = true;
+
+    function initFeedTabs() {
+      const tabs = Array.from(document.querySelectorAll('[data-feed-tab]'));
+      const rows = Array.from(document.querySelectorAll('[data-feed-row]'));
+      if (!tabs.length || !rows.length) return;
+
+      tabs.forEach((tab) => {
+        if (tab.dataset.bound) return;
+        tab.dataset.bound = '1';
+        tab.addEventListener('click', () => {
+          const selected = tab.getAttribute('data-feed-tab') || '';
+          tabs.forEach((t) => t.classList.toggle('is-active', t === tab));
+
+          rows.forEach((row) => {
+            const tags = (row.getAttribute('data-tags') || '').split(',');
+            const match = !selected || tags.includes(selected);
+            if (match) {
+              row.removeAttribute('hidden');
+            } else {
+              row.setAttribute('hidden', '');
+            }
+          });
+        });
+      });
+    }
+
+    initFeedTabs();
+    document.addEventListener('astro:page-load', initFeedTabs);
+  })();
+</script>

@@ -1,0 +1,141 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatDate, getPostUrl, getSortedPosts, type PostEntry } from '../utils/posts';
+
+const posts = await getSortedPosts();
+const byYear = new Map<number, PostEntry[]>();
+for (const post of posts) {
+  const year = post.data.date.getUTCFullYear();
+  const list = byYear.get(year) || [];
+  list.push(post);
+  byYear.set(year, list);
+}
+const years = Array.from(byYear.entries()).sort((a, b) => b[0] - a[0]);
+---
+
+<BaseLayout title="全部文章" description={`共 ${posts.length} 篇文章的时间线列表`} watermark="POSTS">
+  <header class="page-header">
+    <div class="page-eyebrow">POSTS<span class="slash">//</span>02</div>
+    <h1 class="page-title">全部文章</h1>
+  </header>
+
+  <div class="archive-list">
+    {years.map(([year, yearPosts]) => (
+      <section class="archive-year surface-card">
+        <div class="year-head">
+          <h2>{year}</h2>
+          <span class="year-count font-mono">{yearPosts.length} 篇</span>
+        </div>
+        <ul class="year-items">
+          {yearPosts.map((post) => (
+            <li class="year-item">
+              <time class="font-mono" datetime={formatDate(post.data.date)}>{formatDate(post.data.date)}</time>
+              <a href={getPostUrl(post)} class="item-link">{post.data.title}</a>
+              <div class="item-tags">
+                {post.data.tags.slice(0, 3).map((tag) => (
+                  <a href={`/tags#${encodeURIComponent(tag)}`} class="tag-chip">
+                    #{tag}
+                  </a>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</BaseLayout>
+
+<style>
+  .archive-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .archive-year {
+    padding: 20px 24px;
+  }
+
+  .archive-year:hover {
+    border-color: var(--line);
+  }
+
+  .year-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .year-head h2 {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+
+  .year-count {
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  .year-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .year-item {
+    display: grid;
+    grid-template-columns: 98px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 7px 10px;
+    border-radius: 0;
+    transition: background-color 0.15s ease;
+  }
+
+  .year-item:hover {
+    background: var(--bg-card-hover);
+  }
+
+  .year-item time {
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  .item-link {
+    color: var(--text);
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  .item-link:hover {
+    color: var(--accent-text);
+  }
+
+  .item-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  @media (max-width: 720px) {
+    .year-item {
+      grid-template-columns: 1fr;
+      gap: 4px;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+    }
+
+    .year-item:last-child {
+      border-bottom: 0;
+    }
+  }
+</style>

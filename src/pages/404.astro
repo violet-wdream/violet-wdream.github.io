@@ -1,0 +1,54 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="404 - 页面未找到" description="你来到了没有知识的荒原 :(" watermark="404">
+  <section class="not-found surface-card">
+    <div class="page-eyebrow">ERROR<span class="slash">//</span>404</div>
+    <p class="code font-mono">404</p>
+    <h1>页面未找到</h1>
+    <p class="desc">你来到了没有知识的荒原 :(</p>
+    <div class="actions">
+      <a href="/" class="btn btn-primary">返回首页</a>
+      <button type="button" class="btn" data-search-open>站内搜索</button>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .not-found {
+    max-width: 520px;
+    margin: 48px auto;
+    padding: 44px 28px;
+    text-align: center;
+  }
+
+  .not-found:hover {
+    border-color: var(--line);
+  }
+
+  .code {
+    margin: 0;
+    font-size: 4.2rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--accent-text);
+  }
+
+  h1 {
+    margin: 14px 0 6px;
+    font-size: 1.45rem;
+  }
+
+  .desc {
+    margin: 0 0 24px;
+    color: var(--text-muted);
+  }
+
+  .actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+</style>

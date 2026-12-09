@@ -1,0 +1,159 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const categories = [
+  {
+    code: '01',
+    name: '资源类',
+    links: [
+      { title: '磁力狗', url: 'http://clg6.icu/?from=cliapp?from=clg34cc' },
+      { title: '免费图标 SVG / PNG / ICO / ICNS', url: 'https://icon-icons.com/zh/' },
+      { title: 'PPT 模板 (SlideHunter)', url: 'https://slidehunter.com/' },
+      { title: '下载 Android 应用程序 (Uptodown)', url: 'https://cn.uptodown.com/' },
+      { title: '南+ South Plus', url: 'https://www.south-plus.net/' },
+      { title: 'ACG 动漫导航网', url: 'https://www.acgdh.cc/author/1' },
+      { title: 'Z-Library', url: 'https://zh.singlelogin.re/' },
+    ],
+  },
+  {
+    code: '02',
+    name: '学习类',
+    links: [
+      { title: 'Rust Exercism', url: 'https://exercism.org/tracks/rust/exercises' },
+      { title: 'Graph Editor', url: 'https://csacademy.com/app/graph_editor' },
+      { title: '数据结构可视化 (USFCA)', url: 'https://www.cs.usfca.edu/~galles/visualization/Algorithms.html' },
+      { title: 'USTC VLab Verilog OJ', url: 'https://verilogoj.ustc.edu.cn/oj/' },
+      { title: '洛谷', url: 'https://www.luogu.com.cn/' },
+    ],
+  },
+  {
+    code: '03',
+    name: '工具类',
+    links: [
+      { title: '在线抠图', url: 'https://miankoutupian.com/image/search/杰斯顿' },
+      { title: 'Word 代码块高亮', url: 'http://www.codeinword.com/' },
+      { title: '电子书格式转换 (Convertio)', url: 'https://convertio.co/zh/ebook-converter/' },
+      { title: '在线 LaTeX 公式编辑器', url: 'https://www.latexlive.com/home##' },
+      { title: '在线工具大全', url: 'https://www.lddgo.net/base/class?classID=2' },
+      { title: '在线工具导航网站', url: 'https://www.tboxn.com/' },
+      { title: 'PRTS Wiki', url: 'https://prts.wiki/w/浊心斯卡蒂' },
+      { title: 'SakuraFrp', url: 'https://www.natfrp.com/user/' },
+      { title: '翻译 PDF / 图片 (PicCopilot)', url: 'https://www.piccopilot.com/translate' },
+      { title: 'MC 百科 (Minecraft 中文 MOD 百科)', url: 'https://www.mcmod.cn/' },
+      { title: 'OUC 邮箱别名入口', url: 'https://bpm.ouc.edu.cn/' },
+      { title: 'Emoji Kitchen', url: 'https://emojikitchen.dev/' },
+    ],
+  },
+];
+---
+
+<BaseLayout title="工具箱" description="常用资源、学习网站与在线工具导航" watermark="TOOLS">
+  <header class="page-header">
+    <div class="page-eyebrow">TOOLS<span class="slash">//</span>05</div>
+    <h1 class="page-title">工具导航</h1>
+  </header>
+
+  <div class="support-grid">
+    {categories.map((cat) => (
+      <section class="support-card surface-card">
+        <div class="cat-head">
+          <span class="cat-code font-mono">{cat.code}</span>
+          <h2>{cat.name}</h2>
+        </div>
+        <ul class="link-list">
+          {cat.links.map((item) => (
+            <li>
+              <a href={item.url} target="_blank" rel="noopener noreferrer">
+                <span>{item.title}</span>
+                <span class="ext-arrow font-mono" aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</BaseLayout>
+
+<style>
+  .support-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 16px;
+  }
+
+  .support-card {
+    padding: 20px 22px;
+  }
+
+  .support-card:hover {
+    border-color: var(--line);
+  }
+
+  .cat-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .cat-code {
+    --cut: 4px;
+    padding: 2px 7px;
+    border-radius: 0;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut))
+    );
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .cat-head h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
+  .link-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .link-list a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 0;
+    color: var(--text-secondary);
+    font-size: 13.5px;
+  }
+
+  .link-list a:hover {
+    background: var(--bg-card-hover);
+    color: var(--text);
+  }
+
+  .ext-arrow {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .link-list a:hover .ext-arrow {
+    color: var(--accent-text);
+  }
+</style>

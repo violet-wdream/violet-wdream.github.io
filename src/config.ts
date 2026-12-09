@@ -1,0 +1,42 @@
+export type NavIcon = 'home' | 'archive' | 'tag' | 'film' | 'compass' | 'layers' | 'user';
+
+export interface NavItem {
+  title: string;
+  en: string;
+  href: string;
+  icon: NavIcon;
+}
+
+export const SITE = {
+  title: 'Wdream',
+  subtitle: '开发笔记与个人博客',
+  description: "The Sky's The Limit.",
+  avatar: '/images/avatar.jpg',
+  cover: '/images/background-cover3.jpg',
+  avatarDesc: '(❁´◡`❁)',
+  url: 'https://wdream.site',
+  livereUid: 'MTAyMC82MDE4OS8zNjY1Nw==',
+  assetBaseUrl: (import.meta.env.PUBLIC_ASSET_BASE_URL || '').replace(/\/$/, ''),
+  social: {
+    live2dhub: 'https://live2dhub.com/u/twistzz/summary',
+    github: 'https://github.com/violet-wdream',
+    bilibili: 'https://space.bilibili.com/439305206',
+    qq: '2654887279',
+  },
+  nav: [
+    { title: '首页', en: 'HOME', href: '/', icon: 'home' },
+    { title: '文章', en: 'POSTS', href: '/archive', icon: 'archive' },
+    { title: '标签', en: 'TAGS', href: '/tags', icon: 'tag' },
+    { title: '番剧', en: 'ANIME', href: '/anime', icon: 'film' },
+    { title: '工具箱', en: 'TOOLS', href: '/support', icon: 'compass' },
+    { title: 'Spine 展示', en: 'SPINE', href: '/spine', icon: 'layers' },
+    { title: '关于我', en: 'ABOUT', href: '/about', icon: 'user' },
+  ] satisfies NavItem[],
+};
+
+export function resolveExternalAsset(path: string): string {
+  if (!path) return path;
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return SITE.assetBaseUrl ? `${SITE.assetBaseUrl}${normalized}` : normalized;
+}

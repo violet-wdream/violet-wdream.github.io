@@ -1,0 +1,72 @@
+---
+import { SITE } from '../config';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p class="footer-copy">
+      &copy; {year} {SITE.title} · Powered by <a href="https://astro.build" target="_blank" rel="noopener noreferrer">Astro</a>
+    </p>
+    <div class="footer-links">
+      <a href={SITE.social.live2dhub} target="_blank" rel="noopener noreferrer">Live2Dhub</a>
+      <a href={SITE.social.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href={SITE.social.bilibili} target="_blank" rel="noopener noreferrer">B站</a>
+      <a href="/feed.xml">RSS</a>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-left: var(--rail-w);
+    width: calc(100% - var(--rail-w));
+    background: var(--bg-rail);
+    border-top: 1px solid var(--line);
+    color: var(--text-muted);
+  }
+
+  .footer-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 20px 44px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+  }
+
+  .footer-copy {
+    margin: 0;
+  }
+
+  .footer-links {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .site-footer a:hover {
+    color: var(--accent-text);
+  }
+
+  @media (max-width: 1100px) and (min-width: 861px) {
+    .footer-inner {
+      padding: 18px 28px;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .site-footer {
+      margin-left: 0;
+      width: 100%;
+    }
+
+    .footer-inner {
+      padding: 20px 18px;
+    }
+  }
+</style>

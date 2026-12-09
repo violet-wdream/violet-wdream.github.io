@@ -1,0 +1,124 @@
+---
+import { SITE } from '../config';
+---
+
+<div id="l2d-persist-root" transition:persist="l2d-root">
+  <div id="l2d-stage-host"></div>
+
+  <div id="l2d-select-wrap">
+    <select id="modelIndexSelect" title="选择 Live2D 模型" aria-label="选择 Live2D 模型"></select>
+  </div>
+
+  <div id="l2d-toast" class="l2d-toast card" hidden></div>
+</div>
+
+<style>
+  .l2d-toast {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 120;
+    padding: 0.75rem 1rem;
+    font-size: 0.85rem;
+    color: var(--text);
+    max-width: 320px;
+    box-shadow: none;
+  }
+</style>
+
+<script is:inline define:vars={{ assetBaseUrl: SITE.assetBaseUrl }}>
+  window.__ASSET_BASE_URL__ = assetBaseUrl;
+
+  (function () {
+    if (window.__l2dInit) return;
+    window.__l2dInit = true;
+
+    const STORAGE_KEY = 'l2d-enabled';
+    const btn = document.getElementById('l2d-toggle-btn');
+    const toast = document.getElementById('l2d-toast');
+    if (!btn) return;
+
+    let loaded = false;
+    let active = false;
+    let loading = false;
+
+    function showToast(msg) {
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.removeAttribute('hidden');
+      setTimeout(() => toast.setAttribute('hidden', ''), 4500);
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = false;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('Failed to load ' + src));
+        document.body.appendChild(s);
+      });
+    }
+
+    function loadCss(href) {
+      if (document.querySelector(`link[href="${href}"]`)) return;
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      document.head.appendChild(link);
+    }
+
+    async function enableL2D() {
+      if (loading) return;
+      loading = true;
+      btn.setAttribute('aria-pressed', 'true');
+      try {
+        if (!loaded) {
+          loadCss('/css/L2d/l2d.css');
+          await loadScript('/js/L2d/l2d.js');
+          await loadScript('/js/icon/icon.js');
+          await loadScript('/js/icon/oml2DIcons.js');
+          await loadScript('/js/L2d/modelLoader.js');
+          await window.OML2DStart();
+          loaded = true;
+        } else if (window.OML2DResume) {
+          window.OML2DResume();
+        }
+        active = true;
+        localStorage.setItem(STORAGE_KEY, '1');
+      } catch (err) {
+        console.error('Live2D 加载失败:', err);
+        btn.setAttribute('aria-pressed', 'false');
+        localStorage.setItem(STORAGE_KEY, '0');
+        showToast('Live2D 模型资源未就绪（本地请确认 assets/l2d 存在，线上需配置 PUBLIC_ASSET_BASE_URL）。');
+      } finally {
+        loading = false;
+      }
+    }
+
+    function disableL2D() {
+      active = false;
+      btn.setAttribute('aria-pressed', 'false');
+      localStorage.setItem(STORAGE_KEY, '0');
+      if (window.OML2DStop) {
+        window.OML2DStop();
+      }
+    }
+
+    btn.addEventListener('click', function () {
+      if (active) disableL2D();
+      else enableL2D();
+    });
+
+    document.addEventListener('astro:page-load', function () {
+      const currentBtn = document.getElementById('l2d-toggle-btn');
+      if (currentBtn) {
+        currentBtn.setAttribute('aria-pressed', String(active));
+      }
+    });
+
+    if (localStorage.getItem(STORAGE_KEY) === '1') {
+      enableL2D();
+    }
+  })();
+</script>

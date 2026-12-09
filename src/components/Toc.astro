@@ -1,0 +1,274 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+
+interface TocItem extends MarkdownHeading {
+  children: MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+const filtered = headings.filter((h) => h.depth >= 2 && h.depth <= 4);
+
+const grouped: TocItem[] = [];
+for (const h of filtered) {
+  if (h.depth === 2 || grouped.length === 0) {
+    grouped.push({ ...h, children: [] });
+  } else {
+    grouped[grouped.length - 1].children.push(h);
+  }
+}
+---
+
+{filtered.length > 0 && (
+  <aside class="toc-aside" aria-label="文章目录">
+    <div class="toc-card surface-card" id="post-toc">
+      <button type="button" class="toc-header" id="toc-toggle" aria-expanded="true">
+        <span>目录</span>
+        <span class="toc-chevron font-mono">▾</span>
+      </button>
+      <nav class="toc-body">
+        <ul class="toc-list">
+          {grouped.map((group) => (
+            <li class="toc-group">
+              <div class="toc-row">
+                {group.children.length > 0 && (
+                  <button
+                    type="button"
+                    class="toc-fold-btn font-mono"
+                    aria-label="展开或折叠子目录"
+                    data-toc-fold
+                  >
+                    +
+                  </button>
+                )}
+                <a href={`#${group.slug}`} class="toc-link toc-depth-2">
+                  {group.text}
+                </a>
+              </div>
+              {group.children.length > 0 && (
+                <ul class="toc-sublist is-folded">
+                  {group.children.map((child) => (
+                    <li>
+                      <a
+                        href={`#${child.slug}`}
+                        class:list={['toc-link', `toc-depth-${child.depth}`]}
+                      >
+                        {child.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  </aside>
+)}
+
+<style>
+  .toc-aside {
+    position: sticky;
+    top: 104px;
+    align-self: start;
+    max-height: calc(100vh - 124px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .toc-card {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 124px);
+  }
+
+  .toc-header {
+    width: 100%;
+    padding: 10px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-rail);
+    color: var(--text);
+    font-weight: 600;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+
+  .toc-body {
+    padding: 10px 12px;
+    overflow-y: auto;
+  }
+
+  .toc-card.is-collapsed .toc-body {
+    display: none;
+  }
+
+  .toc-card.is-collapsed .toc-chevron {
+    transform: rotate(-90deg);
+  }
+
+  .toc-list,
+  .toc-sublist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .toc-sublist {
+    padding-left: 12px;
+    margin-left: 7px;
+    border-left: 1px solid var(--line);
+  }
+
+  .toc-sublist.is-folded {
+    display: none;
+  }
+
+  .toc-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .toc-fold-btn {
+    border: 1px solid var(--line);
+    background: var(--bg-code);
+    color: var(--text-muted);
+    border-radius: 0;
+    cursor: pointer;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    font-size: 12px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .toc-fold-btn.is-open {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+  }
+
+  .toc-link {
+    display: block;
+    padding: 4px 8px;
+    border-radius: 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+    flex: 1;
+  }
+
+  .toc-depth-3 {
+    font-size: 12.5px;
+  }
+
+  .toc-depth-4 {
+    font-size: 12px;
+    padding-left: 12px;
+    color: var(--text-muted);
+  }
+
+  .toc-link:hover {
+    color: var(--text);
+    background: var(--bg-card-hover);
+  }
+
+  .toc-link.is-active {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    if (window.__tocBound) return;
+    window.__tocBound = true;
+
+    let activeObserver = null;
+
+    function cleanupObserver() {
+      if (activeObserver) {
+        activeObserver.disconnect();
+        activeObserver = null;
+      }
+    }
+
+    function initToc() {
+      cleanupObserver();
+
+      const tocCard = document.getElementById('post-toc');
+      const tocToggle = document.getElementById('toc-toggle');
+      if (tocToggle && tocCard && !tocToggle.dataset.bound) {
+        tocToggle.dataset.bound = '1';
+        tocToggle.addEventListener('click', function () {
+          const collapsed = tocCard.classList.toggle('is-collapsed');
+          tocToggle.setAttribute('aria-expanded', String(!collapsed));
+        });
+      }
+
+      document.querySelectorAll('[data-toc-fold]').forEach(function (btn) {
+        if (btn.dataset.bound) return;
+        btn.dataset.bound = '1';
+        btn.addEventListener('click', function () {
+          const group = btn.closest('.toc-group');
+          const sub = group ? group.querySelector('.toc-sublist') : null;
+          if (!sub) return;
+          const open = !sub.classList.toggle('is-folded');
+          btn.classList.toggle('is-open', open);
+          btn.textContent = open ? '−' : '+';
+        });
+      });
+
+      const links = Array.from(document.querySelectorAll('.toc-link'));
+      if (!links.length) return;
+
+      const headingEls = links
+        .map((link) => {
+          const id = decodeURIComponent((link.getAttribute('href') || '').slice(1));
+          return id ? document.getElementById(id) : null;
+        })
+        .filter(Boolean);
+
+      if (!headingEls.length || !('IntersectionObserver' in window)) return;
+
+      const setActive = (id) => {
+        links.forEach((link) => {
+          const target = decodeURIComponent((link.getAttribute('href') || '').slice(1));
+          link.classList.toggle('is-active', target === id);
+        });
+      };
+
+      activeObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              setActive(entry.target.id);
+              break;
+            }
+          }
+        },
+        { rootMargin: '-40px 0px -72% 0px', threshold: 0 }
+      );
+
+      headingEls.forEach((el) => activeObserver.observe(el));
+    }
+
+    initToc();
+    document.addEventListener('astro:page-load', initToc);
+    document.addEventListener('astro:before-swap', cleanupObserver);
+  })();
+</script>
