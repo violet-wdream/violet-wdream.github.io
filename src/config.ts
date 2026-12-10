@@ -12,7 +12,6 @@ export const SITE = {
   subtitle: '开发笔记与个人博客',
   description: "The Sky's The Limit.",
   avatar: '/images/avatar.jpg',
-  cover: '/images/background-cover3.jpg',
   avatarDesc: '(❁´◡`❁)',
   url: 'https://wdream.site',
   livereUid: 'MTAyMC82MDE4OS8zNjY1Nw==',
