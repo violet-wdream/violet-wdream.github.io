@@ -15,7 +15,6 @@ const iconPaths: Record<NavIcon, string> = {
   tag: 'M12 3H5v7l9 9 7-7-9-9Z M8.5 7.5h.01',
   film: 'M3 5h18v14H3Z M7 5v14 M17 5v14 M3 9h4 M3 15h4 M17 9h4 M17 15h4',
   compass: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M15.5 8.5l-2.2 5.2-5.3 2.3 2.2-5.2 5.3-2.3Z',
-  layers: 'M12 3 3 8l9 5 9-5-9-5Z M3 12.5l9 5 9-5 M3 17l9 5 9-5',
   user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
 };
 
@@ -48,7 +47,6 @@ const overlayInitialStyle = activeIndex >= 0
               href={item.href}
               class:list={['rail-link', { 'is-active': isActive(item.href) }]}
               aria-current={isActive(item.href) ? 'page' : undefined}
-              data-astro-reload={item.href === '/spine' ? '' : undefined}
               data-nav-idx={i}
               title={item.title}
             >

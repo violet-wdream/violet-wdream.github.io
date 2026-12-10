@@ -1,4 +1,4 @@
-export type NavIcon = 'home' | 'archive' | 'tag' | 'film' | 'compass' | 'layers' | 'user';
+export type NavIcon = 'home' | 'archive' | 'tag' | 'film' | 'compass' | 'user';
 
 export interface NavItem {
   title: string;
@@ -29,7 +29,6 @@ export const SITE = {
     { title: '标签', en: 'TAGS', href: '/tags', icon: 'tag' },
     { title: '番剧', en: 'ANIME', href: '/anime', icon: 'film' },
     { title: '工具箱', en: 'TOOLS', href: '/support', icon: 'compass' },
-    { title: 'Spine 展示', en: 'SPINE', href: '/spine', icon: 'layers' },
     { title: '关于我', en: 'ABOUT', href: '/about', icon: 'user' },
   ] satisfies NavItem[],
 };

@@ -11,6 +11,7 @@ import { SITE } from '../config';
 >
   <div id="l2d-stage-wrap" class="l2d-stage-wrap">
     <div id="l2d-canvas-host" class="l2d-canvas-host" title="拖拽移动 / 滚轮缩放 / 点击互动 / 双击复位"></div>
+    <div id="l2d-spine-host" class="l2d-canvas-host" title="拖拽移动 / 滚轮缩放 / 点击切换动作 / 双击复位" hidden></div>
     <div id="l2d-loading" class="l2d-loading font-mono" hidden>LOADING...</div>
 
     <div id="l2d-bar" class="l2d-bar" role="toolbar" aria-label="Live2D 控制条">
@@ -63,16 +64,24 @@ import { SITE } from '../config';
     L2D <span class="slash">//</span> DOCKED
   </button>
 
-  <div id="l2d-picker" class="l2d-picker" role="dialog" aria-label="选择 Live2D 模型" hidden>
+  <div id="l2d-picker" class="l2d-picker" role="dialog" aria-label="选择模型" hidden>
     <div class="l2d-picker-head">
       <span class="en-sub">MODELS<span class="slash">//</span><span id="l2d-total-count">000</span></span>
       <button type="button" id="l2d-picker-close" class="l2d-btn l2d-btn-icon font-mono" aria-label="关闭模型列表">×</button>
+    </div>
+    <div class="l2d-seg-group l2d-seg-2" role="tablist" aria-label="模型引擎分组">
+      <button type="button" class="l2d-seg-btn font-mono is-active" data-l2d-tab="live2d" role="tab" aria-selected="true">
+        LIVE2D // <span id="l2d-count-live2d">000</span>
+      </button>
+      <button type="button" class="l2d-seg-btn font-mono" data-l2d-tab="spine" role="tab" aria-selected="false">
+        SPINE // <span id="l2d-count-spine">000</span>
+      </button>
     </div>
     <input
       type="search"
       id="l2d-search"
       class="l2d-search font-mono"
-      placeholder="搜索模型名称..."
+      placeholder="搜索模型名称 / 版本..."
       autocomplete="off"
     />
     <div id="l2d-list" class="l2d-list" role="listbox" aria-label="模型列表"></div>
@@ -80,7 +89,7 @@ import { SITE } from '../config';
 
   <div id="l2d-motion-panel" class="l2d-picker l2d-motion-panel" role="dialog" aria-label="选择动作与表情" hidden>
     <div class="l2d-picker-head">
-      <span class="en-sub">MOTIONS<span class="slash">//</span><span id="l2d-motion-count">00</span></span>
+      <span class="en-sub"><span id="l2d-motion-heading">MOTIONS</span><span class="slash">//</span><span id="l2d-motion-count">00</span></span>
       <div class="l2d-picker-actions">
         <button type="button" id="l2d-motion-random" class="l2d-btn font-mono" title="随机播放动作">RANDOM</button>
         <button type="button" id="l2d-motion-close" class="l2d-btn l2d-btn-icon font-mono" aria-label="关闭动作列表">×</button>
@@ -89,17 +98,17 @@ import { SITE } from '../config';
     <div id="l2d-motion-list" class="l2d-list l2d-motion-list" role="listbox" aria-label="动作与表情列表"></div>
   </div>
 
-  <div id="l2d-settings-panel" class="l2d-picker l2d-settings-panel" role="dialog" aria-label="Live2D 渲染设置" hidden>
+  <div id="l2d-settings-panel" class="l2d-picker l2d-settings-panel" role="dialog" aria-label="渲染设置" hidden>
     <div class="l2d-picker-head">
       <span class="en-sub">RENDER<span class="slash">//</span>CFG</span>
       <div class="l2d-picker-actions">
-        <button type="button" id="l2d-settings-reset" class="l2d-btn font-mono" title="恢复默认压缩设置">DEFAULT</button>
+        <button type="button" id="l2d-settings-reset" class="l2d-btn font-mono" title="恢复默认设置">DEFAULT</button>
         <button type="button" id="l2d-settings-close" class="l2d-btn l2d-btn-icon font-mono" aria-label="关闭渲染设置">×</button>
       </div>
     </div>
 
     <div class="l2d-settings-body">
-      <div class="l2d-setting-row">
+      <div class="l2d-setting-row" data-cfg-scope="live2d">
         <span class="l2d-setting-label font-mono"><span>PRESET</span><span class="l2d-setting-zh">画质预设</span></span>
         <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="预设画质">
           <button type="button" class="l2d-seg-btn font-mono" data-l2d-preset="eco">ECO</button>
@@ -117,7 +126,7 @@ import { SITE } from '../config';
         </div>
       </div>
 
-      <div class="l2d-setting-row">
+      <div class="l2d-setting-row" data-cfg-scope="live2d">
         <span class="l2d-setting-label font-mono"><span>MOUSE FOLLOW</span><span class="l2d-setting-zh">鼠标跟随</span></span>
         <div class="l2d-seg-group l2d-seg-2" role="group" aria-label="鼠标跟随">
           <button type="button" class="l2d-seg-btn font-mono" data-l2d-follow="0">OFF</button>
@@ -125,12 +134,64 @@ import { SITE } from '../config';
         </div>
       </div>
 
-      <div class="l2d-setting-row">
+      <div class="l2d-setting-row" data-cfg-scope="live2d">
         <span class="l2d-setting-label font-mono"><span>TEXTURE LOD</span><span class="l2d-setting-zh">贴图压缩</span></span>
         <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="贴图压缩等级">
           <button type="button" class="l2d-seg-btn font-mono" data-l2d-lod="quarter">1/4</button>
           <button type="button" class="l2d-seg-btn font-mono" data-l2d-lod="half">1/2</button>
           <button type="button" class="l2d-seg-btn font-mono" data-l2d-lod="full">FULL</button>
+        </div>
+      </div>
+
+      <div class="l2d-setting-row" data-cfg-scope="live2d">
+        <span class="l2d-setting-label font-mono"><span>ANISOTROPY</span><span class="l2d-setting-zh">各向异性过滤</span></span>
+        <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="各向异性过滤">
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aniso="1">OFF</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aniso="2">2X</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aniso="4">4X</button>
+        </div>
+      </div>
+
+      <div class="l2d-setting-row" data-cfg-scope="spine" hidden>
+        <span class="l2d-setting-label font-mono"><span>SPEED</span><span class="l2d-setting-zh">播放倍速</span></span>
+        <div class="l2d-seg-group l2d-seg-4" role="group" aria-label="Spine 播放倍速">
+          <button type="button" class="l2d-seg-btn font-mono" data-spine-speed="0.5">0.5x</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-spine-speed="1">1.0x</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-spine-speed="1.5">1.5x</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-spine-speed="2">2.0x</button>
+        </div>
+      </div>
+
+      <div class="l2d-setting-row" data-cfg-scope="spine" hidden>
+        <span class="l2d-setting-label font-mono"><span>LOOP</span><span class="l2d-setting-zh">循环播放</span></span>
+        <div class="l2d-seg-group l2d-seg-2" role="group" aria-label="循环播放">
+          <button type="button" class="l2d-seg-btn font-mono" data-spine-loop="0">OFF</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-spine-loop="1">ON</button>
+        </div>
+      </div>
+
+      <div class="l2d-setting-row" data-cfg-scope="spine" hidden>
+        <span class="l2d-setting-label font-mono"><span>PMA</span><span class="l2d-setting-zh">预乘透明</span></span>
+        <div class="l2d-seg-group l2d-seg-2" role="group" aria-label="预乘 Alpha">
+          <button type="button" class="l2d-seg-btn font-mono" data-spine-pma="0">OFF</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-spine-pma="1">ON</button>
+        </div>
+      </div>
+
+      <div class="l2d-setting-row" data-cfg-scope="spine" hidden>
+        <span class="l2d-setting-label font-mono"><span>MIX TIME</span><span class="l2d-setting-zh">动作融合</span></span>
+        <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="动作混合时间">
+          <button type="button" class="l2d-seg-btn font-mono" data-spine-mix="0">0s</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-spine-mix="0.2">0.2s</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-spine-mix="0.4">0.4s</button>
+        </div>
+      </div>
+
+      <div class="l2d-setting-row" id="l2d-spine-bg-row" data-cfg-scope="spine" hidden>
+        <span class="l2d-setting-label font-mono"><span>BACKGROUND</span><span class="l2d-setting-zh">背景图层</span></span>
+        <div class="l2d-seg-group l2d-seg-2" role="group" aria-label="显示背景图">
+          <button type="button" class="l2d-seg-btn font-mono" data-spine-bg="0">OFF</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-spine-bg="1">ON</button>
         </div>
       </div>
 
@@ -140,15 +201,6 @@ import { SITE } from '../config';
           <button type="button" class="l2d-seg-btn font-mono" data-l2d-scale="1">1.0x</button>
           <button type="button" class="l2d-seg-btn font-mono" data-l2d-scale="1.5">1.5x</button>
           <button type="button" class="l2d-seg-btn font-mono" data-l2d-scale="2">2.0x</button>
-        </div>
-      </div>
-
-      <div class="l2d-setting-row">
-        <span class="l2d-setting-label font-mono"><span>ANISOTROPY</span><span class="l2d-setting-zh">各向异性过滤</span></span>
-        <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="各向异性过滤">
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aniso="1">OFF</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aniso="2">2X</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aniso="4">4X</button>
         </div>
       </div>
 
@@ -189,10 +241,12 @@ import { SITE } from '../config';
 
   .l2d-root[hidden],
   .l2d-stage-wrap[hidden],
+  .l2d-canvas-host[hidden],
   .l2d-loading[hidden],
   .l2d-btn[hidden],
   .l2d-dock-pill[hidden],
   .l2d-picker[hidden],
+  .l2d-setting-row[hidden],
   .l2d-toast[hidden],
   :global(.l2d-item[hidden]) {
     display: none !important;
@@ -210,6 +264,8 @@ import { SITE } from '../config';
   }
 
   .l2d-canvas-host {
+    position: relative;
+    overflow: hidden;
     flex: 1;
     width: 100%;
     min-height: 0;
@@ -475,6 +531,10 @@ import { SITE } from '../config';
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .l2d-seg-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .l2d-seg-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -613,7 +673,8 @@ import { SITE } from '../config';
   }
 
   :global(.l2d-motion-item),
-  :global(.l2d-expr-item) {
+  :global(.l2d-expr-item),
+  :global(.l2d-spine-skin-item) {
     width: 100%;
     padding: 5px 8px;
     border: 0;
@@ -632,18 +693,21 @@ import { SITE } from '../config';
   }
 
   :global(.l2d-motion-item:hover),
-  :global(.l2d-expr-item:hover) {
+  :global(.l2d-expr-item:hover),
+  :global(.l2d-spine-skin-item:hover) {
     background-color: var(--text);
     color: var(--bg);
   }
 
   :global(.l2d-motion-item:hover .l2d-item-idx),
-  :global(.l2d-expr-item:hover .l2d-item-idx) {
+  :global(.l2d-expr-item:hover .l2d-item-idx),
+  :global(.l2d-spine-skin-item:hover .l2d-item-idx) {
     color: var(--bg);
   }
 
   :global(.l2d-motion-item.is-active),
-  :global(.l2d-expr-item.is-active) {
+  :global(.l2d-expr-item.is-active),
+  :global(.l2d-spine-skin-item.is-active) {
     border-left-color: var(--accent-line);
     background-color: var(--bg-code);
     color: var(--text);
@@ -713,9 +777,24 @@ import { SITE } from '../config';
 </style>
 
 <script>
-  import type { Live2DModelInfo, Live2DPlayer, ModelListItem } from '../scripts/live2d-player';
+  import type {
+    Live2DModelInfo,
+    Live2DPlayer,
+    Live2DRenderSettings,
+    Live2DRenderStats,
+    ModelListItem,
+  } from '../scripts/live2d-player';
+  import type {
+    SpineModelEntry,
+    SpineModelInfo,
+    SpinePlayer,
+    SpineRenderSettings,
+    SpineRenderStats,
+  } from '../scripts/spine-player';
+  import spineModelsData from '../data/spine-models.json';
 
   const STORAGE_KEY = 'l2d-enabled';
+  const spineEntries = spineModelsData as SpineModelEntry[];
   const win = window as unknown as Record<string, unknown>;
 
   if (!win.__l2dWidgetInit) {
@@ -723,6 +802,11 @@ import { SITE } from '../config';
 
     let player: Live2DPlayer | null = null;
     let initPromise: Promise<Live2DPlayer> | null = null;
+    let spinePlayer: SpinePlayer | null = null;
+    let spineInitPromise: Promise<SpinePlayer> | null = null;
+    let activeEngine: 'live2d' | 'spine' = 'live2d';
+    let pickerTab: 'live2d' | 'spine' = 'live2d';
+    let live2dCount = 0;
     let active = false;
     let docked = false;
     let listBuilt = false;
@@ -770,18 +854,74 @@ import { SITE } from '../config';
       syncPanelButtons();
     }
 
-    function syncSettingsUI(
-      settings: import('../scripts/live2d-player').Live2DRenderSettings,
-      stats: import('../scripts/live2d-player').Live2DRenderStats
+    function filterModelList() {
+      const inp = document.getElementById('l2d-search') as HTMLInputElement | null;
+      const q = (inp?.value || '').trim().toLowerCase();
+      document.querySelectorAll<HTMLElement>('.l2d-item').forEach((row) => {
+        const matchTab = row.dataset.kind === pickerTab;
+        const name = row.dataset.search || '';
+        const matchSearch = !q || name.includes(q);
+        if (matchTab && matchSearch) row.removeAttribute('hidden');
+        else row.setAttribute('hidden', '');
+      });
+    }
+
+    function setPickerTab(tab: 'live2d' | 'spine') {
+      pickerTab = tab;
+      document.querySelectorAll<HTMLElement>('[data-l2d-tab]').forEach((btn) => {
+        const isCurrent = btn.dataset.l2dTab === tab;
+        btn.classList.toggle('is-active', isCurrent);
+        btn.setAttribute('aria-selected', String(isCurrent));
+      });
+      const totalEl = document.getElementById('l2d-total-count');
+      if (totalEl) {
+        totalEl.textContent =
+          tab === 'live2d'
+            ? String(live2dCount).padStart(3, '0')
+            : String(spineEntries.length).padStart(2, '0');
+      }
+      filterModelList();
+    }
+
+    function updateStageHosts() {
+      const l2dHost = document.getElementById('l2d-canvas-host');
+      const spHost = document.getElementById('l2d-spine-host');
+      if (activeEngine === 'spine') {
+        l2dHost?.setAttribute('hidden', '');
+        spHost?.removeAttribute('hidden');
+      } else {
+        spHost?.setAttribute('hidden', '');
+        l2dHost?.removeAttribute('hidden');
+      }
+    }
+
+    function syncSharedSettingButtons(
+      stageSize: 'sm' | 'md' | 'lg',
+      resolutionScale: 1 | 1.5 | 2,
+      antialias: boolean
     ) {
-      getRoot()?.setAttribute('data-stage-size', settings.stageSize);
+      getRoot()?.setAttribute('data-stage-size', stageSize);
+
+      document.querySelectorAll<HTMLElement>('[data-l2d-stage]').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.l2dStage === stageSize);
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-l2d-scale]').forEach((btn) => {
+        btn.classList.toggle('is-active', Number(btn.dataset.l2dScale) === resolutionScale);
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-l2d-aa]').forEach((btn) => {
+        btn.classList.toggle('is-active', (btn.dataset.l2dAa === '1') === antialias);
+      });
+    }
+
+    function syncLive2DSettingsUI(settings: Live2DRenderSettings, stats: Live2DRenderStats) {
+      if (activeEngine !== 'live2d') return;
+      syncSharedSettingButtons(settings.stageSize, settings.resolutionScale, settings.antialias);
 
       const presetMap: Record<
         string,
-        Pick<
-          import('../scripts/live2d-player').Live2DRenderSettings,
-          'textureLod' | 'resolutionScale' | 'maxAnisotropy' | 'antialias'
-        >
+        Pick<Live2DRenderSettings, 'textureLod' | 'resolutionScale' | 'maxAnisotropy' | 'antialias'>
       > = {
         eco: { textureLod: 'quarter', resolutionScale: 1, maxAnisotropy: 1, antialias: false },
         balanced: { textureLod: 'half', resolutionScale: 1.5, maxAnisotropy: 2, antialias: true },
@@ -800,10 +940,6 @@ import { SITE } from '../config';
         btn.classList.toggle('is-active', match);
       });
 
-      document.querySelectorAll<HTMLElement>('[data-l2d-stage]').forEach((btn) => {
-        btn.classList.toggle('is-active', btn.dataset.l2dStage === settings.stageSize);
-      });
-
       document.querySelectorAll<HTMLElement>('[data-l2d-follow]').forEach((btn) => {
         btn.classList.toggle('is-active', (btn.dataset.l2dFollow === '1') === settings.mouseFollow);
       });
@@ -812,16 +948,8 @@ import { SITE } from '../config';
         btn.classList.toggle('is-active', btn.dataset.l2dLod === settings.textureLod);
       });
 
-      document.querySelectorAll<HTMLElement>('[data-l2d-scale]').forEach((btn) => {
-        btn.classList.toggle('is-active', Number(btn.dataset.l2dScale) === settings.resolutionScale);
-      });
-
       document.querySelectorAll<HTMLElement>('[data-l2d-aniso]').forEach((btn) => {
         btn.classList.toggle('is-active', Number(btn.dataset.l2dAniso) === settings.maxAnisotropy);
-      });
-
-      document.querySelectorAll<HTMLElement>('[data-l2d-aa]').forEach((btn) => {
-        btn.classList.toggle('is-active', (btn.dataset.l2dAa === '1') === settings.antialias);
       });
 
       const statsEl = document.getElementById('l2d-render-stats');
@@ -832,17 +960,74 @@ import { SITE } from '../config';
       }
     }
 
-    function highlightMotion(group: string, index: number) {
+    function syncSpineSettingsUI(settings: SpineRenderSettings, stats: SpineRenderStats) {
+      if (activeEngine !== 'spine') return;
+      syncSharedSettingButtons(settings.stageSize, settings.resolutionScale, settings.antialias);
+
+      document.querySelectorAll<HTMLElement>('[data-spine-speed]').forEach((btn) => {
+        btn.classList.toggle('is-active', Number(btn.dataset.spineSpeed) === settings.speed);
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-spine-loop]').forEach((btn) => {
+        btn.classList.toggle('is-active', (btn.dataset.spineLoop === '1') === settings.loop);
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-spine-pma]').forEach((btn) => {
+        btn.classList.toggle('is-active', (btn.dataset.spinePma === '1') === settings.pma);
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-spine-mix]').forEach((btn) => {
+        btn.classList.toggle('is-active', Number(btn.dataset.spineMix) === settings.defaultMix);
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-spine-bg]').forEach((btn) => {
+        btn.classList.toggle('is-active', (btn.dataset.spineBg === '1') === settings.showBackground);
+      });
+
+      const bgRow = document.getElementById('l2d-spine-bg-row');
+      if (bgRow) {
+        if (spinePlayer?.getModelInfo()?.hasBackground) bgRow.removeAttribute('hidden');
+        else bgRow.setAttribute('hidden', '');
+      }
+
+      const statsEl = document.getElementById('l2d-render-stats');
+      if (statsEl) {
+        statsEl.textContent = `CANVAS ${stats.canvasWidth}×${stats.canvasHeight} // SPINE ${stats.version} // ${stats.speed}x`;
+      }
+    }
+
+    function syncSettingsScope() {
+      document.querySelectorAll<HTMLElement>('[data-cfg-scope]').forEach((row) => {
+        const scope = row.dataset.cfgScope;
+        if (scope === activeEngine) row.removeAttribute('hidden');
+        else row.setAttribute('hidden', '');
+      });
+      if (activeEngine === 'live2d' && player) {
+        syncLive2DSettingsUI(player.getRenderSettings(), player.getRenderStats());
+      } else if (activeEngine === 'spine' && spinePlayer) {
+        syncSpineSettingsUI(spinePlayer.getRenderSettings(), spinePlayer.getRenderStats());
+      }
+    }
+
+    function highlightLive2DMotion(group: string, index: number) {
       document.querySelectorAll<HTMLElement>('.l2d-motion-item').forEach((row) => {
         const match = row.dataset.group === group && Number(row.dataset.index) === index;
         row.classList.toggle('is-active', match);
       });
     }
 
-    function buildMotionList(info: Live2DModelInfo) {
+    function highlightSpineAnimation(name: string) {
+      document.querySelectorAll<HTMLElement>('.l2d-motion-item').forEach((row) => {
+        row.classList.toggle('is-active', row.dataset.spineAnim === name);
+      });
+    }
+
+    function buildLive2DMotionList(info: Live2DModelInfo) {
       const listEl = document.getElementById('l2d-motion-list');
       const countEl = document.getElementById('l2d-motion-count');
+      const headingEl = document.getElementById('l2d-motion-heading');
       if (!listEl) return;
+      if (headingEl) headingEl.textContent = 'MOTIONS';
 
       const total = info.motionGroups.reduce((sum, g) => sum + g.items.length, 0);
       if (countEl) countEl.textContent = String(total).padStart(2, '0');
@@ -898,7 +1083,71 @@ import { SITE } from '../config';
       listEl.appendChild(frag);
     }
 
-    function updateModelUI(info: Live2DModelInfo) {
+    function buildSpineMotionList(info: SpineModelInfo) {
+      const listEl = document.getElementById('l2d-motion-list');
+      const countEl = document.getElementById('l2d-motion-count');
+      const headingEl = document.getElementById('l2d-motion-heading');
+      if (!listEl) return;
+      if (headingEl) headingEl.textContent = 'ANIMATIONS';
+      if (countEl) countEl.textContent = String(info.animations.length).padStart(2, '0');
+
+      const frag = document.createDocumentFragment();
+      const animHead = document.createElement('div');
+      animHead.className = 'l2d-group-head font-mono';
+      animHead.innerHTML = `<span class="l2d-group-name">ANIMATIONS</span><span>${String(info.animations.length).padStart(2, '0')}</span>`;
+      frag.appendChild(animHead);
+
+      info.animations.forEach((anim, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'l2d-motion-item font-mono';
+        if (anim.name === info.currentAnimation) btn.classList.add('is-active');
+        btn.dataset.spineAnim = anim.name;
+        btn.innerHTML = `<span class="l2d-item-idx">${String(idx + 1).padStart(2, '0')}</span><span class="l2d-item-name"></span>`;
+        const nameEl = btn.querySelector('.l2d-item-name');
+        if (nameEl) nameEl.textContent = anim.name;
+        frag.appendChild(btn);
+      });
+
+      if (info.skins.length > 1) {
+        const skinHead = document.createElement('div');
+        skinHead.className = 'l2d-group-head font-mono';
+        skinHead.innerHTML = `<span class="l2d-group-name">SKINS</span><span>${String(info.skins.length).padStart(2, '0')}</span>`;
+        frag.appendChild(skinHead);
+
+        info.skins.forEach((skinName, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'l2d-spine-skin-item font-mono';
+          if (skinName === info.currentSkin) btn.classList.add('is-active');
+          btn.dataset.spineSkin = skinName;
+          btn.innerHTML = `<span class="l2d-item-idx">${String(idx + 1).padStart(2, '0')}</span><span class="l2d-item-name"></span>`;
+          const nameEl = btn.querySelector('.l2d-item-name');
+          if (nameEl) nameEl.textContent = skinName;
+          frag.appendChild(btn);
+        });
+      }
+
+      if (!info.animations.length) {
+        const empty = document.createElement('div');
+        empty.className = 'l2d-group-head font-mono';
+        empty.textContent = 'NO ANIMATIONS DEFINED';
+        frag.appendChild(empty);
+      }
+
+      listEl.textContent = '';
+      listEl.appendChild(frag);
+    }
+
+    function markActiveModelItem(kind: 'live2d' | 'spine', index: number) {
+      document.querySelectorAll<HTMLElement>('.l2d-item').forEach((row) => {
+        const match = row.dataset.kind === kind && Number(row.dataset.index) === index;
+        row.classList.toggle('is-active', match);
+      });
+    }
+
+    function updateLive2DModelUI(info: Live2DModelInfo) {
+      if (activeEngine !== 'live2d') return;
       const nameEl = document.getElementById('l2d-model-name');
       const badgeEl = document.getElementById('l2d-model-badge');
       const costumeBtn = document.getElementById('l2d-costume-btn');
@@ -908,33 +1157,67 @@ import { SITE } from '../config';
         if (info.costumeCount > 1) costumeBtn.removeAttribute('hidden');
         else costumeBtn.setAttribute('hidden', '');
       }
-      document.querySelectorAll<HTMLElement>('.l2d-item').forEach((row) => {
-        row.classList.toggle('is-active', Number(row.dataset.index) === info.index);
-      });
-      buildMotionList(info);
+      markActiveModelItem('live2d', info.index);
+      buildLive2DMotionList(info);
+    }
+
+    function updateSpineModelUI(info: SpineModelInfo) {
+      if (activeEngine !== 'spine') return;
+      const nameEl = document.getElementById('l2d-model-name');
+      const badgeEl = document.getElementById('l2d-model-badge');
+      const costumeBtn = document.getElementById('l2d-costume-btn');
+      if (nameEl) nameEl.textContent = info.name;
+      if (badgeEl) badgeEl.textContent = info.version;
+      if (costumeBtn) {
+        if (info.skins.length > 1) costumeBtn.removeAttribute('hidden');
+        else costumeBtn.setAttribute('hidden', '');
+      }
+      markActiveModelItem('spine', info.index);
+      buildSpineMotionList(info);
     }
 
     function buildModelList(models: ModelListItem[]) {
       const listEl = document.getElementById('l2d-list');
-      const totalEl = document.getElementById('l2d-total-count');
+      const l2dCountEl = document.getElementById('l2d-count-live2d');
+      const spCountEl = document.getElementById('l2d-count-spine');
       if (!listEl || listBuilt) return;
       listBuilt = true;
-      if (totalEl) totalEl.textContent = String(models.length).padStart(3, '0');
+      live2dCount = models.length;
+      if (l2dCountEl) l2dCountEl.textContent = String(models.length).padStart(3, '0');
+      if (spCountEl) spCountEl.textContent = String(spineEntries.length).padStart(2, '0');
 
       const frag = document.createDocumentFragment();
       models.forEach((m) => {
         const item = document.createElement('button');
         item.type = 'button';
         item.className = 'l2d-item font-mono';
+        item.dataset.kind = 'live2d';
         item.dataset.index = String(m.index);
-        item.dataset.search = m.name.toLowerCase();
+        item.dataset.search = `${m.name} ${m.cubism}`.toLowerCase();
         item.innerHTML = `<span class="l2d-item-idx">${String(m.index + 1).padStart(3, '0')}</span><span class="l2d-item-name"></span><span class="l2d-item-ver">${m.cubism}</span>`;
         const nameSpan = item.querySelector('.l2d-item-name');
         if (nameSpan) nameSpan.textContent = m.name;
         frag.appendChild(item);
       });
+
+      spineEntries.forEach((s, idx) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'l2d-item font-mono';
+        item.dataset.kind = 'spine';
+        item.dataset.index = String(idx);
+        item.dataset.search = `${s.name} ${s.id} ${s.version}`.toLowerCase();
+        item.innerHTML = `<span class="l2d-item-idx">${String(idx + 1).padStart(2, '0')}</span><span class="l2d-item-name"></span><span class="l2d-item-ver"></span>`;
+        const nameSpan = item.querySelector('.l2d-item-name');
+        const verSpan = item.querySelector('.l2d-item-ver');
+        if (nameSpan) nameSpan.textContent = s.name;
+        if (verSpan) verSpan.textContent = s.version;
+        frag.appendChild(item);
+      });
+
       listEl.textContent = '';
       listEl.appendChild(frag);
+      setPickerTab(pickerTab);
     }
 
     function setDocked(nextDocked: boolean) {
@@ -946,10 +1229,12 @@ import { SITE } from '../config';
         closeAllPanels();
         dockPill?.removeAttribute('hidden');
         player?.setActive(false);
+        spinePlayer?.setActive(false);
       } else {
         dockPill?.setAttribute('hidden', '');
         stageWrap?.removeAttribute('hidden');
-        player?.setActive(active);
+        if (activeEngine === 'live2d') player?.setActive(active);
+        else spinePlayer?.setActive(active);
       }
     }
 
@@ -969,19 +1254,19 @@ import { SITE } from '../config';
             container: canvasHost,
             assetBaseUrl: root.getAttribute('data-asset-base') || '',
             onLoadingChange: (isLoading) => {
-              if (!loadingEl) return;
+              if (!loadingEl || activeEngine !== 'live2d') return;
               if (isLoading) loadingEl.removeAttribute('hidden');
               else loadingEl.setAttribute('hidden', '');
             },
             onModelChange: (info) => {
               if (!listBuilt && player) buildModelList(player.getModels());
-              updateModelUI(info);
+              updateLive2DModelUI(info);
             },
             onMotionPlay: (group, index) => {
-              highlightMotion(group, index);
+              highlightLive2DMotion(group, index);
             },
             onSettingsChange: (settings, stats) => {
-              syncSettingsUI(settings, stats);
+              syncLive2DSettingsUI(settings, stats);
             },
             onError: (err) => {
               console.error('Live2D 加载失败:', err);
@@ -991,12 +1276,12 @@ import { SITE } from '../config';
 
           player = instance;
           win.__l2dPlayer = instance;
-          syncSettingsUI(instance.getRenderSettings(), instance.getRenderStats());
+          syncLive2DSettingsUI(instance.getRenderSettings(), instance.getRenderStats());
           await instance.init();
           buildModelList(instance.getModels());
           const info = instance.getModelInfo();
-          if (info) updateModelUI(info);
-          syncSettingsUI(instance.getRenderSettings(), instance.getRenderStats());
+          if (info) updateLive2DModelUI(info);
+          syncLive2DSettingsUI(instance.getRenderSettings(), instance.getRenderStats());
           return instance;
         })().catch((err) => {
           initPromise = null;
@@ -1005,6 +1290,99 @@ import { SITE } from '../config';
         });
       }
       return initPromise;
+    }
+
+    async function ensureSpinePlayer(): Promise<SpinePlayer> {
+      if (spinePlayer) return spinePlayer;
+      if (!spineInitPromise) {
+        spineInitPromise = (async () => {
+          const root = getRoot();
+          const spineHost = document.getElementById('l2d-spine-host');
+          const loadingEl = document.getElementById('l2d-loading');
+          if (!root || !spineHost) {
+            throw new Error('Spine container missing');
+          }
+
+          const shared = player?.getRenderSettings();
+          const { SpinePlayer: SpinePlayerClass } = await import('../scripts/spine-player');
+          const sp = new SpinePlayerClass({
+            container: spineHost,
+            models: spineEntries,
+            assetBaseUrl: root.getAttribute('data-asset-base') || '',
+            initialShared: shared
+              ? {
+                  stageSize: shared.stageSize,
+                  resolutionScale: shared.resolutionScale,
+                  antialias: shared.antialias,
+                }
+              : undefined,
+            onLoadingChange: (isLoading) => {
+              if (!loadingEl || activeEngine !== 'spine') return;
+              if (isLoading) loadingEl.removeAttribute('hidden');
+              else loadingEl.setAttribute('hidden', '');
+            },
+            onModelChange: (info) => {
+              updateSpineModelUI(info);
+              syncSettingsScope();
+            },
+            onAnimationPlay: (name) => {
+              highlightSpineAnimation(name);
+            },
+            onSettingsChange: (settings, stats) => {
+              syncSpineSettingsUI(settings, stats);
+            },
+            onError: (err) => {
+              console.error('Spine 加载失败:', err);
+              showToast('Spine 模型加载失败，请检查模型版本或 assets/spine 资源。');
+            },
+          });
+
+          spinePlayer = sp;
+          win.__spinePlayer = sp;
+          return sp;
+        })().catch((err) => {
+          spineInitPromise = null;
+          spinePlayer = null;
+          throw err;
+        });
+      }
+      return spineInitPromise;
+    }
+
+    async function switchToLive2D(index: number) {
+      activeEngine = 'live2d';
+      spinePlayer?.setActive(false);
+      updateStageHosts();
+      syncSettingsScope();
+      const l2d = await ensurePlayer();
+      await l2d.loadModel(index, 0);
+      l2d.setActive(active && !docked);
+      syncSettingsScope();
+    }
+
+    async function switchToSpine(index: number) {
+      activeEngine = 'spine';
+      player?.setActive(false);
+      updateStageHosts();
+      syncSettingsScope();
+      const sp = await ensureSpinePlayer();
+      await sp.loadModel(index);
+      sp.setActive(active && !docked);
+      syncSettingsScope();
+    }
+
+    async function updateSharedSettings(patch: {
+      stageSize?: 'sm' | 'md' | 'lg';
+      resolutionScale?: 1 | 1.5 | 2;
+      antialias?: boolean;
+    }) {
+      if (activeEngine === 'live2d') {
+        if (player) await player.updateRenderSettings(patch);
+        if (spinePlayer) await spinePlayer.updateRenderSettings(patch);
+      } else {
+        if (spinePlayer) await spinePlayer.updateRenderSettings(patch);
+        if (player) await player.updateRenderSettings(patch);
+      }
     }
 
     async function enableL2D() {
@@ -1016,9 +1394,13 @@ import { SITE } from '../config';
       localStorage.setItem(STORAGE_KEY, '1');
 
       try {
+        // 默认开启依然只加载 Live2D（不主动加载 Spine 运行时）
+        activeEngine = 'live2d';
+        updateStageHosts();
         const inst = await ensurePlayer();
         setDocked(false);
         inst.setActive(true);
+        syncSettingsScope();
       } catch (err) {
         console.error('Live2D 初始化失败:', err);
         active = false;
@@ -1035,6 +1417,7 @@ import { SITE } from '../config';
       localStorage.setItem(STORAGE_KEY, '0');
       closeAllPanels();
       player?.setActive(false);
+      spinePlayer?.setActive(false);
       getRoot()?.setAttribute('hidden', '');
     }
 
@@ -1054,6 +1437,7 @@ import { SITE } from '../config';
         const willOpen = picker.hasAttribute('hidden');
         closeAllPanels();
         if (willOpen) {
+          setPickerTab(activeEngine);
           picker.removeAttribute('hidden');
           syncPanelButtons();
           window.setTimeout(() => document.getElementById('l2d-search')?.focus(), 20);
@@ -1066,11 +1450,25 @@ import { SITE } from '../config';
         return;
       }
 
+      const tabBtn = target.closest<HTMLElement>('[data-l2d-tab]');
+      if (tabBtn) {
+        const tab = tabBtn.dataset.l2dTab;
+        if (tab === 'live2d' || tab === 'spine') {
+          setPickerTab(tab);
+        }
+        return;
+      }
+
       const itemBtn = target.closest<HTMLElement>('.l2d-item');
-      if (itemBtn && player) {
+      if (itemBtn) {
         const idx = Number(itemBtn.dataset.index);
+        const kind = itemBtn.dataset.kind;
         if (Number.isFinite(idx)) {
-          void player.loadModel(idx, 0);
+          if (kind === 'spine') {
+            void switchToSpine(idx);
+          } else if (kind === 'live2d') {
+            void switchToLive2D(idx);
+          }
           closeAllPanels();
         }
         return;
@@ -1093,16 +1491,25 @@ import { SITE } from '../config';
         return;
       }
 
-      if (target.closest('#l2d-motion-random') && player) {
-        void player.playRandomMotion();
+      if (target.closest('#l2d-motion-random')) {
+        if (activeEngine === 'spine') {
+          spinePlayer?.playRandomAnimation();
+        } else {
+          void player?.playRandomMotion();
+        }
         return;
       }
 
       const motionBtn = target.closest<HTMLElement>('.l2d-motion-item');
-      if (motionBtn && player) {
+      if (motionBtn) {
+        const spineAnim = motionBtn.dataset.spineAnim;
+        if (spineAnim !== undefined) {
+          spinePlayer?.playAnimation(spineAnim);
+          return;
+        }
         const group = motionBtn.dataset.group;
         const idx = Number(motionBtn.dataset.index);
-        if (group && Number.isFinite(idx)) {
+        if (player && group && Number.isFinite(idx)) {
           void player.playMotion(group, idx, true);
         }
         return;
@@ -1120,13 +1527,36 @@ import { SITE } from '../config';
         return;
       }
 
+      const skinBtn = target.closest<HTMLElement>('.l2d-spine-skin-item');
+      if (skinBtn && spinePlayer) {
+        const skin = skinBtn.dataset.spineSkin;
+        if (skin && spinePlayer.setSkin(skin)) {
+          document.querySelectorAll<HTMLElement>('.l2d-spine-skin-item').forEach((row) => {
+            row.classList.toggle('is-active', row.dataset.spineSkin === skin);
+          });
+        }
+        return;
+      }
+
       if (target.closest('#l2d-costume-btn')) {
-        void player?.nextCostume();
+        if (activeEngine === 'spine' && spinePlayer) {
+          if (spinePlayer.nextSkin()) {
+            const info = spinePlayer.getModelInfo();
+            if (info) {
+              document.querySelectorAll<HTMLElement>('.l2d-spine-skin-item').forEach((row) => {
+                row.classList.toggle('is-active', row.dataset.spineSkin === info.currentSkin);
+              });
+            }
+          }
+        } else {
+          void player?.nextCostume();
+        }
         return;
       }
 
       if (target.closest('#l2d-reset-btn')) {
-        player?.resetTransform();
+        if (activeEngine === 'spine') spinePlayer?.resetTransform();
+        else player?.resetTransform();
         return;
       }
 
@@ -1137,7 +1567,7 @@ import { SITE } from '../config';
         closeAllPanels();
         if (willOpen) {
           panel.removeAttribute('hidden');
-          if (player) syncSettingsUI(player.getRenderSettings(), player.getRenderStats());
+          syncSettingsScope();
           syncPanelButtons();
         }
         return;
@@ -1148,22 +1578,61 @@ import { SITE } from '../config';
         return;
       }
 
-      if (target.closest('#l2d-settings-reset') && player) {
-        void player.updateRenderSettings({
-          textureLod: 'half',
-          resolutionScale: 1.5,
-          maxAnisotropy: 2,
-          antialias: true,
-          mouseFollow: true,
-          stageSize: 'md',
-        });
+      if (target.closest('#l2d-settings-reset')) {
+        if (activeEngine === 'spine' && spinePlayer) {
+          const info = spinePlayer.getModelInfo();
+          const defEntry = info ? spineEntries[info.index] : undefined;
+          void spinePlayer.updateRenderSettings({
+            speed: 1,
+            loop: true,
+            pma: typeof defEntry?.pma === 'boolean' ? defEntry.pma : true,
+            defaultMix: 0.2,
+            showBackground: true,
+            resolutionScale: 1.5,
+            antialias: true,
+            stageSize: 'md',
+          });
+          if (player) {
+            void player.updateRenderSettings({
+              resolutionScale: 1.5,
+              antialias: true,
+              stageSize: 'md',
+            });
+          }
+        } else if (player) {
+          void updateSharedSettings({
+            resolutionScale: 1.5,
+            antialias: true,
+            stageSize: 'md',
+          });
+          void player.updateRenderSettings({
+            textureLod: 'half',
+            maxAnisotropy: 2,
+            mouseFollow: true,
+          });
+        }
         return;
       }
 
       const stageBtn = target.closest<HTMLElement>('[data-l2d-stage]');
-      if (stageBtn && player) {
+      if (stageBtn) {
         const sz = stageBtn.dataset.l2dStage as 'sm' | 'md' | 'lg' | undefined;
-        if (sz) void player.updateRenderSettings({ stageSize: sz });
+        if (sz) void updateSharedSettings({ stageSize: sz });
+        return;
+      }
+
+      const scaleBtn = target.closest<HTMLElement>('[data-l2d-scale]');
+      if (scaleBtn) {
+        const s = Number(scaleBtn.dataset.l2dScale);
+        if (s === 1 || s === 1.5 || s === 2) {
+          void updateSharedSettings({ resolutionScale: s });
+        }
+        return;
+      }
+
+      const aaBtn = target.closest<HTMLElement>('[data-l2d-aa]');
+      if (aaBtn) {
+        void updateSharedSettings({ antialias: aaBtn.dataset.l2dAa === '1' });
         return;
       }
 
@@ -1177,26 +1646,14 @@ import { SITE } from '../config';
       if (presetBtn && player) {
         const preset = presetBtn.dataset.l2dPreset;
         if (preset === 'eco') {
-          void player.updateRenderSettings({
-            textureLod: 'quarter',
-            resolutionScale: 1,
-            maxAnisotropy: 1,
-            antialias: false,
-          });
+          void updateSharedSettings({ resolutionScale: 1, antialias: false });
+          void player.updateRenderSettings({ textureLod: 'quarter', maxAnisotropy: 1 });
         } else if (preset === 'balanced') {
-          void player.updateRenderSettings({
-            textureLod: 'half',
-            resolutionScale: 1.5,
-            maxAnisotropy: 2,
-            antialias: true,
-          });
+          void updateSharedSettings({ resolutionScale: 1.5, antialias: true });
+          void player.updateRenderSettings({ textureLod: 'half', maxAnisotropy: 2 });
         } else if (preset === 'high') {
-          void player.updateRenderSettings({
-            textureLod: 'full',
-            resolutionScale: 2,
-            maxAnisotropy: 4,
-            antialias: true,
-          });
+          void updateSharedSettings({ resolutionScale: 2, antialias: true });
+          void player.updateRenderSettings({ textureLod: 'full', maxAnisotropy: 4 });
         }
         return;
       }
@@ -1205,15 +1662,6 @@ import { SITE } from '../config';
       if (lodBtn && player) {
         const lod = lodBtn.dataset.l2dLod as 'quarter' | 'half' | 'full' | undefined;
         if (lod) void player.updateRenderSettings({ textureLod: lod });
-        return;
-      }
-
-      const scaleBtn = target.closest<HTMLElement>('[data-l2d-scale]');
-      if (scaleBtn && player) {
-        const s = Number(scaleBtn.dataset.l2dScale);
-        if (s === 1 || s === 1.5 || s === 2) {
-          void player.updateRenderSettings({ resolutionScale: s });
-        }
         return;
       }
 
@@ -1226,9 +1674,39 @@ import { SITE } from '../config';
         return;
       }
 
-      const aaBtn = target.closest<HTMLElement>('[data-l2d-aa]');
-      if (aaBtn && player) {
-        void player.updateRenderSettings({ antialias: aaBtn.dataset.l2dAa === '1' });
+      const spSpeedBtn = target.closest<HTMLElement>('[data-spine-speed]');
+      if (spSpeedBtn && spinePlayer) {
+        const v = Number(spSpeedBtn.dataset.spineSpeed);
+        if (v === 0.5 || v === 1 || v === 1.5 || v === 2) {
+          void spinePlayer.updateRenderSettings({ speed: v });
+        }
+        return;
+      }
+
+      const spLoopBtn = target.closest<HTMLElement>('[data-spine-loop]');
+      if (spLoopBtn && spinePlayer) {
+        void spinePlayer.updateRenderSettings({ loop: spLoopBtn.dataset.spineLoop === '1' });
+        return;
+      }
+
+      const spPmaBtn = target.closest<HTMLElement>('[data-spine-pma]');
+      if (spPmaBtn && spinePlayer) {
+        void spinePlayer.updateRenderSettings({ pma: spPmaBtn.dataset.spinePma === '1' });
+        return;
+      }
+
+      const spMixBtn = target.closest<HTMLElement>('[data-spine-mix]');
+      if (spMixBtn && spinePlayer) {
+        const v = Number(spMixBtn.dataset.spineMix);
+        if (v === 0 || v === 0.2 || v === 0.4) {
+          void spinePlayer.updateRenderSettings({ defaultMix: v });
+        }
+        return;
+      }
+
+      const spBgBtn = target.closest<HTMLElement>('[data-spine-bg]');
+      if (spBgBtn && spinePlayer) {
+        void spinePlayer.updateRenderSettings({ showBackground: spBgBtn.dataset.spineBg === '1' });
         return;
       }
 
@@ -1245,12 +1723,7 @@ import { SITE } from '../config';
     document.addEventListener('input', (e) => {
       const target = e.target;
       if (!(target instanceof HTMLInputElement) || target.id !== 'l2d-search') return;
-      const q = target.value.trim().toLowerCase();
-      document.querySelectorAll<HTMLElement>('.l2d-item').forEach((row) => {
-        const name = row.dataset.search || '';
-        if (!q || name.includes(q)) row.removeAttribute('hidden');
-        else row.setAttribute('hidden', '');
-      });
+      filterModelList();
     });
 
     document.addEventListener('keydown', (e) => {

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "wisdel",
+    "name": "wisdel",
+    "version": "3.8.99",
+    "skel": "/assets/spine/wisdel/dyn_illust_char_1035_wisdel.skel",
+    "atlas": "/assets/spine/wisdel/dyn_illust_char_1035_wisdel.atlas",
+    "background": "/assets/spine/wisdel/background.png",
+    "defaultAnimation": "Idle",
+    "pma": true
+  },
+  {
+    "id": "yanusi_4",
+    "name": "yanusi_4",
+    "version": "3.8.99",
+    "skel": "/assets/spine/yanusi_4/yanusi_4.skel",
+    "atlas": "/assets/spine/yanusi_4/yanusi_4.atlas",
+    "pma": true
+  },
+  {
+    "id": "BaiouCar",
+    "name": "BaiouCar",
+    "version": "3.8.75",
+    "json": "/assets/spine/BaiouCar/BaiouCar.json",
+    "atlas": "/assets/spine/BaiouCar/BaiouCar.atlas",
+    "pma": false
+  },
+  {
+    "id": "acpufreeze",
+    "name": "acpufreeze",
+    "version": "4.1.20",
+    "skel": "/assets/spine/Nikke/acpufreeze/acpufreeze_00.skel",
+    "atlas": "/assets/spine/Nikke/acpufreeze/acpufreeze_00.atlas",
+    "pma": true
+  },
+  {
+    "id": "aegisthediver",
+    "name": "aegisthediver",
+    "version": "4.1.20",
+    "skel": "/assets/spine/Nikke/aegisthediver/aegisthediver_00.skel",
+    "atlas": "/assets/spine/Nikke/aegisthediver/aegisthediver_00.atlas",
+    "pma": true
+  }
+]

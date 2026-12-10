@@ -13,7 +13,7 @@
 - **内容与标签体系**：
   - `src/content/posts/` 共迁移并整理 `26` 篇文章。
   - 标签已收敛为 `8` 个统一分组：`Live2D`、`Unity`、`工具折腾`、`番剧`、`考公`、`计算机基础`、`逆向与安全`、`随笔`。
-- **构建产物**：当前全量构建生成 `34` 个静态页面/路由端点（含文章详情页、标签页、搜索 JSON、RSS、Sitemap、独立 Spine 展示页）。
+- **构建产物**：当前全量构建生成 `33` 个静态页面/路由端点（含文章详情页、标签页、搜索 JSON、RSS、Sitemap）。
 
 ---
 
@@ -31,12 +31,13 @@
 | `src/layouts/BaseLayout.astro` | `<ClientRouter />` 无刷新路由、防白闪 `<head>` 内联底色/主题同步、底层 `.hud-layer`（水印/状态灯/动态坐标）及右侧阅读进度条 |
 | `src/components/Header.astro` | 持久化可折叠左侧轨道（默认 `76px` 图标轨，悬停/点击固定展开至 `248px` 浮层抽屉；滑轨选中高亮 `#rail-overlay`、底部社交条 `.rail-share-box` 与固定开关 `#rail-switcher`）、顶部居中搜索按钮、右上角主题图标滑块与 L2D 切角开关 |
 | `src/components/SearchModal.astro` | 持久化全文检索弹窗（支持 `Ctrl+K`、上下文窗口截取、`<mark class="search-hit">` 高亮） |
-| `src/components/Live2DWidget.astro` | 持久化 Live2D 浮层（固定定位脱离文档流，零底部占位）；按需懒加载 `src/scripts/live2d-player.ts` 与可搜索 142 模型列表、动作/换装/复位/最小化控制条 |
-| `src/scripts/live2d-player.ts` | 基于 `untitled-pixi-live2d-engine` + PixiJS v8 封装的 `Live2DPlayer`（统一兼容 Cubism 2–5、纹理 LOD、拖拽缩放、鼠标跟随、点击命中与调试 API） |
+| `src/components/Live2DWidget.astro` | 持久化 Live2D / Spine 双引擎浮层（固定定位脱离文档流，默认加载 Live2D，按需切换 Spine 多版本），含分组搜索、动作/皮肤、双引擎参数面板 |
+| `src/scripts/live2d-player.ts` | 基于 `untitled-pixi-live2d-engine` + PixiJS v8 封装的 `Live2DPlayer`（统一兼容 Cubism 2–5、纹理 LOD、拖拽缩放、鼠标跟随、点击命中与 `.motion3.json` 元数据自修补） |
+| `src/scripts/spine-player.ts` | 基于多版本官方 `@esotericsoftware/spine-webgl`（`3.8` + `4.1`，支持扩展 `3.6`/`3.7`/`4.0`/`4.2`）封装的按需懒加载 `SpinePlayer` |
+| `src/data/spine-models.json` | Spine 模型索引清单（记录 `version`、`.skel`/`.json`、`.atlas` 及可选背景图，不动 `assets/`） |
 | `src/components/Toc.astro` | 文章目录吸顶卡片（折叠控制 + `IntersectionObserver` 章节高亮） |
 | `src/components/Comments.astro` | 来必力（LiveRe）评论挂载 |
 | `src/pages/search.json.ts` | 构建期全量全文索引输出（`26` 篇，未压缩约 `365.6 KB` / gzip 约 `146.6 KB`） |
-| `src/pages/spine.astro` | 独立全屏 Spine 播放器页面（不使用 `BaseLayout`，跳转需整页加载） |
 | `.github/workflows/deploy.yml` | GitHub Actions 自动构建并部署 `./dist` 至 GitHub Pages |
 
 ### 2.2 根目录 `assets/` 大资源策略
@@ -62,7 +63,7 @@
 
 3. **中英混排（中性技术风）+ `tabular-nums`**
    - 禁用游戏角色扮演词汇（如 `OPERATOR`、`TERMINAL`、`DOSSIER`）及冗余总数统计条（如「26 篇文章 · 8 个标签」）。
-   - 导航栏采用「中文 + 全大写英文副标（`.en-sub`）+ `01–07` 等宽序号」；页眉标使用 `POSTS // 02`、`TAGS // 03`、`ERROR // 404` 等中性格式。
+   - 导航栏采用「中文 + 全大写英文副标（`.en-sub`）+ `01–06` 等宽序号」；页眉标使用 `POSTS // 02`、`TAGS // 03`、`ERROR // 404` 等中性格式。
    - `body` 全局启用 `font-variant-numeric: tabular-nums`。
 
 4. **低干扰 HUD 装饰**
@@ -91,8 +92,7 @@
 - **持久化容器**：
   - `Header.astro`（`transition:persist="site-header"`）
   - `SearchModal.astro`（`transition:persist="search-modal"`）
-  - `Live2DWidget.astro`（`#l2d-persist-root` 设置 `transition:persist="l2d-root"`，底层基于 `untitled-pixi-live2d-engine` + PixiJS v8，运行时脚本置于 `public/vendor/live2d/`，开启时才懒加载 `live2d-player.ts`）
-  - `/spine` 导航链接显式标记 `data-astro-reload`，保证独立画布页面走完整加载。
+  - `Live2DWidget.astro`（`#l2d-persist-root` 设置 `transition:persist="l2d-root"`，默认加载 `Live2DPlayer`（`untitled-pixi-live2d-engine` + PixiJS v8，运行时在 `public/vendor/live2d/`），切换 Spine 时才按需懒加载 `spine-player.ts` 及 `public/vendor/spine/<minor>/`）
 - **脚本规范（重要）**：
   - 持久化组件内的全局监听使用 `window.__*Init` 卫兵确保只绑定一次，并使用事件委托或 `astro:page-load` 同步状态。
   - **页面级内嵌脚本必须注册到 `astro:page-load`**：Astro 5 的 `<ClientRouter />` 会记录已执行过的 `<script is:inline>`，再次访问之前去过的页面（如 `/` → `/tags` → `/` 或文章 A → 文章 B）时不会重新执行同名内嵌脚本，直接写在顶层的事件绑定会失效。因此首页筛选、`tags` 筛选、`about` QQ 复制、文章代码块复制与 `Toc` 均需采用 `window.__*Bound` 卫兵 + `document.addEventListener('astro:page-load', init)` + 元素级 `dataset.bound` 防重复；动态 `IntersectionObserver`（如 `Toc.astro`）在 `astro:before-swap` 时 `disconnect()`。
