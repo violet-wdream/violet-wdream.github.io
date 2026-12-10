@@ -1,2 +1,6 @@
-1. site-footer 距离与底部之间有留白， 因为live2d组件的模型选择框在左下角占位了
-2. 替换live2d 加载框架， 现在的太垃圾了
+- [x] site-footer 距离与底部之间有留白， 因为live2d组件的模型选择框在左下角占位了
+- [x] 替换 live2d 加载框架， 现在的太垃圾了
+- [ ] 复刻 particle 
+- [ ] 把 particle 加入， 首页 welcom 界面
+- [ ] 模仿 https://endfield.hypergryph.com/#lore 感觉跟 particle 类似， 需要考虑到类似于投影打印一样的过渡操作。
+- [x] 黄色不太对， 应该是 #8C8900 这个色值 
