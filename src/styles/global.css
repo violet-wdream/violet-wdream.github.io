@@ -12,10 +12,11 @@
   --line-hover: #666666;
   --accent: #FFEE00;
   --accent-fg: #0A0A0A;
-  --accent-text: #FFEE00;
-  --accent-soft: rgba(255, 238, 0, 0.12);
+  --accent-text: #8C8900;
+  --accent-line: #8C8900;
+  --accent-soft: rgba(140, 137, 0, 0.14);
   --accent-hover: #FFEE00;
-  --link: #FFEE00;
+  --link: #8C8900;
   --grid-line: rgba(255, 255, 255, 0.035);
   --grid-dot: rgba(255, 255, 255, 0.07);
   --cut: 8px;
@@ -38,6 +39,7 @@
   --accent: #22BBFF;
   --accent-fg: #04121A;
   --accent-text: #0077B3;
+  --accent-line: #22BBFF;
   --accent-soft: rgba(34, 187, 255, 0.14);
   --accent-hover: #22BBFF;
   --link: #0077B3;
@@ -162,7 +164,7 @@ img {
   display: block;
   width: 3px;
   height: 16px;
-  background: var(--accent);
+  background: var(--accent-line);
 }
 
 .site-status-band .signal i:nth-child(2) {
@@ -222,7 +224,7 @@ img {
   top: -1px;
   bottom: -1px;
   width: 3px;
-  background: var(--accent);
+  background: var(--accent-line);
   transform: scaleY(0);
   transform-origin: top;
   transition: transform 0.2s var(--ease);
@@ -235,7 +237,7 @@ img {
   inset: 6px;
   opacity: 0;
   pointer-events: none;
-  --b: var(--accent);
+  --b: var(--accent-line);
   --l: 10px;
   background:
     linear-gradient(var(--b), var(--b)) top left / var(--l) 1px no-repeat,
@@ -295,7 +297,7 @@ img {
   width: 6px;
   height: 6px;
   border-radius: 0;
-  background: var(--accent);
+  background: var(--accent-line);
 }
 
 .page-title {
@@ -346,7 +348,7 @@ img {
 }
 
 .btn-primary {
-  --frame: var(--accent);
+  --frame: var(--accent-line);
   border-color: var(--frame);
   background-color: var(--accent);
   color: var(--accent-fg);
@@ -429,7 +431,7 @@ img {
 .prose h2 {
   font-size: 1.36rem;
   padding: 0 0 0.45rem 0.8rem;
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--accent-line);
   border-bottom: 1px solid var(--line);
 }
 
@@ -474,7 +476,7 @@ img {
 
 .prose input[type='checkbox'] {
   margin-right: 0.5rem;
-  accent-color: var(--accent);
+  accent-color: var(--accent-line);
 }
 
 .prose blockquote {
