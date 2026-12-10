@@ -14,13 +14,47 @@ import { SITE } from '../config';
     <div id="l2d-loading" class="l2d-loading font-mono" hidden>LOADING...</div>
 
     <div id="l2d-bar" class="l2d-bar" role="toolbar" aria-label="Live2D 控制条">
-      <button type="button" id="l2d-picker-btn" class="l2d-btn l2d-btn-model font-mono" title="切换模型">
+      <button
+        type="button"
+        id="l2d-picker-btn"
+        class="l2d-btn l2d-btn-model font-mono"
+        title="切换模型"
+        aria-expanded="false"
+      >
         <span id="l2d-model-name">MODEL</span>
         <span id="l2d-model-badge" class="l2d-badge">001</span>
       </button>
-      <button type="button" id="l2d-motion-btn" class="l2d-btn font-mono" title="触发随机动作">MOTION</button>
+      <button
+        type="button"
+        id="l2d-motion-btn"
+        class="l2d-btn font-mono"
+        title="选择动作 / 表情"
+        aria-expanded="false"
+      >
+        MOTION
+      </button>
       <button type="button" id="l2d-costume-btn" class="l2d-btn font-mono" title="切换服装" hidden>SKIN</button>
       <button type="button" id="l2d-reset-btn" class="l2d-btn font-mono" title="复位位置与缩放">RESET</button>
+      <button
+        type="button"
+        id="l2d-settings-btn"
+        class="l2d-btn l2d-btn-icon font-mono"
+        title="渲染与画质设置"
+        aria-label="渲染与画质设置"
+        aria-expanded="false"
+      >
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+          <path
+            d="M2 4h5m3 0h4M2 8h8m3 0h1M2 12h3m3 0h6"
+            stroke="currentColor"
+            stroke-width="1.4"
+            fill="none"
+          />
+          <rect x="7" y="2.5" width="3" height="3" fill="currentColor" />
+          <rect x="10" y="6.5" width="3" height="3" fill="currentColor" />
+          <rect x="5" y="10.5" width="3" height="3" fill="currentColor" />
+        </svg>
+      </button>
       <button type="button" id="l2d-dock-btn" class="l2d-btn l2d-btn-icon font-mono" title="最小化看板娘" aria-label="最小化看板娘">—</button>
     </div>
   </div>
@@ -44,15 +78,113 @@ import { SITE } from '../config';
     <div id="l2d-list" class="l2d-list" role="listbox" aria-label="模型列表"></div>
   </div>
 
+  <div id="l2d-motion-panel" class="l2d-picker l2d-motion-panel" role="dialog" aria-label="选择动作与表情" hidden>
+    <div class="l2d-picker-head">
+      <span class="en-sub">MOTIONS<span class="slash">//</span><span id="l2d-motion-count">00</span></span>
+      <div class="l2d-picker-actions">
+        <button type="button" id="l2d-motion-random" class="l2d-btn font-mono" title="随机播放动作">RANDOM</button>
+        <button type="button" id="l2d-motion-close" class="l2d-btn l2d-btn-icon font-mono" aria-label="关闭动作列表">×</button>
+      </div>
+    </div>
+    <div id="l2d-motion-list" class="l2d-list l2d-motion-list" role="listbox" aria-label="动作与表情列表"></div>
+  </div>
+
+  <div id="l2d-settings-panel" class="l2d-picker l2d-settings-panel" role="dialog" aria-label="Live2D 渲染设置" hidden>
+    <div class="l2d-picker-head">
+      <span class="en-sub">RENDER<span class="slash">//</span>CFG</span>
+      <div class="l2d-picker-actions">
+        <button type="button" id="l2d-settings-reset" class="l2d-btn font-mono" title="恢复默认压缩设置">DEFAULT</button>
+        <button type="button" id="l2d-settings-close" class="l2d-btn l2d-btn-icon font-mono" aria-label="关闭渲染设置">×</button>
+      </div>
+    </div>
+
+    <div class="l2d-settings-body">
+      <div class="l2d-setting-row">
+        <span class="l2d-setting-label font-mono"><span>PRESET</span><span class="l2d-setting-zh">画质预设</span></span>
+        <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="预设画质">
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-preset="eco">ECO</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-preset="balanced">BALANCED</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-preset="high">HIGH</button>
+        </div>
+      </div>
+
+      <div class="l2d-setting-row">
+        <span class="l2d-setting-label font-mono"><span>STAGE SIZE</span><span class="l2d-setting-zh">画幅大小</span></span>
+        <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="画幅大小">
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-stage="sm">S</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-stage="md">M</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-stage="lg">L</button>
+        </div>
+      </div>
+
+      <div class="l2d-setting-row">
+        <span class="l2d-setting-label font-mono"><span>MOUSE FOLLOW</span><span class="l2d-setting-zh">鼠标跟随</span></span>
+        <div class="l2d-seg-group l2d-seg-2" role="group" aria-label="鼠标跟随">
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-follow="0">OFF</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-follow="1">ON</button>
+        </div>
+      </div>
+
+      <div class="l2d-setting-row">
+        <span class="l2d-setting-label font-mono"><span>TEXTURE LOD</span><span class="l2d-setting-zh">贴图压缩</span></span>
+        <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="贴图压缩等级">
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-lod="quarter">1/4</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-lod="half">1/2</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-lod="full">FULL</button>
+        </div>
+      </div>
+
+      <div class="l2d-setting-row">
+        <span class="l2d-setting-label font-mono"><span>RENDER SCALE</span><span class="l2d-setting-zh">渲染倍率</span></span>
+        <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="画布渲染倍率">
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-scale="1">1.0x</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-scale="1.5">1.5x</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-scale="2">2.0x</button>
+        </div>
+      </div>
+
+      <div class="l2d-setting-row">
+        <span class="l2d-setting-label font-mono"><span>ANISOTROPY</span><span class="l2d-setting-zh">各向异性过滤</span></span>
+        <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="各向异性过滤">
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aniso="1">OFF</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aniso="2">2X</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aniso="4">4X</button>
+        </div>
+      </div>
+
+      <div class="l2d-setting-row">
+        <span class="l2d-setting-label font-mono"><span>ANTIALIAS</span><span class="l2d-setting-zh">边缘抗锯齿</span></span>
+        <div class="l2d-seg-group l2d-seg-2" role="group" aria-label="WebGL 抗锯齿">
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aa="0">OFF</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aa="1">ON</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="l2d-render-stats" class="l2d-render-stats font-mono">CANVAS ---×--- // LOD 1/2</div>
+  </div>
+
   <div id="l2d-toast" class="l2d-toast" hidden></div>
 </div>
 
 <style>
   .l2d-root {
+    --l2d-w: 340px;
+    --l2d-h: 420px;
     position: fixed;
     inset: 0;
     z-index: 44;
     pointer-events: none;
+  }
+
+  .l2d-root[data-stage-size='sm'] {
+    --l2d-w: 280px;
+    --l2d-h: 350px;
+  }
+
+  .l2d-root[data-stage-size='lg'] {
+    --l2d-w: 440px;
+    --l2d-h: 540px;
   }
 
   .l2d-root[hidden],
@@ -70,8 +202,8 @@ import { SITE } from '../config';
     position: fixed;
     right: 20px;
     bottom: 14px;
-    width: 340px;
-    height: 420px;
+    width: var(--l2d-w);
+    height: var(--l2d-h);
     display: flex;
     flex-direction: column;
     pointer-events: none;
@@ -119,7 +251,8 @@ import { SITE } from '../config';
     --cut: 5px;
     --frame: var(--line);
     height: 28px;
-    padding: 0 8px;
+    padding: 0 7px;
+    flex-shrink: 0;
     border-radius: 0;
     border: 1px solid var(--frame);
     background-color: color-mix(in srgb, var(--bg-card) 90%, transparent);
@@ -156,8 +289,21 @@ import { SITE } from '../config';
     color: var(--bg);
   }
 
+  .l2d-btn.is-open {
+    --frame: var(--accent-line);
+    border-color: var(--frame);
+    background-color: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  .l2d-btn.is-open .l2d-badge {
+    color: var(--accent-fg);
+  }
+
   .l2d-btn-model {
-    max-width: 150px;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 132px;
   }
 
   .l2d-btn-model span:first-child {
@@ -181,6 +327,20 @@ import { SITE } from '../config';
     padding: 0;
     justify-content: center;
     font-size: 13px;
+  }
+
+  .l2d-root[data-stage-size='sm'] .l2d-bar {
+    gap: 3px;
+  }
+
+  .l2d-root[data-stage-size='sm'] .l2d-btn {
+    padding: 0 5px;
+    font-size: 9.5px;
+  }
+
+  .l2d-root[data-stage-size='sm'] .l2d-btn-icon {
+    width: 24px;
+    padding: 0;
   }
 
   .l2d-dock-pill {
@@ -231,10 +391,10 @@ import { SITE } from '../config';
     --cut: 10px;
     --frame: var(--line-hover);
     position: fixed;
-    right: 20px;
-    bottom: 52px;
-    width: 280px;
-    max-height: 360px;
+    right: calc(20px + var(--l2d-w) + 12px);
+    bottom: 14px;
+    width: 268px;
+    max-height: min(470px, calc(100vh - 80px));
     padding: 10px;
     border-radius: 0;
     border: 1px solid var(--frame);
@@ -265,6 +425,94 @@ import { SITE } from '../config';
     display: flex;
     align-items: center;
     justify-content: space-between;
+  }
+
+  .l2d-picker-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .l2d-settings-body {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    overflow-y: auto;
+  }
+
+  .l2d-setting-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .l2d-setting-label {
+    color: var(--text-muted);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .l2d-setting-zh {
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--text-muted);
+    opacity: 0.85;
+  }
+
+  .l2d-seg-group {
+    display: grid;
+    gap: 3px;
+  }
+
+  .l2d-seg-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .l2d-seg-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .l2d-seg-btn {
+    height: 26px;
+    padding: 0 4px;
+    border-radius: 0;
+    border: 1px solid var(--line);
+    background-color: var(--bg-code);
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+
+  .l2d-seg-btn:hover {
+    border-color: var(--text);
+    background-color: var(--text);
+    color: var(--bg);
+  }
+
+  .l2d-seg-btn.is-active {
+    border-color: var(--accent-line);
+    background-color: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  .l2d-render-stats {
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+    color: var(--text-muted);
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    font-variant-numeric: tabular-nums;
   }
 
   .l2d-search {
@@ -345,6 +593,63 @@ import { SITE } from '../config';
     border-color: var(--bg);
   }
 
+  :global(.l2d-group-head) {
+    margin-top: 6px;
+    padding: 4px 6px 3px;
+    border-bottom: 1px solid var(--line);
+    color: var(--text-muted);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.l2d-group-head:first-child) {
+    margin-top: 0;
+  }
+
+  :global(.l2d-motion-item),
+  :global(.l2d-expr-item) {
+    width: 100%;
+    padding: 5px 8px;
+    border: 0;
+    border-left: 3px solid transparent;
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+
+  :global(.l2d-motion-item:hover),
+  :global(.l2d-expr-item:hover) {
+    background-color: var(--text);
+    color: var(--bg);
+  }
+
+  :global(.l2d-motion-item:hover .l2d-item-idx),
+  :global(.l2d-expr-item:hover .l2d-item-idx) {
+    color: var(--bg);
+  }
+
+  :global(.l2d-motion-item.is-active),
+  :global(.l2d-expr-item.is-active) {
+    border-left-color: var(--accent-line);
+    background-color: var(--bg-code);
+    color: var(--text);
+    font-weight: 600;
+  }
+
   .l2d-toast {
     position: fixed;
     right: 20px;
@@ -362,24 +667,47 @@ import { SITE } from '../config';
     box-shadow: none;
   }
 
-  @media (max-width: 640px) {
+  @media (max-width: 720px) {
+    .l2d-root {
+      --l2d-w: 260px;
+      --l2d-h: 320px;
+    }
+
+    .l2d-root[data-stage-size='sm'] {
+      --l2d-w: 220px;
+      --l2d-h: 270px;
+    }
+
+    .l2d-root[data-stage-size='lg'] {
+      --l2d-w: min(300px, calc(100vw - 20px));
+      --l2d-h: 370px;
+    }
+
     .l2d-stage-wrap {
       right: 10px;
       bottom: 10px;
-      width: 260px;
-      height: 320px;
+      width: var(--l2d-w);
+      height: var(--l2d-h);
     }
 
     .l2d-picker {
       right: 10px;
-      bottom: 46px;
-      width: calc(100vw - 20px);
-      max-width: 280px;
+      bottom: calc(10px + var(--l2d-h) + 8px);
+      width: 260px;
+      max-width: calc(100vw - 20px);
+      max-height: min(280px, calc(100vh - var(--l2d-h) - 56px));
     }
 
     .l2d-dock-pill {
       right: 10px;
       bottom: 10px;
+    }
+  }
+
+  @media (max-width: 720px) and (max-height: 580px) {
+    .l2d-picker {
+      bottom: 46px;
+      max-height: 220px;
     }
   }
 </style>
@@ -414,6 +742,162 @@ import { SITE } from '../config';
       if (btn) btn.setAttribute('aria-pressed', String(active));
     }
 
+    function syncPanelButtons() {
+      const pickerOpen = !document.getElementById('l2d-picker')?.hasAttribute('hidden');
+      const motionOpen = !document.getElementById('l2d-motion-panel')?.hasAttribute('hidden');
+      const settingsOpen = !document.getElementById('l2d-settings-panel')?.hasAttribute('hidden');
+      const pickerBtn = document.getElementById('l2d-picker-btn');
+      const motionBtn = document.getElementById('l2d-motion-btn');
+      const settingsBtn = document.getElementById('l2d-settings-btn');
+      if (pickerBtn) {
+        pickerBtn.classList.toggle('is-open', pickerOpen);
+        pickerBtn.setAttribute('aria-expanded', String(pickerOpen));
+      }
+      if (motionBtn) {
+        motionBtn.classList.toggle('is-open', motionOpen);
+        motionBtn.setAttribute('aria-expanded', String(motionOpen));
+      }
+      if (settingsBtn) {
+        settingsBtn.classList.toggle('is-open', settingsOpen);
+        settingsBtn.setAttribute('aria-expanded', String(settingsOpen));
+      }
+    }
+
+    function closeAllPanels() {
+      document.getElementById('l2d-picker')?.setAttribute('hidden', '');
+      document.getElementById('l2d-motion-panel')?.setAttribute('hidden', '');
+      document.getElementById('l2d-settings-panel')?.setAttribute('hidden', '');
+      syncPanelButtons();
+    }
+
+    function syncSettingsUI(
+      settings: import('../scripts/live2d-player').Live2DRenderSettings,
+      stats: import('../scripts/live2d-player').Live2DRenderStats
+    ) {
+      getRoot()?.setAttribute('data-stage-size', settings.stageSize);
+
+      const presetMap: Record<
+        string,
+        Pick<
+          import('../scripts/live2d-player').Live2DRenderSettings,
+          'textureLod' | 'resolutionScale' | 'maxAnisotropy' | 'antialias'
+        >
+      > = {
+        eco: { textureLod: 'quarter', resolutionScale: 1, maxAnisotropy: 1, antialias: false },
+        balanced: { textureLod: 'half', resolutionScale: 1.5, maxAnisotropy: 2, antialias: true },
+        high: { textureLod: 'full', resolutionScale: 2, maxAnisotropy: 4, antialias: true },
+      };
+
+      document.querySelectorAll<HTMLElement>('[data-l2d-preset]').forEach((btn) => {
+        const key = btn.dataset.l2dPreset || '';
+        const ref = presetMap[key];
+        const match =
+          !!ref &&
+          ref.textureLod === settings.textureLod &&
+          ref.resolutionScale === settings.resolutionScale &&
+          ref.maxAnisotropy === settings.maxAnisotropy &&
+          ref.antialias === settings.antialias;
+        btn.classList.toggle('is-active', match);
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-l2d-stage]').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.l2dStage === settings.stageSize);
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-l2d-follow]').forEach((btn) => {
+        btn.classList.toggle('is-active', (btn.dataset.l2dFollow === '1') === settings.mouseFollow);
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-l2d-lod]').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.l2dLod === settings.textureLod);
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-l2d-scale]').forEach((btn) => {
+        btn.classList.toggle('is-active', Number(btn.dataset.l2dScale) === settings.resolutionScale);
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-l2d-aniso]').forEach((btn) => {
+        btn.classList.toggle('is-active', Number(btn.dataset.l2dAniso) === settings.maxAnisotropy);
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-l2d-aa]').forEach((btn) => {
+        btn.classList.toggle('is-active', (btn.dataset.l2dAa === '1') === settings.antialias);
+      });
+
+      const statsEl = document.getElementById('l2d-render-stats');
+      if (statsEl) {
+        const lodText = settings.textureLod === 'quarter' ? '1/4' : settings.textureLod === 'half' ? '1/2' : 'FULL';
+        const texText = stats.textureWidth ? `TEX ${stats.textureWidth}` : 'TEX ---';
+        statsEl.textContent = `CANVAS ${stats.canvasWidth}×${stats.canvasHeight} // ${texText} // ${lodText}`;
+      }
+    }
+
+    function highlightMotion(group: string, index: number) {
+      document.querySelectorAll<HTMLElement>('.l2d-motion-item').forEach((row) => {
+        const match = row.dataset.group === group && Number(row.dataset.index) === index;
+        row.classList.toggle('is-active', match);
+      });
+    }
+
+    function buildMotionList(info: Live2DModelInfo) {
+      const listEl = document.getElementById('l2d-motion-list');
+      const countEl = document.getElementById('l2d-motion-count');
+      if (!listEl) return;
+
+      const total = info.motionGroups.reduce((sum, g) => sum + g.items.length, 0);
+      if (countEl) countEl.textContent = String(total).padStart(2, '0');
+
+      const frag = document.createDocumentFragment();
+      info.motionGroups.forEach((grp) => {
+        const head = document.createElement('div');
+        head.className = 'l2d-group-head font-mono';
+        head.innerHTML = `<span class="l2d-group-name"></span><span>${String(grp.count).padStart(2, '0')}</span>`;
+        const grpNameEl = head.querySelector('.l2d-group-name');
+        if (grpNameEl) grpNameEl.textContent = grp.group;
+        frag.appendChild(head);
+
+        grp.items.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'l2d-motion-item font-mono';
+          btn.dataset.group = item.group;
+          btn.dataset.index = String(item.index);
+          btn.innerHTML = `<span class="l2d-item-idx">${String(item.index + 1).padStart(2, '0')}</span><span class="l2d-item-name"></span>`;
+          const nameEl = btn.querySelector('.l2d-item-name');
+          if (nameEl) nameEl.textContent = item.name;
+          frag.appendChild(btn);
+        });
+      });
+
+      if (info.expressions.length > 0) {
+        const exprHead = document.createElement('div');
+        exprHead.className = 'l2d-group-head font-mono';
+        exprHead.innerHTML = `<span>EXPRESSIONS</span><span>${String(info.expressions.length).padStart(2, '0')}</span>`;
+        frag.appendChild(exprHead);
+
+        info.expressions.forEach((expr) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'l2d-expr-item font-mono';
+          btn.dataset.exprIndex = String(expr.index);
+          btn.innerHTML = `<span class="l2d-item-idx">${String(expr.index + 1).padStart(2, '0')}</span><span class="l2d-item-name"></span>`;
+          const nameEl = btn.querySelector('.l2d-item-name');
+          if (nameEl) nameEl.textContent = expr.name;
+          frag.appendChild(btn);
+        });
+      }
+
+      if (!total && !info.expressions.length) {
+        const empty = document.createElement('div');
+        empty.className = 'l2d-group-head font-mono';
+        empty.textContent = 'NO MOTIONS DEFINED';
+        frag.appendChild(empty);
+      }
+
+      listEl.textContent = '';
+      listEl.appendChild(frag);
+    }
+
     function updateModelUI(info: Live2DModelInfo) {
       const nameEl = document.getElementById('l2d-model-name');
       const badgeEl = document.getElementById('l2d-model-badge');
@@ -427,6 +911,7 @@ import { SITE } from '../config';
       document.querySelectorAll<HTMLElement>('.l2d-item').forEach((row) => {
         row.classList.toggle('is-active', Number(row.dataset.index) === info.index);
       });
+      buildMotionList(info);
     }
 
     function buildModelList(models: ModelListItem[]) {
@@ -456,10 +941,9 @@ import { SITE } from '../config';
       docked = nextDocked;
       const stageWrap = document.getElementById('l2d-stage-wrap');
       const dockPill = document.getElementById('l2d-dock-pill');
-      const picker = document.getElementById('l2d-picker');
       if (docked) {
         stageWrap?.setAttribute('hidden', '');
-        picker?.setAttribute('hidden', '');
+        closeAllPanels();
         dockPill?.removeAttribute('hidden');
         player?.setActive(false);
       } else {
@@ -493,6 +977,12 @@ import { SITE } from '../config';
               if (!listBuilt && player) buildModelList(player.getModels());
               updateModelUI(info);
             },
+            onMotionPlay: (group, index) => {
+              highlightMotion(group, index);
+            },
+            onSettingsChange: (settings, stats) => {
+              syncSettingsUI(settings, stats);
+            },
             onError: (err) => {
               console.error('Live2D 加载失败:', err);
               showToast('Live2D 模型加载失败（本地请确认 assets/l2d 存在，线上需配置 PUBLIC_ASSET_BASE_URL）。');
@@ -501,10 +991,12 @@ import { SITE } from '../config';
 
           player = instance;
           win.__l2dPlayer = instance;
+          syncSettingsUI(instance.getRenderSettings(), instance.getRenderStats());
           await instance.init();
           buildModelList(instance.getModels());
           const info = instance.getModelInfo();
           if (info) updateModelUI(info);
+          syncSettingsUI(instance.getRenderSettings(), instance.getRenderStats());
           return instance;
         })().catch((err) => {
           initPromise = null;
@@ -541,7 +1033,7 @@ import { SITE } from '../config';
       active = false;
       syncToggleBtn();
       localStorage.setItem(STORAGE_KEY, '0');
-      document.getElementById('l2d-picker')?.setAttribute('hidden', '');
+      closeAllPanels();
       player?.setActive(false);
       getRoot()?.setAttribute('hidden', '');
     }
@@ -560,17 +1052,17 @@ import { SITE } from '../config';
         const picker = document.getElementById('l2d-picker');
         if (!picker) return;
         const willOpen = picker.hasAttribute('hidden');
+        closeAllPanels();
         if (willOpen) {
           picker.removeAttribute('hidden');
+          syncPanelButtons();
           window.setTimeout(() => document.getElementById('l2d-search')?.focus(), 20);
-        } else {
-          picker.setAttribute('hidden', '');
         }
         return;
       }
 
       if (target.closest('#l2d-picker-close')) {
-        document.getElementById('l2d-picker')?.setAttribute('hidden', '');
+        closeAllPanels();
         return;
       }
 
@@ -579,13 +1071,52 @@ import { SITE } from '../config';
         const idx = Number(itemBtn.dataset.index);
         if (Number.isFinite(idx)) {
           void player.loadModel(idx, 0);
-          document.getElementById('l2d-picker')?.setAttribute('hidden', '');
+          closeAllPanels();
         }
         return;
       }
 
       if (target.closest('#l2d-motion-btn')) {
-        void player?.playRandomMotion();
+        const panel = document.getElementById('l2d-motion-panel');
+        if (!panel) return;
+        const willOpen = panel.hasAttribute('hidden');
+        closeAllPanels();
+        if (willOpen) {
+          panel.removeAttribute('hidden');
+          syncPanelButtons();
+        }
+        return;
+      }
+
+      if (target.closest('#l2d-motion-close')) {
+        closeAllPanels();
+        return;
+      }
+
+      if (target.closest('#l2d-motion-random') && player) {
+        void player.playRandomMotion();
+        return;
+      }
+
+      const motionBtn = target.closest<HTMLElement>('.l2d-motion-item');
+      if (motionBtn && player) {
+        const group = motionBtn.dataset.group;
+        const idx = Number(motionBtn.dataset.index);
+        if (group && Number.isFinite(idx)) {
+          void player.playMotion(group, idx, true);
+        }
+        return;
+      }
+
+      const exprBtn = target.closest<HTMLElement>('.l2d-expr-item');
+      if (exprBtn && player) {
+        const idx = Number(exprBtn.dataset.exprIndex);
+        if (Number.isFinite(idx)) {
+          void player.setExpression(idx);
+          document.querySelectorAll<HTMLElement>('.l2d-expr-item').forEach((row) => {
+            row.classList.toggle('is-active', Number(row.dataset.exprIndex) === idx);
+          });
+        }
         return;
       }
 
@@ -596,6 +1127,108 @@ import { SITE } from '../config';
 
       if (target.closest('#l2d-reset-btn')) {
         player?.resetTransform();
+        return;
+      }
+
+      if (target.closest('#l2d-settings-btn')) {
+        const panel = document.getElementById('l2d-settings-panel');
+        if (!panel) return;
+        const willOpen = panel.hasAttribute('hidden');
+        closeAllPanels();
+        if (willOpen) {
+          panel.removeAttribute('hidden');
+          if (player) syncSettingsUI(player.getRenderSettings(), player.getRenderStats());
+          syncPanelButtons();
+        }
+        return;
+      }
+
+      if (target.closest('#l2d-settings-close')) {
+        closeAllPanels();
+        return;
+      }
+
+      if (target.closest('#l2d-settings-reset') && player) {
+        void player.updateRenderSettings({
+          textureLod: 'half',
+          resolutionScale: 1.5,
+          maxAnisotropy: 2,
+          antialias: true,
+          mouseFollow: true,
+          stageSize: 'md',
+        });
+        return;
+      }
+
+      const stageBtn = target.closest<HTMLElement>('[data-l2d-stage]');
+      if (stageBtn && player) {
+        const sz = stageBtn.dataset.l2dStage as 'sm' | 'md' | 'lg' | undefined;
+        if (sz) void player.updateRenderSettings({ stageSize: sz });
+        return;
+      }
+
+      const followBtn = target.closest<HTMLElement>('[data-l2d-follow]');
+      if (followBtn && player) {
+        void player.updateRenderSettings({ mouseFollow: followBtn.dataset.l2dFollow === '1' });
+        return;
+      }
+
+      const presetBtn = target.closest<HTMLElement>('[data-l2d-preset]');
+      if (presetBtn && player) {
+        const preset = presetBtn.dataset.l2dPreset;
+        if (preset === 'eco') {
+          void player.updateRenderSettings({
+            textureLod: 'quarter',
+            resolutionScale: 1,
+            maxAnisotropy: 1,
+            antialias: false,
+          });
+        } else if (preset === 'balanced') {
+          void player.updateRenderSettings({
+            textureLod: 'half',
+            resolutionScale: 1.5,
+            maxAnisotropy: 2,
+            antialias: true,
+          });
+        } else if (preset === 'high') {
+          void player.updateRenderSettings({
+            textureLod: 'full',
+            resolutionScale: 2,
+            maxAnisotropy: 4,
+            antialias: true,
+          });
+        }
+        return;
+      }
+
+      const lodBtn = target.closest<HTMLElement>('[data-l2d-lod]');
+      if (lodBtn && player) {
+        const lod = lodBtn.dataset.l2dLod as 'quarter' | 'half' | 'full' | undefined;
+        if (lod) void player.updateRenderSettings({ textureLod: lod });
+        return;
+      }
+
+      const scaleBtn = target.closest<HTMLElement>('[data-l2d-scale]');
+      if (scaleBtn && player) {
+        const s = Number(scaleBtn.dataset.l2dScale);
+        if (s === 1 || s === 1.5 || s === 2) {
+          void player.updateRenderSettings({ resolutionScale: s });
+        }
+        return;
+      }
+
+      const anisoBtn = target.closest<HTMLElement>('[data-l2d-aniso]');
+      if (anisoBtn && player) {
+        const a = Number(anisoBtn.dataset.l2dAniso);
+        if (a === 1 || a === 2 || a === 4) {
+          void player.updateRenderSettings({ maxAnisotropy: a });
+        }
+        return;
+      }
+
+      const aaBtn = target.closest<HTMLElement>('[data-l2d-aa]');
+      if (aaBtn && player) {
+        void player.updateRenderSettings({ antialias: aaBtn.dataset.l2dAa === '1' });
         return;
       }
 
@@ -618,6 +1251,12 @@ import { SITE } from '../config';
         if (!q || name.includes(q)) row.removeAttribute('hidden');
         else row.setAttribute('hidden', '');
       });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeAllPanels();
+      }
     });
 
     document.addEventListener('astro:page-load', syncToggleBtn);

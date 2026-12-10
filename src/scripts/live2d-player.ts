@@ -19,20 +19,123 @@ export interface ModelListItem {
   rotation: number;
 }
 
+export interface Live2DMotionItem {
+  group: string;
+  index: number;
+  name: string;
+}
+
+export interface Live2DMotionGroup {
+  group: string;
+  count: number;
+  items: Live2DMotionItem[];
+}
+
 export interface Live2DModelInfo {
   index: number;
   name: string;
   costumeIndex: number;
   costumeCount: number;
   cubism: 'C2' | 'C3+';
-  motionGroups: Array<{ group: string; count: number }>;
+  motionGroups: Live2DMotionGroup[];
   expressions: Array<{ index: number; name: string }>;
+}
+
+export type Live2DTextureLodPreset = 'quarter' | 'half' | 'full';
+export type Live2DStageSize = 'sm' | 'md' | 'lg';
+
+export interface Live2DRenderSettings {
+  textureLod: Live2DTextureLodPreset;
+  resolutionScale: 1 | 1.5 | 2;
+  maxAnisotropy: 1 | 2 | 4;
+  antialias: boolean;
+  mouseFollow: boolean;
+  stageSize: Live2DStageSize;
+}
+
+export interface Live2DRenderStats {
+  canvasWidth: number;
+  canvasHeight: number;
+  resolution: number;
+  textureWidth: number;
+  textureHeight: number;
+  textureLod: Live2DTextureLodPreset;
+  antialias: boolean;
+  mouseFollow: boolean;
+  stageSize: Live2DStageSize;
+}
+
+export const DEFAULT_RENDER_SETTINGS: Live2DRenderSettings = {
+  textureLod: 'half',
+  resolutionScale: 1.5,
+  maxAnisotropy: 2,
+  antialias: true,
+  mouseFollow: true,
+  stageSize: 'md',
+};
+
+export const RENDER_PRESETS: Record<
+  'eco' | 'balanced' | 'high',
+  Pick<Live2DRenderSettings, 'textureLod' | 'resolutionScale' | 'maxAnisotropy' | 'antialias'>
+> = {
+  eco: { textureLod: 'quarter', resolutionScale: 1, maxAnisotropy: 1, antialias: false },
+  balanced: {
+    textureLod: DEFAULT_RENDER_SETTINGS.textureLod,
+    resolutionScale: DEFAULT_RENDER_SETTINGS.resolutionScale,
+    maxAnisotropy: DEFAULT_RENDER_SETTINGS.maxAnisotropy,
+    antialias: DEFAULT_RENDER_SETTINGS.antialias,
+  },
+  high: { textureLod: 'full', resolutionScale: 2, maxAnisotropy: 4, antialias: true },
+};
+
+const SETTINGS_STORAGE_KEY = 'l2d-render-settings';
+
+function loadSavedRenderSettings(): Live2DRenderSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_RENDER_SETTINGS };
+    const parsed = JSON.parse(raw) as Partial<Live2DRenderSettings>;
+    return {
+      textureLod:
+        parsed.textureLod === 'quarter' || parsed.textureLod === 'half' || parsed.textureLod === 'full'
+          ? parsed.textureLod
+          : DEFAULT_RENDER_SETTINGS.textureLod,
+      resolutionScale:
+        parsed.resolutionScale === 1 || parsed.resolutionScale === 1.5 || parsed.resolutionScale === 2
+          ? parsed.resolutionScale
+          : DEFAULT_RENDER_SETTINGS.resolutionScale,
+      maxAnisotropy:
+        parsed.maxAnisotropy === 1 || parsed.maxAnisotropy === 2 || parsed.maxAnisotropy === 4
+          ? parsed.maxAnisotropy
+          : DEFAULT_RENDER_SETTINGS.maxAnisotropy,
+      antialias:
+        typeof parsed.antialias === 'boolean' ? parsed.antialias : DEFAULT_RENDER_SETTINGS.antialias,
+      mouseFollow:
+        typeof parsed.mouseFollow === 'boolean' ? parsed.mouseFollow : DEFAULT_RENDER_SETTINGS.mouseFollow,
+      stageSize:
+        parsed.stageSize === 'sm' || parsed.stageSize === 'md' || parsed.stageSize === 'lg'
+          ? parsed.stageSize
+          : DEFAULT_RENDER_SETTINGS.stageSize,
+    };
+  } catch {
+    return { ...DEFAULT_RENDER_SETTINGS };
+  }
+}
+
+function saveRenderSettings(settings: Live2DRenderSettings): void {
+  try {
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // 忽略受限环境存储异常
+  }
 }
 
 export interface Live2DPlayerOptions {
   container: HTMLElement;
   assetBaseUrl?: string;
   onModelChange?: (info: Live2DModelInfo) => void;
+  onMotionPlay?: (group: string, index: number) => void;
+  onSettingsChange?: (settings: Live2DRenderSettings, stats: Live2DRenderStats) => void;
   onLoadingChange?: (loading: boolean, label?: string) => void;
   onError?: (err: Error) => void;
 }
@@ -49,8 +152,77 @@ const RUNTIME_SCRIPTS = [
 ];
 
 let sdkRegistered = false;
+let motionCreatePatched = false;
 let runtimePromise: Promise<EngineModule> | null = null;
 let engineMod: EngineModule | null = null;
+
+/**
+ * 修正解包 .motion3.json 中 Meta.TotalPointCount 等计数字段偏小导致 CubismMotion.parse 越界崩溃的问题
+ */
+function normalizeMotion3Buffer(data: ArrayBuffer): ArrayBuffer {
+  if (!(data instanceof ArrayBuffer)) return data;
+  try {
+    const text = new TextDecoder().decode(data);
+    const json = JSON.parse(text) as {
+      Curves?: Array<{ Segments?: unknown }>;
+      UserData?: unknown[];
+      Meta?: {
+        CurveCount?: number;
+        TotalSegmentCount?: number;
+        TotalPointCount?: number;
+        UserDataCount?: number;
+      };
+    };
+    if (!Array.isArray(json?.Curves) || !json.Meta || typeof json.Meta !== 'object') {
+      return data;
+    }
+
+    const curveCount = json.Curves.length;
+    let totalSegs = 0;
+    let totalPts = 0;
+    for (const curve of json.Curves) {
+      const seg = curve?.Segments;
+      if (!Array.isArray(seg) || seg.length < 2) continue;
+      let pos = 0;
+      while (pos < seg.length) {
+        if (pos === 0) {
+          totalPts += 1;
+          pos += 2;
+        }
+        if (pos >= seg.length) break;
+        const segType = seg[pos];
+        if (segType === 1) {
+          totalPts += 3;
+          pos += 7;
+        } else {
+          totalPts += 1;
+          pos += 3;
+        }
+        totalSegs += 1;
+      }
+    }
+
+    const userDataCount = Array.isArray(json.UserData) ? json.UserData.length : 0;
+    const meta = json.Meta;
+    const needsPatch =
+      (meta.CurveCount ?? 0) < curveCount ||
+      (meta.TotalSegmentCount ?? 0) < totalSegs ||
+      (meta.TotalPointCount ?? 0) < totalPts ||
+      (meta.UserDataCount ?? 0) < userDataCount;
+
+    if (!needsPatch) return data;
+
+    meta.CurveCount = Math.max(meta.CurveCount ?? 0, curveCount);
+    meta.TotalSegmentCount = Math.max(meta.TotalSegmentCount ?? 0, totalSegs);
+    meta.TotalPointCount = Math.max(meta.TotalPointCount ?? 0, totalPts);
+    meta.UserDataCount = Math.max(meta.UserDataCount ?? 0, userDataCount);
+
+    const encoded = new TextEncoder().encode(JSON.stringify(json));
+    return encoded.buffer.slice(encoded.byteOffset, encoded.byteOffset + encoded.byteLength);
+  } catch {
+    return data;
+  }
+}
 
 function loadScriptOnce(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -100,6 +272,20 @@ async function ensureRuntimesLoaded(): Promise<EngineModule> {
         engine.config.logLevel = engine.config.LOG_LEVEL_WARNING;
         sdkRegistered = true;
       }
+      if (!motionCreatePatched && engine.CubismMotionManager?.prototype) {
+        const proto = engine.CubismMotionManager.prototype as unknown as {
+          createMotion: (data: ArrayBuffer, group: string, definition: unknown) => unknown;
+        };
+        const origCreateMotion = proto.createMotion;
+        proto.createMotion = function patchedCreateMotion(
+          data: ArrayBuffer,
+          group: string,
+          definition: unknown
+        ) {
+          return origCreateMotion.call(this, normalizeMotion3Buffer(data), group, definition);
+        };
+        motionCreatePatched = true;
+      }
       await engine.cubismReady();
       return engine;
     })().catch((err) => {
@@ -114,15 +300,20 @@ export class Live2DPlayer {
   private container: HTMLElement;
   private assetBaseUrl: string;
   private onModelChange?: (info: Live2DModelInfo) => void;
+  private onMotionPlay?: (group: string, index: number) => void;
+  private onSettingsChange?: (settings: Live2DRenderSettings, stats: Live2DRenderStats) => void;
   private onLoadingChange?: (loading: boolean, label?: string) => void;
   private onError?: (err: Error) => void;
 
   private app: Application | null = null;
+  private settings: Live2DRenderSettings = loadSavedRenderSettings();
+  private windowBound = false;
   private models: ModelListItem[] = [];
   private currentModel: Live2DModelType | null = null;
   private currentIndex = 0;
   private currentCostumeIndex = 0;
   private currentInfo: Live2DModelInfo | null = null;
+  private lastMotion: { group: string; index: number } | null = null;
 
   private userScale = 1;
   private offsetX = 0;
@@ -146,8 +337,98 @@ export class Live2DPlayer {
     this.container = options.container;
     this.assetBaseUrl = (options.assetBaseUrl || '').replace(/\/$/, '');
     this.onModelChange = options.onModelChange;
+    this.onMotionPlay = options.onMotionPlay;
+    this.onSettingsChange = options.onSettingsChange;
     this.onLoadingChange = options.onLoadingChange;
     this.onError = options.onError;
+  }
+
+  private resolveResolution(): number {
+    if (this.settings.resolutionScale === 2) {
+      return Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+    }
+    return this.settings.resolutionScale;
+  }
+
+  private getTextureOptions() {
+    if (this.settings.textureLod === 'quarter') {
+      return { lod: 'single-auto' as const, lodMaxLevel: 2, lodTextureSizeThreshold: 2048 };
+    }
+    if (this.settings.textureLod === 'half') {
+      return { lod: 'single-auto' as const, lodMaxLevel: 1, lodTextureSizeThreshold: 2048 };
+    }
+    return { lod: 'full' as const };
+  }
+
+  private applyTextureSettings(model: Live2DModelType | null): void {
+    if (!model) return;
+    const wantMipmaps = this.settings.textureLod === 'full';
+    for (const tex of model.textures || []) {
+      const src = tex?.source as
+        | {
+            autoGenerateMipmaps?: boolean;
+            updateMipmaps?: () => void;
+            update?: () => void;
+            style?: {
+              scaleMode: string;
+              mipmapFilter: string;
+              maxAnisotropy: number;
+              update: () => void;
+            };
+          }
+        | undefined;
+      if (!src) continue;
+      const mipChanged = src.autoGenerateMipmaps !== wantMipmaps;
+      src.autoGenerateMipmaps = wantMipmaps;
+      if (src.style) {
+        src.style.scaleMode = 'linear';
+        src.style.mipmapFilter = wantMipmaps ? 'linear' : 'nearest';
+        src.style.maxAnisotropy = this.settings.maxAnisotropy;
+        src.style.update();
+      }
+      if (mipChanged) {
+        src.updateMipmaps?.();
+        src.update?.();
+      }
+    }
+  }
+
+  private async createApplication(): Promise<Application | null> {
+    const app = new Application();
+    await app.init({
+      preference: 'webgl',
+      backgroundAlpha: 0,
+      antialias: this.settings.antialias,
+      autoDensity: true,
+      resolution: this.resolveResolution(),
+      resizeTo: this.container,
+    });
+
+    if (this.destroyed) {
+      app.destroy(true);
+      return null;
+    }
+
+    this.app = app;
+    const canvas = app.canvas;
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.display = 'block';
+    this.container.textContent = '';
+    this.container.appendChild(canvas);
+    this.bindCanvasInteractions(canvas);
+    return app;
+  }
+
+  private syncSize(): void {
+    if (!this.app || this.destroyed) return;
+    this.app.resize();
+    this.applyTransform();
+    this.emitStats();
+  }
+
+  private emitStats(): void {
+    this.onSettingsChange?.(this.getRenderSettings(), this.getRenderStats());
   }
 
   private resolveUrl(path: string): string {
@@ -161,30 +442,15 @@ export class Live2DPlayer {
     await ensureRuntimesLoaded();
     if (this.destroyed) return;
 
-    const app = new Application();
-    await app.init({
-      preference: 'webgl',
-      backgroundAlpha: 0,
-      autoDensity: true,
-      resolution: Math.min(window.devicePixelRatio || 1, 2),
-      resizeTo: this.container,
-    });
+    const app = await this.createApplication();
+    if (!app) return;
 
-    if (this.destroyed) {
-      app.destroy(true);
-      return;
+    if (!this.windowBound) {
+      window.addEventListener('pointermove', this.handleWindowPointerMove, { passive: true });
+      window.addEventListener('pointerup', this.handleWindowPointerUp);
+      this.windowBound = true;
     }
-
-    this.app = app;
-    const canvas = app.canvas;
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    canvas.style.display = 'block';
-    this.container.textContent = '';
-    this.container.appendChild(canvas);
-
-    this.bindInteractions(canvas);
-    this.resizeObserver = new ResizeObserver(() => this.applyTransform());
+    this.resizeObserver = new ResizeObserver(() => this.syncSize());
     this.resizeObserver.observe(this.container);
 
     const modelsUrl = this.resolveUrl('/assets/l2d/models.json');
@@ -229,6 +495,104 @@ export class Live2DPlayer {
     return this.currentInfo;
   }
 
+  getLastMotion(): { group: string; index: number } | null {
+    return this.lastMotion;
+  }
+
+  getRenderSettings(): Live2DRenderSettings {
+    return { ...this.settings };
+  }
+
+  getRenderStats(): Live2DRenderStats {
+    const tex = this.currentModel?.textures?.[0] as
+      | { source?: { pixelWidth?: number; pixelHeight?: number } }
+      | undefined;
+    return {
+      canvasWidth: this.app?.canvas.width || 0,
+      canvasHeight: this.app?.canvas.height || 0,
+      resolution: this.resolveResolution(),
+      textureWidth: tex?.source?.pixelWidth || 0,
+      textureHeight: tex?.source?.pixelHeight || 0,
+      textureLod: this.settings.textureLod,
+      antialias: this.settings.antialias,
+      mouseFollow: this.settings.mouseFollow,
+      stageSize: this.settings.stageSize,
+    };
+  }
+
+  async updateRenderSettings(patch: Partial<Live2DRenderSettings>): Promise<Live2DRenderStats> {
+    const prev = this.settings;
+    const next: Live2DRenderSettings = {
+      textureLod: patch.textureLod ?? prev.textureLod,
+      resolutionScale: patch.resolutionScale ?? prev.resolutionScale,
+      maxAnisotropy: patch.maxAnisotropy ?? prev.maxAnisotropy,
+      antialias: patch.antialias ?? prev.antialias,
+      mouseFollow: patch.mouseFollow ?? prev.mouseFollow,
+      stageSize: patch.stageSize ?? prev.stageSize,
+    };
+    this.settings = next;
+    saveRenderSettings(next);
+
+    if (prev.mouseFollow && !next.mouseFollow) {
+      const fc = (
+        this.currentModel?.internalModel as
+          | { focusController?: { focus: (x: number, y: number, instant?: boolean) => void } }
+          | undefined
+      )?.focusController;
+      fc?.focus(0, 0);
+    }
+
+    if (!this.app || this.destroyed) {
+      this.emitStats();
+      return this.getRenderStats();
+    }
+
+    const aaChanged = next.antialias !== prev.antialias;
+    const lodChanged = next.textureLod !== prev.textureLod;
+    const scaleChanged = next.resolutionScale !== prev.resolutionScale;
+    const anisoChanged = next.maxAnisotropy !== prev.maxAnisotropy;
+    const stageChanged = next.stageSize !== prev.stageSize;
+
+    // 先通知宿主更新画幅尺寸属性，再进行后续缩放与重绘
+    if (stageChanged) {
+      this.emitStats();
+    }
+
+    if (aaChanged) {
+      if (this.currentModel) {
+        this.app.stage.removeChild(this.currentModel);
+        this.currentModel.destroy({ children: true });
+        this.currentModel = null;
+      }
+      this.app.destroy(true);
+      this.app = null;
+      await this.createApplication();
+      if (this.app) {
+        if (!this.active) this.app.ticker.stop();
+        await this.loadModel(this.currentIndex, this.currentCostumeIndex, true);
+      }
+    } else {
+      if (scaleChanged) {
+        const w = this.container.clientWidth || 340;
+        const h = this.container.clientHeight || 390;
+        this.app.renderer.resize(w, h, this.resolveResolution());
+        this.applyTransform();
+      }
+      if (lodChanged) {
+        await this.loadModel(this.currentIndex, this.currentCostumeIndex, true);
+      } else if (anisoChanged) {
+        this.applyTextureSettings(this.currentModel);
+      }
+    }
+
+    if (stageChanged) {
+      requestAnimationFrame(() => this.syncSize());
+    }
+
+    this.emitStats();
+    return this.getRenderStats();
+  }
+
   setActive(visible: boolean): void {
     this.active = visible;
     if (!this.app) return;
@@ -240,7 +604,11 @@ export class Live2DPlayer {
     }
   }
 
-  async loadModel(index: number, costumeIndex = 0): Promise<Live2DModelInfo | null> {
+  async loadModel(
+    index: number,
+    costumeIndex = 0,
+    preserveTransform = false
+  ): Promise<Live2DModelInfo | null> {
     if (!this.app || !this.models.length || this.destroyed) return null;
 
     const safeIndex = ((index % this.models.length) + this.models.length) % this.models.length;
@@ -254,7 +622,7 @@ export class Live2DPlayer {
     try {
       const engine = engineMod ?? (await ensureRuntimesLoaded());
       const model = await engine.Live2DModel.from(url, {
-        textureOptions: { lod: 'single-auto' },
+        textureOptions: this.getTextureOptions(),
         ticker: this.app.ticker,
         autoUpdate: true,
         autoHitTest: false,
@@ -262,15 +630,17 @@ export class Live2DPlayer {
       });
 
       if (seq !== this.loadSeq || this.destroyed || !this.app) {
-        model.destroy({ children: true, texture: true });
+        model.destroy({ children: true });
         return null;
       }
 
       if (this.currentModel) {
         this.app.stage.removeChild(this.currentModel);
-        this.currentModel.destroy({ children: true, texture: true });
+        this.currentModel.destroy({ children: true });
         this.currentModel = null;
       }
+
+      this.applyTextureSettings(model);
 
       model.anchor.set(0.5, 0.5);
       model.angle = entry.rotation;
@@ -283,9 +653,12 @@ export class Live2DPlayer {
       this.currentModel = model;
       this.currentIndex = safeIndex;
       this.currentCostumeIndex = safeCostume;
-      this.userScale = 1;
-      this.offsetX = 0;
-      this.offsetY = 0;
+      if (!preserveTransform) {
+        this.userScale = 1;
+        this.offsetX = 0;
+        this.offsetY = 0;
+      }
+      this.lastMotion = null;
 
       this.app.stage.addChild(model);
       this.applyTransform();
@@ -293,6 +666,7 @@ export class Live2DPlayer {
       localStorage.setItem('l2d-model-index', String(safeIndex));
       this.currentInfo = this.extractModelInfo(model, entry, safeCostume);
       this.onModelChange?.(this.currentInfo);
+      this.emitStats();
       return this.currentInfo;
     } catch (err) {
       if (seq === this.loadSeq) {
@@ -313,7 +687,7 @@ export class Live2DPlayer {
     return this.loadModel(this.currentIndex, this.currentCostumeIndex + 1);
   }
 
-  async playMotion(group?: string, index?: number): Promise<boolean> {
+  async playMotion(group?: string, index?: number, force = true): Promise<boolean> {
     const model = this.currentModel;
     if (!model) return false;
     const defs = model.internalModel?.motionManager?.definitions;
@@ -332,7 +706,13 @@ export class Live2DPlayer {
         : Math.floor(Math.random() * list.length);
 
     const engine = engineMod ?? (await ensureRuntimesLoaded());
-    return model.motion(chosenGroup, chosenIdx, engine.MotionPriority.NORMAL);
+    const priority = force ? engine.MotionPriority.FORCE : engine.MotionPriority.NORMAL;
+    const played = await model.motion(chosenGroup, chosenIdx, priority);
+    if (played) {
+      this.lastMotion = { group: chosenGroup, index: chosenIdx };
+      this.onMotionPlay?.(chosenGroup, chosenIdx);
+    }
+    return played;
   }
 
   playRandomMotion(): Promise<boolean> {
@@ -341,9 +721,9 @@ export class Live2DPlayer {
     );
     if (groups.length > 0) {
       const pick = groups[Math.floor(Math.random() * groups.length)];
-      return this.playMotion(pick.group);
+      return this.playMotion(pick.group, undefined, true);
     }
-    return this.playMotion();
+    return this.playMotion(undefined, undefined, true);
   }
 
   setExpression(id?: number | string): Promise<boolean> {
@@ -359,10 +739,22 @@ export class Live2DPlayer {
   }
 
   private extractModelInfo(model: Live2DModelType, entry: ModelListItem, costumeIndex: number): Live2DModelInfo {
-    const motionDefs = model.internalModel?.motionManager?.definitions || {};
-    const motionGroups = Object.entries(motionDefs)
+    const motionDefs = (model.internalModel?.motionManager?.definitions || {}) as Record<
+      string,
+      Array<{ Name?: string; name?: string; File?: string; file?: string }>
+    >;
+    const motionGroups: Live2DMotionGroup[] = Object.entries(motionDefs)
       .filter(([, arr]) => Array.isArray(arr) && arr.length > 0)
-      .map(([group, arr]) => ({ group, count: arr!.length }));
+      .map(([group, arr]) => ({
+        group,
+        count: arr.length,
+        items: arr.map((def, idx) => {
+          const rawFile = (def?.File || def?.file || '').split('/').pop() || '';
+          const stripped = rawFile.replace(/\.(motion3\.json|mtn)$/i, '');
+          const name = def?.Name || def?.name || stripped || `${group}_${idx + 1}`;
+          return { group, index: idx, name };
+        }),
+      }));
 
     const exprDefs =
       (model.internalModel?.motionManager?.expressionManager?.definitions as Array<{ Name?: string; name?: string }> | undefined) ||
@@ -421,10 +813,10 @@ export class Live2DPlayer {
       return;
     }
 
-    if (!this.active || !this.currentModel || this.focusRaf) return;
+    if (!this.settings.mouseFollow || !this.active || !this.currentModel || this.focusRaf) return;
     this.focusRaf = requestAnimationFrame(() => {
       this.focusRaf = 0;
-      if (!this.active || !this.currentModel) return;
+      if (!this.settings.mouseFollow || !this.active || !this.currentModel) return;
       const rect = this.container.getBoundingClientRect();
       this.currentModel.focus(e.clientX - rect.left, e.clientY - rect.top);
     });
@@ -448,7 +840,7 @@ export class Live2DPlayer {
     }
   };
 
-  private bindInteractions(canvas: HTMLCanvasElement): void {
+  private bindCanvasInteractions(canvas: HTMLCanvasElement): void {
     canvas.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || !this.currentModel) return;
       this.dragging = true;
@@ -475,9 +867,6 @@ export class Live2DPlayer {
     canvas.addEventListener('dblclick', () => {
       this.resetTransform();
     });
-
-    window.addEventListener('pointermove', this.handleWindowPointerMove, { passive: true });
-    window.addEventListener('pointerup', this.handleWindowPointerUp);
   }
 
   destroy(): void {
@@ -485,11 +874,14 @@ export class Live2DPlayer {
     this.loadSeq++;
     if (this.focusRaf) cancelAnimationFrame(this.focusRaf);
     this.resizeObserver?.disconnect();
-    window.removeEventListener('pointermove', this.handleWindowPointerMove);
-    window.removeEventListener('pointerup', this.handleWindowPointerUp);
+    if (this.windowBound) {
+      window.removeEventListener('pointermove', this.handleWindowPointerMove);
+      window.removeEventListener('pointerup', this.handleWindowPointerUp);
+      this.windowBound = false;
+    }
 
     if (this.currentModel) {
-      this.currentModel.destroy({ children: true, texture: true });
+      this.currentModel.destroy({ children: true });
       this.currentModel = null;
     }
     if (this.app) {
