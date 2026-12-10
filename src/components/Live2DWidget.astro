@@ -2,123 +2,629 @@
 import { SITE } from '../config';
 ---
 
-<div id="l2d-persist-root" transition:persist="l2d-root">
-  <div id="l2d-stage-host"></div>
+<div
+  id="l2d-persist-root"
+  class="l2d-root"
+  data-asset-base={SITE.assetBaseUrl}
+  transition:persist="l2d-root"
+  hidden
+>
+  <div id="l2d-stage-wrap" class="l2d-stage-wrap">
+    <div id="l2d-canvas-host" class="l2d-canvas-host" title="拖拽移动 / 滚轮缩放 / 点击互动 / 双击复位"></div>
+    <div id="l2d-loading" class="l2d-loading font-mono" hidden>LOADING...</div>
 
-  <div id="l2d-select-wrap">
-    <select id="modelIndexSelect" title="选择 Live2D 模型" aria-label="选择 Live2D 模型"></select>
+    <div id="l2d-bar" class="l2d-bar" role="toolbar" aria-label="Live2D 控制条">
+      <button type="button" id="l2d-picker-btn" class="l2d-btn l2d-btn-model font-mono" title="切换模型">
+        <span id="l2d-model-name">MODEL</span>
+        <span id="l2d-model-badge" class="l2d-badge">001</span>
+      </button>
+      <button type="button" id="l2d-motion-btn" class="l2d-btn font-mono" title="触发随机动作">MOTION</button>
+      <button type="button" id="l2d-costume-btn" class="l2d-btn font-mono" title="切换服装" hidden>SKIN</button>
+      <button type="button" id="l2d-reset-btn" class="l2d-btn font-mono" title="复位位置与缩放">RESET</button>
+      <button type="button" id="l2d-dock-btn" class="l2d-btn l2d-btn-icon font-mono" title="最小化看板娘" aria-label="最小化看板娘">—</button>
+    </div>
   </div>
 
-  <div id="l2d-toast" class="l2d-toast card" hidden></div>
+  <button type="button" id="l2d-dock-pill" class="l2d-dock-pill font-mono" hidden>
+    L2D <span class="slash">//</span> DOCKED
+  </button>
+
+  <div id="l2d-picker" class="l2d-picker" role="dialog" aria-label="选择 Live2D 模型" hidden>
+    <div class="l2d-picker-head">
+      <span class="en-sub">MODELS<span class="slash">//</span><span id="l2d-total-count">000</span></span>
+      <button type="button" id="l2d-picker-close" class="l2d-btn l2d-btn-icon font-mono" aria-label="关闭模型列表">×</button>
+    </div>
+    <input
+      type="search"
+      id="l2d-search"
+      class="l2d-search font-mono"
+      placeholder="搜索模型名称..."
+      autocomplete="off"
+    />
+    <div id="l2d-list" class="l2d-list" role="listbox" aria-label="模型列表"></div>
+  </div>
+
+  <div id="l2d-toast" class="l2d-toast" hidden></div>
 </div>
 
 <style>
+  .l2d-root {
+    position: fixed;
+    inset: 0;
+    z-index: 44;
+    pointer-events: none;
+  }
+
+  .l2d-root[hidden],
+  .l2d-stage-wrap[hidden],
+  .l2d-loading[hidden],
+  .l2d-btn[hidden],
+  .l2d-dock-pill[hidden],
+  .l2d-picker[hidden],
+  .l2d-toast[hidden],
+  :global(.l2d-item[hidden]) {
+    display: none !important;
+  }
+
+  .l2d-stage-wrap {
+    position: fixed;
+    right: 20px;
+    bottom: 14px;
+    width: 340px;
+    height: 420px;
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+  }
+
+  .l2d-canvas-host {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .l2d-canvas-host.is-dragging {
+    cursor: grabbing;
+  }
+
+  .l2d-loading {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    transform: translate(-50%, -50%);
+    padding: 4px 10px;
+    border-radius: 0;
+    border: 1px solid var(--line-hover);
+    border-left: 3px solid var(--accent-line);
+    background-color: var(--bg-card);
+    color: var(--text-muted);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    pointer-events: none;
+  }
+
+  .l2d-bar {
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    pointer-events: auto;
+  }
+
+  .l2d-btn {
+    --cut: 5px;
+    --frame: var(--line);
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 0;
+    border: 1px solid var(--frame);
+    background-color: color-mix(in srgb, var(--bg-card) 90%, transparent);
+    background-image:
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px)),
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px));
+    background-size: var(--cut) var(--cut);
+    background-position: top right, bottom left;
+    background-repeat: no-repeat;
+    background-origin: border-box;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut))
+    );
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+
+  .l2d-btn:hover {
+    --frame: var(--text);
+    border-color: var(--frame);
+    background-color: var(--text);
+    color: var(--bg);
+  }
+
+  .l2d-btn-model {
+    max-width: 150px;
+  }
+
+  .l2d-btn-model span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .l2d-badge {
+    color: var(--accent-text);
+    font-size: 9.5px;
+    flex-shrink: 0;
+  }
+
+  .l2d-btn:hover .l2d-badge {
+    color: var(--bg);
+  }
+
+  .l2d-btn-icon {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+    font-size: 13px;
+  }
+
+  .l2d-dock-pill {
+    --cut: 6px;
+    --frame: var(--line-hover);
+    position: fixed;
+    right: 20px;
+    bottom: 36px;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 0;
+    border: 1px solid var(--frame);
+    background-color: var(--bg-card);
+    background-image:
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px)),
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px));
+    background-size: var(--cut) var(--cut);
+    background-position: top right, bottom left;
+    background-repeat: no-repeat;
+    background-origin: border-box;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut))
+    );
+    color: var(--text);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    display: inline-flex;
+    align-items: center;
+    pointer-events: auto;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+
+  .l2d-dock-pill:hover {
+    --frame: var(--text);
+    border-color: var(--frame);
+    background-color: var(--text);
+    color: var(--bg);
+  }
+
+  .l2d-picker {
+    --cut: 10px;
+    --frame: var(--line-hover);
+    position: fixed;
+    right: 20px;
+    bottom: 52px;
+    width: 280px;
+    max-height: 360px;
+    padding: 10px;
+    border-radius: 0;
+    border: 1px solid var(--frame);
+    background-color: var(--bg-card);
+    background-image:
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px)),
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px));
+    background-size: var(--cut) var(--cut);
+    background-position: top right, bottom left;
+    background-repeat: no-repeat;
+    background-origin: border-box;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut))
+    );
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: auto;
+    box-shadow: none;
+  }
+
+  .l2d-picker-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .l2d-search {
+    width: 100%;
+    height: 30px;
+    padding: 0 9px;
+    border-radius: 0;
+    border: 1px solid var(--line);
+    background-color: var(--bg-code);
+    color: var(--text);
+    font-size: 12px;
+    outline: none;
+  }
+
+  .l2d-search:focus {
+    border-color: var(--accent-line);
+  }
+
+  .l2d-list {
+    overflow-y: auto;
+    max-height: 250px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  :global(.l2d-item) {
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-left: 3px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12px;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+
+  :global(.l2d-item:hover) {
+    background-color: var(--text);
+    color: var(--bg);
+  }
+
+  :global(.l2d-item.is-active) {
+    border-left-color: var(--accent-line);
+    background-color: var(--bg-code);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  :global(.l2d-item-idx) {
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+
+  :global(.l2d-item-name) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(.l2d-item-ver) {
+    font-size: 9.5px;
+    padding: 1px 4px;
+    border: 1px solid var(--line);
+    color: var(--text-muted);
+  }
+
+  :global(.l2d-item:hover .l2d-item-idx),
+  :global(.l2d-item:hover .l2d-item-ver) {
+    color: var(--bg);
+    border-color: var(--bg);
+  }
+
   .l2d-toast {
     position: fixed;
-    right: 1rem;
-    bottom: 1rem;
+    right: 20px;
+    bottom: 54px;
     z-index: 120;
-    padding: 0.75rem 1rem;
-    font-size: 0.85rem;
+    padding: 10px 14px;
+    border-radius: 0;
+    border: 1px solid var(--line-hover);
+    border-left: 3px solid var(--accent-line);
+    background-color: var(--bg-card);
     color: var(--text);
+    font-size: 12.5px;
     max-width: 320px;
+    pointer-events: auto;
     box-shadow: none;
+  }
+
+  @media (max-width: 640px) {
+    .l2d-stage-wrap {
+      right: 10px;
+      bottom: 10px;
+      width: 260px;
+      height: 320px;
+    }
+
+    .l2d-picker {
+      right: 10px;
+      bottom: 46px;
+      width: calc(100vw - 20px);
+      max-width: 280px;
+    }
+
+    .l2d-dock-pill {
+      right: 10px;
+      bottom: 10px;
+    }
   }
 </style>
 
-<script is:inline define:vars={{ assetBaseUrl: SITE.assetBaseUrl }}>
-  window.__ASSET_BASE_URL__ = assetBaseUrl;
+<script>
+  import type { Live2DModelInfo, Live2DPlayer, ModelListItem } from '../scripts/live2d-player';
 
-  (function () {
-    if (window.__l2dInit) return;
-    window.__l2dInit = true;
+  const STORAGE_KEY = 'l2d-enabled';
+  const win = window as unknown as Record<string, unknown>;
 
-    const STORAGE_KEY = 'l2d-enabled';
-    const btn = document.getElementById('l2d-toggle-btn');
-    const toast = document.getElementById('l2d-toast');
-    if (!btn) return;
+  if (!win.__l2dWidgetInit) {
+    win.__l2dWidgetInit = true;
 
-    let loaded = false;
+    let player: Live2DPlayer | null = null;
+    let initPromise: Promise<Live2DPlayer> | null = null;
     let active = false;
-    let loading = false;
+    let docked = false;
+    let listBuilt = false;
 
-    function showToast(msg) {
+    const getRoot = () => document.getElementById('l2d-persist-root');
+
+    function showToast(msg: string) {
+      const toast = document.getElementById('l2d-toast');
       if (!toast) return;
       toast.textContent = msg;
       toast.removeAttribute('hidden');
-      setTimeout(() => toast.setAttribute('hidden', ''), 4500);
+      window.setTimeout(() => toast.setAttribute('hidden', ''), 4500);
     }
 
-    function loadScript(src) {
-      return new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = src;
-        s.async = false;
-        s.onload = resolve;
-        s.onerror = () => reject(new Error('Failed to load ' + src));
-        document.body.appendChild(s);
+    function syncToggleBtn() {
+      const btn = document.getElementById('l2d-toggle-btn');
+      if (btn) btn.setAttribute('aria-pressed', String(active));
+    }
+
+    function updateModelUI(info: Live2DModelInfo) {
+      const nameEl = document.getElementById('l2d-model-name');
+      const badgeEl = document.getElementById('l2d-model-badge');
+      const costumeBtn = document.getElementById('l2d-costume-btn');
+      if (nameEl) nameEl.textContent = info.name;
+      if (badgeEl) badgeEl.textContent = String(info.index + 1).padStart(3, '0');
+      if (costumeBtn) {
+        if (info.costumeCount > 1) costumeBtn.removeAttribute('hidden');
+        else costumeBtn.setAttribute('hidden', '');
+      }
+      document.querySelectorAll<HTMLElement>('.l2d-item').forEach((row) => {
+        row.classList.toggle('is-active', Number(row.dataset.index) === info.index);
       });
     }
 
-    function loadCss(href) {
-      if (document.querySelector(`link[href="${href}"]`)) return;
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = href;
-      document.head.appendChild(link);
+    function buildModelList(models: ModelListItem[]) {
+      const listEl = document.getElementById('l2d-list');
+      const totalEl = document.getElementById('l2d-total-count');
+      if (!listEl || listBuilt) return;
+      listBuilt = true;
+      if (totalEl) totalEl.textContent = String(models.length).padStart(3, '0');
+
+      const frag = document.createDocumentFragment();
+      models.forEach((m) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'l2d-item font-mono';
+        item.dataset.index = String(m.index);
+        item.dataset.search = m.name.toLowerCase();
+        item.innerHTML = `<span class="l2d-item-idx">${String(m.index + 1).padStart(3, '0')}</span><span class="l2d-item-name"></span><span class="l2d-item-ver">${m.cubism}</span>`;
+        const nameSpan = item.querySelector('.l2d-item-name');
+        if (nameSpan) nameSpan.textContent = m.name;
+        frag.appendChild(item);
+      });
+      listEl.textContent = '';
+      listEl.appendChild(frag);
+    }
+
+    function setDocked(nextDocked: boolean) {
+      docked = nextDocked;
+      const stageWrap = document.getElementById('l2d-stage-wrap');
+      const dockPill = document.getElementById('l2d-dock-pill');
+      const picker = document.getElementById('l2d-picker');
+      if (docked) {
+        stageWrap?.setAttribute('hidden', '');
+        picker?.setAttribute('hidden', '');
+        dockPill?.removeAttribute('hidden');
+        player?.setActive(false);
+      } else {
+        dockPill?.setAttribute('hidden', '');
+        stageWrap?.removeAttribute('hidden');
+        player?.setActive(active);
+      }
+    }
+
+    async function ensurePlayer(): Promise<Live2DPlayer> {
+      if (player) return player;
+      if (!initPromise) {
+        initPromise = (async () => {
+          const root = getRoot();
+          const canvasHost = document.getElementById('l2d-canvas-host');
+          const loadingEl = document.getElementById('l2d-loading');
+          if (!root || !canvasHost) {
+            throw new Error('Live2D container missing');
+          }
+
+          const { Live2DPlayer: PlayerClass } = await import('../scripts/live2d-player');
+          const instance = new PlayerClass({
+            container: canvasHost,
+            assetBaseUrl: root.getAttribute('data-asset-base') || '',
+            onLoadingChange: (isLoading) => {
+              if (!loadingEl) return;
+              if (isLoading) loadingEl.removeAttribute('hidden');
+              else loadingEl.setAttribute('hidden', '');
+            },
+            onModelChange: (info) => {
+              if (!listBuilt && player) buildModelList(player.getModels());
+              updateModelUI(info);
+            },
+            onError: (err) => {
+              console.error('Live2D 加载失败:', err);
+              showToast('Live2D 模型加载失败（本地请确认 assets/l2d 存在，线上需配置 PUBLIC_ASSET_BASE_URL）。');
+            },
+          });
+
+          player = instance;
+          win.__l2dPlayer = instance;
+          await instance.init();
+          buildModelList(instance.getModels());
+          const info = instance.getModelInfo();
+          if (info) updateModelUI(info);
+          return instance;
+        })().catch((err) => {
+          initPromise = null;
+          player = null;
+          throw err;
+        });
+      }
+      return initPromise;
     }
 
     async function enableL2D() {
-      if (loading) return;
-      loading = true;
-      btn.setAttribute('aria-pressed', 'true');
+      const root = getRoot();
+      if (!root) return;
+      active = true;
+      syncToggleBtn();
+      root.removeAttribute('hidden');
+      localStorage.setItem(STORAGE_KEY, '1');
+
       try {
-        if (!loaded) {
-          loadCss('/css/L2d/l2d.css');
-          await loadScript('/js/L2d/l2d.js');
-          await loadScript('/js/icon/icon.js');
-          await loadScript('/js/icon/oml2DIcons.js');
-          await loadScript('/js/L2d/modelLoader.js');
-          await window.OML2DStart();
-          loaded = true;
-        } else if (window.OML2DResume) {
-          window.OML2DResume();
-        }
-        active = true;
-        localStorage.setItem(STORAGE_KEY, '1');
+        const inst = await ensurePlayer();
+        setDocked(false);
+        inst.setActive(true);
       } catch (err) {
-        console.error('Live2D 加载失败:', err);
-        btn.setAttribute('aria-pressed', 'false');
+        console.error('Live2D 初始化失败:', err);
+        active = false;
+        syncToggleBtn();
+        root.setAttribute('hidden', '');
         localStorage.setItem(STORAGE_KEY, '0');
-        showToast('Live2D 模型资源未就绪（本地请确认 assets/l2d 存在，线上需配置 PUBLIC_ASSET_BASE_URL）。');
-      } finally {
-        loading = false;
+        showToast('Live2D 运行时初始化失败，请确认网络或 assets/l2d 资源是否就绪。');
       }
     }
 
     function disableL2D() {
       active = false;
-      btn.setAttribute('aria-pressed', 'false');
+      syncToggleBtn();
       localStorage.setItem(STORAGE_KEY, '0');
-      if (window.OML2DStop) {
-        window.OML2DStop();
-      }
+      document.getElementById('l2d-picker')?.setAttribute('hidden', '');
+      player?.setActive(false);
+      getRoot()?.setAttribute('hidden', '');
     }
 
-    btn.addEventListener('click', function () {
-      if (active) disableL2D();
-      else enableL2D();
-    });
+    document.addEventListener('click', (e) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target) return;
 
-    document.addEventListener('astro:page-load', function () {
-      const currentBtn = document.getElementById('l2d-toggle-btn');
-      if (currentBtn) {
-        currentBtn.setAttribute('aria-pressed', String(active));
+      if (target.closest('#l2d-toggle-btn')) {
+        if (active) disableL2D();
+        else void enableL2D();
+        return;
+      }
+
+      if (target.closest('#l2d-picker-btn')) {
+        const picker = document.getElementById('l2d-picker');
+        if (!picker) return;
+        const willOpen = picker.hasAttribute('hidden');
+        if (willOpen) {
+          picker.removeAttribute('hidden');
+          window.setTimeout(() => document.getElementById('l2d-search')?.focus(), 20);
+        } else {
+          picker.setAttribute('hidden', '');
+        }
+        return;
+      }
+
+      if (target.closest('#l2d-picker-close')) {
+        document.getElementById('l2d-picker')?.setAttribute('hidden', '');
+        return;
+      }
+
+      const itemBtn = target.closest<HTMLElement>('.l2d-item');
+      if (itemBtn && player) {
+        const idx = Number(itemBtn.dataset.index);
+        if (Number.isFinite(idx)) {
+          void player.loadModel(idx, 0);
+          document.getElementById('l2d-picker')?.setAttribute('hidden', '');
+        }
+        return;
+      }
+
+      if (target.closest('#l2d-motion-btn')) {
+        void player?.playRandomMotion();
+        return;
+      }
+
+      if (target.closest('#l2d-costume-btn')) {
+        void player?.nextCostume();
+        return;
+      }
+
+      if (target.closest('#l2d-reset-btn')) {
+        player?.resetTransform();
+        return;
+      }
+
+      if (target.closest('#l2d-dock-btn')) {
+        setDocked(true);
+        return;
+      }
+
+      if (target.closest('#l2d-dock-pill')) {
+        setDocked(false);
       }
     });
+
+    document.addEventListener('input', (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLInputElement) || target.id !== 'l2d-search') return;
+      const q = target.value.trim().toLowerCase();
+      document.querySelectorAll<HTMLElement>('.l2d-item').forEach((row) => {
+        const name = row.dataset.search || '';
+        if (!q || name.includes(q)) row.removeAttribute('hidden');
+        else row.setAttribute('hidden', '');
+      });
+    });
+
+    document.addEventListener('astro:page-load', syncToggleBtn);
+    syncToggleBtn();
 
     if (localStorage.getItem(STORAGE_KEY) === '1') {
-      enableL2D();
+      void enableL2D();
     }
-  })();
+  }
 </script>

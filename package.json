@@ -14,7 +14,9 @@
     "@astrojs/sitemap": "^3.3.0",
     "astro": "^5.0.0",
     "katex": "^0.16.21",
+    "pixi.js": "^8.23.0",
     "rehype-katex": "^7.0.1",
-    "remark-math": "^6.0.0"
+    "remark-math": "^6.0.0",
+    "untitled-pixi-live2d-engine": "^1.5.1"
   }
 }

@@ -31,7 +31,8 @@
 | `src/layouts/BaseLayout.astro` | `<ClientRouter />` 无刷新路由、防白闪 `<head>` 内联底色/主题同步、底层 `.hud-layer`（水印/状态灯/动态坐标）及右侧阅读进度条 |
 | `src/components/Header.astro` | 持久化可折叠左侧轨道（默认 `76px` 图标轨，悬停/点击固定展开至 `248px` 浮层抽屉；滑轨选中高亮 `#rail-overlay`、底部社交条 `.rail-share-box` 与固定开关 `#rail-switcher`）、顶部居中搜索按钮、右上角主题图标滑块与 L2D 切角开关 |
 | `src/components/SearchModal.astro` | 持久化全文检索弹窗（支持 `Ctrl+K`、上下文窗口截取、`<mark class="search-hit">` 高亮） |
-| `src/components/Live2DWidget.astro` | 持久化 Live2D 挂载容器 `#l2d-persist-root`、模型选择下拉与开关状态同步 |
+| `src/components/Live2DWidget.astro` | 持久化 Live2D 浮层（固定定位脱离文档流，零底部占位）；按需懒加载 `src/scripts/live2d-player.ts` 与可搜索 142 模型列表、动作/换装/复位/最小化控制条 |
+| `src/scripts/live2d-player.ts` | 基于 `untitled-pixi-live2d-engine` + PixiJS v8 封装的 `Live2DPlayer`（统一兼容 Cubism 2–5、纹理 LOD、拖拽缩放、鼠标跟随、点击命中与调试 API） |
 | `src/components/Toc.astro` | 文章目录吸顶卡片（折叠控制 + `IntersectionObserver` 章节高亮） |
 | `src/components/Comments.astro` | 来必力（LiveRe）评论挂载 |
 | `src/pages/search.json.ts` | 构建期全量全文索引输出（`26` 篇，未压缩约 `365.6 KB` / gzip 约 `146.6 KB`） |
@@ -55,8 +56,8 @@
    - **重要 CSS 约束**：`.cut-frame` 依赖 `background-image` 绘制斜角边框，涉及此类元素切勿使用 `background:` 简写属性覆盖，**必须使用 `background-color:`**。
 
 2. **黑白灰基底 + 单一信号色**
-   - 暗色主题（默认）：信号色 `#FFEE00`（前景色 `#0A0A0A`）。
-   - 亮色主题：信号色 `#22BBFF`（前景色 `#04121A`，正文链接 `#0077B3`）。
+   - 暗色主题（默认）：实心高亮 `#FFEE00`（前景色 `#0A0A0A`），文字/链接/图标/细描边 `--accent-text` / `--accent-line` 使用 `#8C8900`。
+   - 亮色主题：信号色 `#22BBFF`（前景色 `#04121A`，文字/链接 `#0077B3`）。
    - 90%+ 画面保持冷峻黑白灰层级，信号色严格用于当前态、核心按钮、状态点、聚焦框与进度指示。
 
 3. **中英混排（中性技术风）+ `tabular-nums`**
@@ -90,7 +91,7 @@
 - **持久化容器**：
   - `Header.astro`（`transition:persist="site-header"`）
   - `SearchModal.astro`（`transition:persist="search-modal"`）
-  - `Live2DWidget.astro`（`#l2d-persist-root` 设置 `transition:persist="l2d-root"`，配合 `public/js/L2d/modelLoader.js` 中 `parentElement: document.getElementById('l2d-stage-host') || document.body` 让看板娘跨页不断线）
+  - `Live2DWidget.astro`（`#l2d-persist-root` 设置 `transition:persist="l2d-root"`，底层基于 `untitled-pixi-live2d-engine` + PixiJS v8，运行时脚本置于 `public/vendor/live2d/`，开启时才懒加载 `live2d-player.ts`）
   - `/spine` 导航链接显式标记 `data-astro-reload`，保证独立画布页面走完整加载。
 - **脚本规范（重要）**：
   - 持久化组件内的全局监听使用 `window.__*Init` 卫兵确保只绑定一次，并使用事件委托或 `astro:page-load` 同步状态。
