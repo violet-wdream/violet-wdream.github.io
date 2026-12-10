@@ -6,6 +6,7 @@
     "skel": "/assets/spine/wisdel/dyn_illust_char_1035_wisdel.skel",
     "atlas": "/assets/spine/wisdel/dyn_illust_char_1035_wisdel.atlas",
     "background": "/assets/spine/wisdel/background.png",
+    "backgroundRect": { "x": -1000, "y": -350, "width": 2212, "height": 2212 },
     "defaultAnimation": "Idle",
     "pma": true
   },

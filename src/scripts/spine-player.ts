@@ -19,6 +19,13 @@ export const SPINE_RUNTIME_REGISTRY: Record<string, SpineRuntimeEntry> = {
   '4.2': { family: 'v4', src: '/vendor/spine/4.2/spine-webgl.min.js' },
 };
 
+export interface SpineBackgroundRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface SpineModelEntry {
   id: string;
   name: string;
@@ -27,9 +34,33 @@ export interface SpineModelEntry {
   skel?: string;
   json?: string;
   background?: string;
+  backgroundRect?: SpineBackgroundRect;
   defaultAnimation?: string;
   defaultSkin?: string;
   pma?: boolean;
+}
+
+const QUAD_INDICES = [0, 1, 2, 2, 3, 0];
+
+function buildWorldQuad(rect: SpineBackgroundRect): Float32Array {
+  const { x, y, width: w, height: h } = rect;
+  // Two-color-tint vertex layout: x, y, r, g, b, a, u, v, r2, g2, b2, a2
+  return new Float32Array([
+    x,     y,     1, 1, 1, 1, 0, 1, 0, 0, 0, 0,
+    x + w, y,     1, 1, 1, 1, 1, 1, 0, 0, 0, 0,
+    x + w, y + h, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0,
+    x,     y + h, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0,
+  ]);
+}
+
+function loadImageElement(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`Failed to load image: ${src}`));
+    img.src = src;
+  });
 }
 
 export interface SpineAnimationItem {
@@ -281,7 +312,6 @@ export class SpinePlayer {
   private onLoadingChange?: (loading: boolean, label?: string) => void;
   private onError?: (err: Error) => void;
 
-  private bgImg: HTMLImageElement | null = null;
   private canvas: HTMLCanvasElement | null = null;
 
   /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -291,6 +321,8 @@ export class SpinePlayer {
   private batcher: any = null;
   private skeletonRenderer: any = null;
   private assetManager: any = null;
+  private bgTexture: any = null;
+  private bgQuad: Float32Array | null = null;
   private mvp: any = null;
   private skeleton: any = null;
   private animState: any = null;
@@ -351,28 +383,12 @@ export class SpinePlayer {
       this.disposeGlResources();
       this.container.textContent = '';
 
-      const bgImg = document.createElement('img');
-      bgImg.className = 'l2d-spine-bg';
-      bgImg.alt = '';
-      bgImg.hidden = true;
-      bgImg.style.position = 'absolute';
-      bgImg.style.inset = '0';
-      bgImg.style.width = '100%';
-      bgImg.style.height = '100%';
-      bgImg.style.objectFit = 'cover';
-      bgImg.style.pointerEvents = 'none';
-      bgImg.style.zIndex = '0';
-      this.bgImg = bgImg;
-
       const canvas = document.createElement('canvas');
-      canvas.style.position = 'relative';
-      canvas.style.zIndex = '1';
       canvas.style.width = '100%';
       canvas.style.height = '100%';
       canvas.style.display = 'block';
       this.canvas = canvas;
 
-      this.container.appendChild(bgImg);
       this.container.appendChild(canvas);
       this.bindCanvasEvents(canvas);
       this.syncCanvasSize();
@@ -395,7 +411,18 @@ export class SpinePlayer {
     }
   }
 
+  private disposeBackgroundTexture(): void {
+    try {
+      this.bgTexture?.dispose?.();
+    } catch {
+      // 忽略背景纹理释放异常
+    }
+    this.bgTexture = null;
+    this.bgQuad = null;
+  }
+
   private disposeGlResources(clearModel = true): void {
+    this.disposeBackgroundTexture();
     try {
       this.assetManager?.dispose?.();
     } catch {
@@ -432,20 +459,6 @@ export class SpinePlayer {
       this.canvas.height = targetH;
     }
     this.emitStats();
-  }
-
-  private syncBackground(): void {
-    if (!this.bgImg) return;
-    const entry = this.models[this.currentIndex];
-    if (entry?.background && this.settings.showBackground && this.currentInfo) {
-      const bgUrl = this.resolveUrl(entry.background);
-      if (this.bgImg.getAttribute('src') !== bgUrl) {
-        this.bgImg.src = bgUrl;
-      }
-      this.bgImg.hidden = false;
-    } else {
-      this.bgImg.hidden = true;
-    }
   }
 
   private ensureObservers(): void {
@@ -591,10 +604,27 @@ export class SpinePlayer {
         this.bounds = { x: -fw / 2, y: -fh / 2, width: fw, height: fh };
       }
 
+      this.disposeBackgroundTexture();
+      let bgImgEl: HTMLImageElement | null = null;
+      if (entry.background) {
+        bgImgEl = await loadImageElement(this.resolveUrl(entry.background));
+        if (seq !== this.loadSeq || this.destroyed) return null;
+      }
+
       this.skeleton = skeleton;
       this.animState = state;
       this.animStateData = stateData;
       this.currentIndex = safeIndex;
+      if (bgImgEl && this.glCtx) {
+        this.bgTexture = new rt.ns.GLTexture(this.glCtx, bgImgEl, false);
+        const bgRect: SpineBackgroundRect = entry.backgroundRect ?? {
+          x: this.bounds.x,
+          y: this.bounds.y,
+          width: this.bounds.width,
+          height: this.bounds.height,
+        };
+        this.bgQuad = buildWorldQuad(bgRect);
+      }
       if (!preserveTransform) {
         this.userScale = 1;
         this.offsetX = 0;
@@ -615,7 +645,6 @@ export class SpinePlayer {
       };
 
       this.syncCanvasSize();
-      this.syncBackground();
       this.onModelChange?.(this.currentInfo);
       this.emitStats();
       if (this.active) this.startLoop();
@@ -683,9 +712,6 @@ export class SpinePlayer {
     if (next.loop !== prev.loop && this.animState && this.currentInfo?.currentAnimation) {
       const track = this.animState.getCurrent?.(0);
       if (track) track.loop = next.loop;
-    }
-    if (next.showBackground !== prev.showBackground) {
-      this.syncBackground();
     }
     if (next.stageSize !== prev.stageSize) {
       this.emitStats();
@@ -819,6 +845,15 @@ export class SpinePlayer {
     this.shader.bind();
     this.shader.setUniform4x4f(rt.ns.Shader.MVP_MATRIX, this.mvp.values);
     this.batcher.begin(this.shader);
+    if (this.bgTexture && this.bgQuad && this.settings.showBackground) {
+      // 背景图层随同一 MVP 世界空间矩阵缩放/平移
+      if (rt.family === 'v3') {
+        this.batcher.setBlendMode(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      } else {
+        this.batcher.setBlendMode(rt.core.BlendMode.Normal, false);
+      }
+      this.batcher.draw(this.bgTexture, this.bgQuad, QUAD_INDICES);
+    }
     this.skeletonRenderer.premultipliedAlpha = this.settings.pma;
     this.skeletonRenderer.draw(this.batcher, this.skeleton);
     this.batcher.end();
@@ -885,6 +920,5 @@ export class SpinePlayer {
     this.disposeGlResources();
     this.container.textContent = '';
     this.canvas = null;
-    this.bgImg = null;
   }
 }
