@@ -1,3 +1,5 @@
+just for my memory.
+
 - [x] site-footer 距离与底部之间有留白， 因为live2d组件的模型选择框在左下角占位了
 - [x] 替换 live2d 加载框架， 现在的太垃圾了
 - [x] 黄色不太对， 应该是 #8C8900 这个色值 
