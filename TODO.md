@@ -8,3 +8,4 @@
 - [ ] 新增 game 页， 游戏review
 - [ ] 更新 tool 页
 - [ ] https://ak.hypergryph.com/#more 轮播页复刻
+- [ ] Live2D 初始化失败: Error: HTTP 404 (/assets/l2d/models.json) UI提示
