@@ -1,0 +1,1360 @@
+---
+import { SITE, type NavIcon } from '../config';
+
+const currentPath = Astro.url.pathname;
+const isActive = (href: string) => {
+  if (href === '/') return currentPath === '/' || currentPath === '/index.html';
+  return currentPath.startsWith(href);
+};
+
+const activeIndex = SITE.nav.findIndex((item) => isActive(item.href));
+
+const iconPaths: Record<NavIcon, string> = {
+  home: 'M3 10 12 3l9 7v10H3Z M9 20v-7h6v7',
+  archive: 'M4 5h16v4H4Z M5 9v10h14V9 M10 13h4',
+  tag: 'M12 3H5v7l9 9 7-7-9-9Z M8.5 7.5h.01',
+  film: 'M3 5h18v14H3Z M7 5v14 M17 5v14 M3 9h4 M3 15h4 M17 9h4 M17 15h4',
+  compass: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M15.5 8.5l-2.2 5.2-5.3 2.3 2.2-5.2 5.3-2.3Z',
+  user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+};
+
+const overlayInitialStyle = activeIndex >= 0
+  ? `transform: translateY(${activeIndex * 52}px)`
+  : 'opacity: 0';
+---
+
+<div class="header-shell" transition:persist="site-header">
+  <header class="rail-header" id="rail-header">
+    <div class="rail-backdrop" aria-hidden="true"></div>
+    <div class="rail-inner">
+      <a href="/" class="brand" title={`${SITE.title} — ${SITE.subtitle}`}>
+        <img src={SITE.avatar} alt={SITE.title} width="36" height="36" />
+        <span class="brand-copy">
+          <strong>{SITE.title}</strong>
+          <small>{SITE.subtitle}</small>
+        </span>
+      </a>
+
+      <div class="rail-signal" aria-hidden="true">
+        <i></i><i></i><i></i>
+      </div>
+
+      <nav class="rail-nav" aria-label="主导航">
+        <div class="rail-nav-track">
+          <div class="rail-overlay" id="rail-overlay" aria-hidden="true" style={overlayInitialStyle}></div>
+          {SITE.nav.map((item, i) => (
+            <a
+              href={item.href}
+              class:list={['rail-link', { 'is-active': isActive(item.href) }]}
+              aria-current={isActive(item.href) ? 'page' : undefined}
+              data-nav-idx={i}
+              title={item.title}
+            >
+              <span class="rail-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d={iconPaths[item.icon]}></path>
+                </svg>
+              </span>
+              <span class="rail-text-wrap">
+                <span class="rail-label">
+                  <span class="rail-zh">{item.title}</span>
+                  <span class="rail-en en-sub">{item.en}</span>
+                </span>
+                <span class="rail-idx font-mono">{String(i + 1).padStart(2, '0')}</span>
+              </span>
+            </a>
+          ))}
+        </div>
+      </nav>
+
+      <div class="rail-bottom">
+        <div class="rail-share-box">
+          <div class="rail-share-bg" aria-hidden="true"></div>
+          <button
+            type="button"
+            class="rail-share-trigger"
+            title="社交与订阅"
+            aria-label="展开社交平台与订阅"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"></path>
+            </svg>
+          </button>
+
+          <div class="rail-share-inline" aria-label="社交与订阅">
+            <a href={SITE.social.live2dhub} target="_blank" rel="noopener noreferrer" class="share-btn" title="Live2Dhub">
+              <img src="/images/live2dhub.png" alt="Live2Dhub" width="15" height="15" />
+            </a>
+            <a href={SITE.social.github} target="_blank" rel="noopener noreferrer" class="share-btn" title="GitHub">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.78 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.42.36.79 1.07.79 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+              </svg>
+            </a>
+            <a href={SITE.social.bilibili} target="_blank" rel="noopener noreferrer" class="share-btn" title="B站">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                <path d="M7.5 3.2a1 1 0 0 1 1.4.2L10.9 6h2.2l2-2.6a1 1 0 1 1 1.6 1.2L15.6 6H18a3 3 0 0 1 3 3v8.5a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h2.4L7.3 4.6a1 1 0 0 1 .2-1.4ZM6 8a1 1 0 0 0-1 1v8.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6Zm3.2 3.2a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1Zm5.6 0a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1Z" />
+              </svg>
+            </a>
+            <button type="button" class="share-btn" data-rail-copy-qq={SITE.social.qq} title={`复制 QQ：${SITE.social.qq}`}>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                <path d="M12 2c3.5 0 5.8 2.4 5.8 6.1 0 .5-.05 1-.14 1.48.95 1.32 1.69 3.25 1.69 4.92 0 1.24-.52 1.85-1.08 1.85-.34 0-.69-.24-.97-.66-.32 1.13-.95 2.04-1.8 2.68.88.28 1.48.72 1.48 1.28 0 .82-1.35 1.45-3.15 1.45-.86 0-1.42-.16-1.83-.39-.41.23-.97.39-1.83.39-1.8 0-3.15-.63-3.15-1.45 0-.56.6-1 1.48-1.28-.85-.64-1.48-1.55-1.8-2.68-.28.42-.63.66-.97.66-.56 0-1.08-.61-1.08-1.85 0-1.67.74-3.6 1.69-4.92A7.5 7.5 0 0 1 6.2 8.1C6.2 4.4 8.5 2 12 2Z" />
+              </svg>
+            </button>
+            <a href="/feed.xml" class="share-btn" title="RSS 订阅">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 11a9 9 0 0 1 9 9"></path>
+                <path d="M4 4a16 16 0 0 1 16 16"></path>
+                <circle cx="5" cy="19" r="1" fill="currentColor"></circle>
+              </svg>
+            </a>
+          </div>
+
+          <div class="rail-share-popout" aria-label="快捷社交链接">
+            <a href={SITE.social.live2dhub} target="_blank" rel="noopener noreferrer" class="share-btn" title="Live2Dhub">
+              <img src="/images/live2dhub.png" alt="Live2Dhub" width="15" height="15" />
+            </a>
+            <a href={SITE.social.github} target="_blank" rel="noopener noreferrer" class="share-btn" title="GitHub">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.78 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.42.36.79 1.07.79 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+              </svg>
+            </a>
+            <a href={SITE.social.bilibili} target="_blank" rel="noopener noreferrer" class="share-btn" title="B站">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                <path d="M7.5 3.2a1 1 0 0 1 1.4.2L10.9 6h2.2l2-2.6a1 1 0 1 1 1.6 1.2L15.6 6H18a3 3 0 0 1 3 3v8.5a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h2.4L7.3 4.6a1 1 0 0 1 .2-1.4ZM6 8a1 1 0 0 0-1 1v8.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6Zm3.2 3.2a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1Zm5.6 0a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1Z" />
+              </svg>
+            </a>
+            <button type="button" class="share-btn" data-rail-copy-qq={SITE.social.qq} title={`复制 QQ：${SITE.social.qq}`}>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                <path d="M12 2c3.5 0 5.8 2.4 5.8 6.1 0 .5-.05 1-.14 1.48.95 1.32 1.69 3.25 1.69 4.92 0 1.24-.52 1.85-1.08 1.85-.34 0-.69-.24-.97-.66-.32 1.13-.95 2.04-1.8 2.68.88.28 1.48.72 1.48 1.28 0 .82-1.35 1.45-3.15 1.45-.86 0-1.42-.16-1.83-.39-.41.23-.97.39-1.83.39-1.8 0-3.15-.63-3.15-1.45 0-.56.6-1 1.48-1.28-.85-.64-1.48-1.55-1.8-2.68-.28.42-.63.66-.97.66-.56 0-1.08-.61-1.08-1.85 0-1.67.74-3.6 1.69-4.92A7.5 7.5 0 0 1 6.2 8.1C6.2 4.4 8.5 2 12 2Z" />
+              </svg>
+            </button>
+            <a href="/feed.xml" class="share-btn" title="RSS 订阅">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 11a9 9 0 0 1 9 9"></path>
+                <path d="M4 4a16 16 0 0 1 16 16"></path>
+                <circle cx="5" cy="19" r="1" fill="currentColor"></circle>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="rail-switcher"
+          id="rail-switcher"
+          title="展开/固定导航栏"
+          aria-label="展开或固定左侧导航栏"
+          aria-expanded="false"
+        >
+          <span class="switcher-main">
+            <svg class="switcher-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m7 17 5-5-5-5"></path>
+              <path d="m13 17 5-5-5-5"></path>
+            </svg>
+            <span class="switcher-label en-sub">
+              <span class="sw-pin">PIN</span>
+              <span class="sw-locked">LOCKED</span>
+            </span>
+          </span>
+          <svg class="rail-switcher-deco" viewBox="0 0 52 6" aria-hidden="true">
+            <path d="M1 3h10M15 1v4M19 3h14M37 1v4M41 3h10"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <button
+    type="button"
+    class="top-search-btn"
+    data-search-open
+    title="站内搜索 (Ctrl+K)"
+    aria-label="站内搜索"
+  >
+    <span class="search-left">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-3.5-3.5"></path>
+      </svg>
+      <span class="search-placeholder">搜索文章...</span>
+    </span>
+    <kbd class="font-mono">Ctrl K</kbd>
+  </button>
+
+  <div class="top-right-stack">
+    <div class="theme-slider" id="theme-slider" role="group" aria-label="切换亮暗色主题">
+      <span class="theme-slider-thumb" aria-hidden="true"></span>
+      <button
+        type="button"
+        class="theme-opt theme-opt-light"
+        data-set-theme="light"
+        title="亮色主题"
+        aria-label="亮色主题"
+        aria-pressed="false"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2" />
+          <path d="M12 20v2" />
+          <path d="m4.93 4.93 1.41 1.41" />
+          <path d="m17.66 17.66 1.41 1.41" />
+          <path d="M2 12h2" />
+          <path d="M20 12h2" />
+          <path d="m6.34 17.66-1.41 1.41" />
+          <path d="m19.07 4.93-1.41 1.41" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="theme-opt theme-opt-dark"
+        data-set-theme="dark"
+        title="深色主题"
+        aria-label="深色主题"
+        aria-pressed="true"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+      </button>
+    </div>
+
+    <button
+      type="button"
+      class="l2d-toggle-btn"
+      id="l2d-toggle-btn"
+      title="开启/关闭看板娘"
+      aria-label="开启或关闭 Live2D 看板娘"
+      aria-pressed="false"
+    >
+      <span class="l2d-text font-mono" aria-hidden="true">L2D</span>
+      <span class="l2d-knob" aria-hidden="true"></span>
+    </button>
+  </div>
+</div>
+
+<style>
+  .header-shell {
+    display: contents;
+  }
+
+  .rail-header {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--rail-w);
+    height: 100dvh;
+    z-index: 40;
+  }
+
+  .rail-header.is-expanded {
+    width: var(--rail-w-expanded);
+  }
+
+  .rail-backdrop {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--rail-w);
+    height: 100%;
+    background: var(--bg-rail);
+    border-right: 1px solid var(--line);
+    pointer-events: none;
+    transition: width 0.28s var(--ease), border-color 0.2s ease;
+  }
+
+  .rail-header.is-expanded .rail-backdrop {
+    width: var(--rail-w-expanded);
+    border-right-color: var(--line-hover);
+  }
+
+  .rail-inner {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    width: var(--rail-w);
+    display: flex;
+    flex-direction: column;
+    transition: width 0.28s var(--ease);
+  }
+
+  .rail-header.is-expanded .rail-inner {
+    width: var(--rail-w-expanded);
+  }
+
+  /* Brand */
+  .brand {
+    position: relative;
+    display: block;
+    height: 44px;
+    margin: 18px 0 0;
+    flex-shrink: 0;
+  }
+
+  .brand img {
+    position: absolute;
+    left: 20px;
+    top: 4px;
+    width: 36px;
+    height: 36px;
+    border-radius: 0;
+    object-fit: cover;
+    border: 1px solid var(--line);
+  }
+
+  .brand-copy {
+    position: absolute;
+    left: 68px;
+    right: 14px;
+    top: 50%;
+    transform: translate3d(-10px, -50%, 0);
+    opacity: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    transition: opacity 0.18s ease, transform 0.28s var(--ease);
+  }
+
+  .rail-header.is-expanded .brand-copy {
+    opacity: 1;
+    transform: translate3d(0, -50%, 0);
+  }
+
+  .brand-copy strong {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  .brand-copy small {
+    font-size: 11px;
+    line-height: 1.2;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Signal bar */
+  .rail-signal {
+    display: flex;
+    gap: 4px;
+    margin: 16px 16px 12px;
+    flex-shrink: 0;
+  }
+
+  .rail-signal i {
+    display: block;
+    width: 12px;
+    height: 2px;
+    background: var(--accent-line);
+    transition: width 0.28s var(--ease);
+  }
+
+  .rail-header.is-expanded .rail-signal i {
+    width: 22px;
+  }
+
+  .rail-signal i:nth-child(2) {
+    background: var(--text-muted);
+  }
+
+  .rail-signal i:nth-child(3) {
+    background: var(--line-hover);
+  }
+
+  /* Navigation track & gliding overlay */
+  .rail-nav {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+  }
+
+  .rail-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rail-nav-track {
+    position: relative;
+  }
+
+  .rail-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 52px;
+    width: calc(100% - 8px);
+    border-left: 4px solid var(--accent-line);
+    background: var(--bg-card);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    pointer-events: none;
+    z-index: 0;
+    transition: transform 0.28s var(--ease), width 0.28s var(--ease), opacity 0.18s ease;
+  }
+
+  .rail-header.is-expanded .rail-overlay {
+    width: calc(100% - 12px);
+  }
+
+  .rail-link {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 52px;
+    border-radius: 0;
+    color: var(--text-secondary);
+    transition: color 0.15s ease;
+  }
+
+  .rail-link::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 12px;
+    top: 4px;
+    bottom: 4px;
+    background: var(--text);
+    opacity: 0;
+    pointer-events: none;
+    z-index: -1;
+    transition: opacity 0.15s ease;
+  }
+
+  .rail-header.is-expanded .rail-link:not(.is-active):hover::before {
+    opacity: 1;
+  }
+
+  .rail-icon {
+    position: absolute;
+    left: 38px;
+    top: 50%;
+    transform: translate3d(-50%, -50%, 0);
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    transition: color 0.18s ease;
+  }
+
+  .rail-icon svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    display: block;
+  }
+
+  .rail-text-wrap {
+    position: absolute;
+    left: 68px;
+    right: 18px;
+    top: 50%;
+    transform: translate3d(-12px, -50%, 0);
+    opacity: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: opacity 0.18s ease, transform 0.28s var(--ease);
+  }
+
+  .rail-header.is-expanded .rail-text-wrap {
+    opacity: 1;
+    transform: translate3d(0, -50%, 0);
+  }
+
+  .rail-label {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .rail-zh {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .rail-en {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    line-height: 1.1;
+  }
+
+  .rail-idx {
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    flex-shrink: 0;
+  }
+
+  .rail-link.is-active .rail-icon,
+  .rail-link.is-active .rail-en,
+  .rail-link.is-active .rail-idx {
+    color: var(--accent-text);
+  }
+
+  .rail-link.is-active .rail-zh {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .rail-header:not(.is-expanded) .rail-link:not(.is-active):hover .rail-icon {
+    color: var(--text);
+  }
+
+  .rail-header.is-expanded .rail-link:not(.is-active):hover .rail-icon,
+  .rail-header.is-expanded .rail-link:not(.is-active):hover .rail-zh,
+  .rail-header.is-expanded .rail-link:not(.is-active):hover .rail-en,
+  .rail-header.is-expanded .rail-link:not(.is-active):hover .rail-idx {
+    color: var(--bg);
+  }
+
+  /* Bottom zone: Share bar & Switcher */
+  .rail-bottom {
+    margin-top: auto;
+    padding-top: 10px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rail-share-box {
+    position: relative;
+    margin: 0 14px 12px;
+    width: 48px;
+    height: 36px;
+    transition: width 0.28s var(--ease);
+  }
+
+  .rail-header.is-expanded .rail-share-box {
+    width: calc(100% - 28px);
+  }
+
+  .rail-share-bg {
+    --cut: 6px;
+    --frame: var(--line);
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+    border: 1px solid var(--frame);
+    background-color: var(--bg-card);
+    background-image:
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px)),
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px));
+    background-size: var(--cut) var(--cut);
+    background-position: top right, bottom left;
+    background-repeat: no-repeat;
+    background-origin: border-box;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut))
+    );
+    pointer-events: none;
+    transition: border-color 0.16s ease;
+  }
+
+  .rail-share-box:hover .rail-share-bg,
+  .rail-header.is-expanded .rail-share-bg {
+    --frame: var(--line-hover);
+    border-color: var(--frame);
+  }
+
+  .rail-share-trigger {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 0.15s ease, opacity 0.15s ease;
+  }
+
+  .rail-share-box:hover .rail-share-trigger {
+    color: var(--accent-text);
+  }
+
+  .rail-header.is-expanded .rail-share-trigger {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .rail-share-inline {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+  }
+
+  .rail-header.is-expanded .rail-share-inline {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .rail-share-popout {
+    position: absolute;
+    left: calc(100% + 10px);
+    top: 50%;
+    transform: translate3d(-8px, -50%, 0);
+    height: 36px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--line-hover);
+    border-left: 4px solid var(--accent-line);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 50;
+    transition: opacity 0.16s ease, transform 0.22s var(--ease);
+  }
+
+  .rail-share-popout::before {
+    content: '';
+    position: absolute;
+    left: -12px;
+    top: 0;
+    bottom: 0;
+    width: 12px;
+  }
+
+  .rail-header:not(.is-expanded) .rail-share-box:hover .rail-share-popout,
+  .rail-header:not(.is-expanded) .rail-share-box:focus-within .rail-share-popout {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate3d(0, -50%, 0);
+  }
+
+  .share-btn {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color 0.15s ease;
+  }
+
+  .share-btn:hover,
+  .share-btn.is-copied {
+    color: var(--accent-text);
+  }
+
+  .share-btn img {
+    width: 15px;
+    height: 15px;
+    object-fit: contain;
+    display: block;
+    border-radius: 0;
+  }
+
+  /* Switcher */
+  .rail-switcher {
+    width: 100%;
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding: 10px 0 14px;
+    background: transparent;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .rail-switcher:hover {
+    background: var(--bg-card);
+    color: var(--text);
+  }
+
+  .switcher-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .switcher-chevron {
+    transition: transform 0.25s var(--ease), color 0.15s ease;
+  }
+
+  .rail-header.is-expanded .switcher-chevron {
+    transform: rotate(180deg);
+  }
+
+  .rail-header.is-pinned .rail-switcher {
+    color: var(--accent-text);
+  }
+
+  .switcher-label {
+    display: none;
+    font-size: 9.5px;
+    letter-spacing: 0.2em;
+  }
+
+  .rail-header.is-expanded .switcher-label {
+    display: inline-flex;
+  }
+
+  .sw-locked {
+    display: none;
+  }
+
+  .rail-header.is-pinned .sw-pin {
+    display: none;
+  }
+
+  .rail-header.is-pinned .sw-locked {
+    display: inline;
+    color: var(--accent-text);
+  }
+
+  .rail-switcher-deco {
+    width: 52px;
+    height: 6px;
+    fill: none;
+    stroke: var(--line-hover);
+    stroke-width: 1.4;
+    display: block;
+  }
+
+  /* Centered top persistent search trigger */
+  .top-search-btn {
+    --cut: 8px;
+    --frame: var(--line);
+    position: fixed;
+    top: 18px;
+    left: calc(var(--rail-w) + (100% - var(--rail-w)) / 2);
+    transform: translateX(-50%);
+    z-index: 45;
+    width: min(360px, calc(100vw - 380px));
+    min-width: 200px;
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 0;
+    border: 1px solid var(--frame);
+    background-color: color-mix(in srgb, var(--bg-card) 82%, transparent);
+    background-image:
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px)),
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px));
+    background-size: var(--cut) var(--cut);
+    background-position: top right, bottom left;
+    background-repeat: no-repeat;
+    background-origin: border-box;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut))
+    );
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: border-color 0.16s ease, color 0.16s ease;
+  }
+
+  .top-search-btn:hover {
+    --frame: var(--text);
+    border-color: var(--frame);
+    color: var(--text);
+  }
+
+  .search-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .search-left svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .search-placeholder {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-search-btn kbd {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 0;
+    border: 1px solid var(--line);
+    background: var(--bg-code);
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  /* Top-right stack: theme slider on top, L2D directly below */
+  .top-right-stack {
+    position: fixed;
+    top: 18px;
+    right: 24px;
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .theme-slider,
+  .l2d-toggle-btn {
+    pointer-events: auto;
+  }
+
+  .theme-slider {
+    --cut: 6px;
+    --frame: var(--line);
+    position: relative;
+    width: 84px;
+    height: 32px;
+    padding: 3px;
+    border-radius: 0;
+    border: 1px solid var(--frame);
+    background-color: var(--bg-card);
+    background-image:
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px)),
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px));
+    background-size: var(--cut) var(--cut);
+    background-position: top right, bottom left;
+    background-repeat: no-repeat;
+    background-origin: border-box;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut))
+    );
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+
+  .theme-slider-thumb {
+    --cut: 4px;
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    height: calc(100% - 6px);
+    border-radius: 0;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut))
+    );
+    background: var(--accent);
+    transition: transform 0.22s var(--ease);
+    pointer-events: none;
+  }
+
+  :global([data-theme='light']) .theme-slider-thumb {
+    transform: translateX(0);
+  }
+
+  :global([data-theme='dark']) .theme-slider-thumb {
+    transform: translateX(100%);
+  }
+
+  .theme-opt {
+    position: relative;
+    z-index: 1;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    height: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 0.18s ease;
+  }
+
+  .theme-opt svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    display: block;
+    position: static;
+    fill: none;
+  }
+
+  :global([data-theme='light']) .theme-opt-light,
+  :global([data-theme='dark']) .theme-opt-dark {
+    color: var(--accent-fg);
+  }
+
+  .l2d-toggle-btn {
+    --cut: 6px;
+    --frame: var(--line);
+    position: relative;
+    width: 84px;
+    height: 32px;
+    padding: 0;
+    border-radius: 0;
+    border: 1px solid var(--frame);
+    background-color: var(--bg-card);
+    background-image:
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px)),
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px));
+    background-size: var(--cut) var(--cut);
+    background-position: top right, bottom left;
+    background-repeat: no-repeat;
+    background-origin: border-box;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut))
+    );
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .l2d-toggle-btn:hover {
+    --frame: var(--line-hover);
+    border-color: var(--frame);
+  }
+
+  .l2d-toggle-btn:focus-visible {
+    outline: 2px solid var(--accent-line);
+    outline-offset: 2px;
+  }
+
+  .l2d-knob {
+    --cut: 4px;
+    position: absolute;
+    top: 50%;
+    left: 3px;
+    width: 26px;
+    height: 24px;
+    margin-top: -12px;
+    border-radius: 0;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut))
+    );
+    background: var(--text-muted);
+    box-shadow: none;
+    transition: transform 0.22s var(--ease), background-color 0.2s ease;
+  }
+
+  .l2d-text {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    color: var(--text-muted);
+    transition: color 0.2s ease;
+    pointer-events: none;
+  }
+
+  .l2d-toggle-btn[aria-pressed='true'] {
+    --frame: var(--accent-line);
+    background-color: var(--bg-card);
+    border-color: var(--frame);
+  }
+
+  .l2d-toggle-btn[aria-pressed='true'] .l2d-knob {
+    transform: translateX(50px);
+    background: var(--accent);
+    border: 1px solid var(--accent-line);
+  }
+
+  .l2d-toggle-btn[aria-pressed='true'] .l2d-text {
+    right: auto;
+    left: 10px;
+    color: var(--accent-text);
+  }
+
+  @media (max-width: 860px) {
+    .header-shell {
+      position: sticky;
+      top: 0;
+      z-index: 45;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 16px 0;
+      background: var(--bg-rail);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .rail-header,
+    .rail-inner {
+      display: contents;
+    }
+
+    .rail-backdrop,
+    .rail-signal,
+    .rail-overlay,
+    .rail-bottom {
+      display: none;
+    }
+
+    .brand {
+      grid-row: 1;
+      grid-column: 1;
+      margin: 0;
+      height: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand img {
+      position: static;
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+
+    .brand-copy {
+      position: static;
+      transform: none;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .top-right-stack {
+      position: static;
+      grid-row: 1;
+      grid-column: 2;
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .theme-slider {
+      width: 76px;
+      height: 28px;
+    }
+
+    .theme-opt svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .l2d-toggle-btn {
+      width: 76px;
+      height: 28px;
+    }
+
+    .l2d-knob {
+      width: 22px;
+      height: 20px;
+      margin-top: -10px;
+    }
+
+    .l2d-toggle-btn[aria-pressed='true'] .l2d-knob {
+      transform: translateX(46px);
+    }
+
+    .l2d-text {
+      font-size: 9.5px;
+      right: 8px;
+    }
+
+    .l2d-toggle-btn[aria-pressed='true'] .l2d-text {
+      left: 8px;
+    }
+
+    .top-search-btn {
+      position: static;
+      transform: none;
+      grid-row: 2;
+      grid-column: 1 / -1;
+      width: 100%;
+      min-width: 0;
+      height: 34px;
+      background-color: var(--bg-card);
+      backdrop-filter: none;
+    }
+
+    .top-search-btn kbd {
+      display: none;
+    }
+
+    .rail-nav {
+      grid-row: 3;
+      grid-column: 1 / -1;
+      min-width: 0;
+      max-width: 100%;
+      flex: none;
+      overflow-x: auto;
+      padding-bottom: 10px;
+    }
+
+    .rail-nav-track {
+      display: flex;
+      flex-direction: row;
+      gap: 4px;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .rail-link {
+      flex: none;
+      width: auto;
+      height: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+    }
+
+    .rail-link::before {
+      display: none;
+    }
+
+    .rail-link.is-active {
+      background: var(--bg-card);
+      border-bottom-color: var(--accent-line);
+    }
+
+    .rail-icon {
+      position: static;
+      transform: none;
+      width: 15px;
+      height: 15px;
+    }
+
+    .rail-icon svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .rail-text-wrap {
+      position: static;
+      transform: none;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .rail-zh {
+      font-size: 13px;
+    }
+
+    .rail-en,
+    .rail-idx {
+      display: none;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    if (window.__headerInit) return;
+    window.__headerInit = true;
+
+    let switchTimer = 0;
+    let copyTimer = 0;
+    const desktopMq = window.matchMedia('(min-width: 861px)');
+    let pinned = localStorage.getItem('rail-pinned') === '1';
+
+    function getRailEls() {
+      return {
+        railHeader: document.getElementById('rail-header'),
+        railSwitcher: document.getElementById('rail-switcher'),
+        railOverlay: document.getElementById('rail-overlay'),
+      };
+    }
+
+    function applyRailState(expanded) {
+      const { railHeader, railSwitcher } = getRailEls();
+      if (!railHeader) return;
+      const isExpanded = pinned || Boolean(expanded);
+      railHeader.classList.toggle('is-pinned', pinned);
+      railHeader.classList.toggle('is-expanded', isExpanded);
+      if (railSwitcher) {
+        railSwitcher.setAttribute('aria-expanded', String(isExpanded));
+      }
+    }
+
+    function bindRailHover() {
+      const { railHeader } = getRailEls();
+      if (!railHeader || railHeader.dataset.hoverBound) return;
+      railHeader.dataset.hoverBound = '1';
+
+      railHeader.addEventListener('mouseenter', () => {
+        if (!desktopMq.matches) return;
+        applyRailState(true);
+      });
+
+      railHeader.addEventListener('mouseleave', () => {
+        if (!desktopMq.matches) return;
+        applyRailState(pinned);
+      });
+    }
+
+    function syncPressed(theme) {
+      document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.getAttribute('data-set-theme') === theme));
+      });
+    }
+
+    function syncActiveNav() {
+      const path = window.location.pathname;
+      const links = Array.from(document.querySelectorAll('.rail-header .rail-link'));
+      let activeIdx = -1;
+
+      links.forEach((link, idx) => {
+        const href = link.getAttribute('href') || '/';
+        const active = href === '/' ? path === '/' || path === '/index.html' : path.startsWith(href);
+        link.classList.toggle('is-active', active);
+        if (active) {
+          link.setAttribute('aria-current', 'page');
+          activeIdx = idx;
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+
+      const { railOverlay } = getRailEls();
+      if (railOverlay) {
+        if (activeIdx >= 0) {
+          railOverlay.style.transform = `translateY(${activeIdx * 52}px)`;
+          railOverlay.style.opacity = '1';
+        } else {
+          railOverlay.style.opacity = '0';
+        }
+      }
+    }
+
+    function syncAll() {
+      const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      syncPressed(current);
+      syncActiveNav();
+      bindRailHover();
+      applyRailState(pinned);
+    }
+
+    syncAll();
+    document.addEventListener('astro:page-load', syncAll);
+
+    document.addEventListener('click', async (e) => {
+      if (!(e.target instanceof Element)) return;
+
+      const themeBtn = e.target.closest('[data-set-theme]');
+      if (themeBtn) {
+        const next = themeBtn.getAttribute('data-set-theme') === 'light' ? 'light' : 'dark';
+        document.documentElement.classList.add('theme-switching');
+        clearTimeout(switchTimer);
+        switchTimer = window.setTimeout(() => {
+          document.documentElement.classList.remove('theme-switching');
+        }, 220);
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+        syncPressed(next);
+        return;
+      }
+
+      const switcher = e.target.closest('#rail-switcher');
+      if (switcher) {
+        pinned = !pinned;
+        localStorage.setItem('rail-pinned', pinned ? '1' : '0');
+        applyRailState(pinned);
+        return;
+      }
+
+      const qqBtn = e.target.closest('[data-rail-copy-qq]');
+      if (qqBtn) {
+        const qq = qqBtn.getAttribute('data-rail-copy-qq') || '';
+        if (!qq) return;
+        try {
+          await navigator.clipboard.writeText(qq);
+          qqBtn.classList.add('is-copied');
+          qqBtn.setAttribute('title', `已复制 QQ：${qq}`);
+          clearTimeout(copyTimer);
+          copyTimer = window.setTimeout(() => {
+            qqBtn.classList.remove('is-copied');
+            qqBtn.setAttribute('title', `复制 QQ：${qq}`);
+          }, 1400);
+        } catch {
+          // ignore clipboard errors
+        }
+      }
+    });
+  })();
+</script>

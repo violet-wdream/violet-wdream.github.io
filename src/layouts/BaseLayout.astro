@@ -1,0 +1,267 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { SITE } from '../config';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import SearchModal from '../components/SearchModal.astro';
+import Live2DWidget from '../components/Live2DWidget.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  watermark?: string;
+}
+
+const {
+  title,
+  description = SITE.description,
+  watermark = 'WDREAM',
+} = Astro.props;
+
+const buildStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '.');
+const pageTitle = title ? `${title} · ${SITE.title}` : `${SITE.title} — ${SITE.subtitle}`;
+const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style is:inline>
+      html {
+        background-color: #141414;
+        color-scheme: dark;
+      }
+      html[data-theme='light'] {
+        background-color: #f4f6f8;
+        color-scheme: light;
+      }
+    </style>
+    <script is:inline>
+      (function () {
+        function applyTheme(doc) {
+          const saved = localStorage.getItem('theme');
+          const theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          doc.documentElement.setAttribute('data-theme', theme);
+        }
+        applyTheme(document);
+        if (!window.__themeSwapBound) {
+          window.__themeSwapBound = true;
+          document.addEventListener('astro:before-swap', (e) => {
+            applyTheme(e.newDocument);
+          });
+        }
+      })();
+    </script>
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE.title} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+
+    <link rel="icon" type="image/png" href="/images/favicon.png" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href={`${SITE.url}/feed.xml`} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <ClientRouter />
+    <slot name="head" />
+  </head>
+  <body>
+    <div class="hud-layer" aria-hidden="true">
+      <span class="hud-watermark">{watermark}</span>
+      <span class="hud-status font-mono"><i class="hud-led"></i>SYS.ONLINE<span class="slash">//</span>{buildStamp}</span>
+      <span class="hud-coord font-mono" id="hud-coord">X:0000<span class="slash">//</span>Y:0000</span>
+    </div>
+    <div class="site-shell">
+      <Header />
+      <main class="site-main">
+        <div class="page-container">
+          <slot />
+        </div>
+      </main>
+      <Footer />
+    </div>
+    <aside class="scroll-rail" id="scroll-progress-rail" aria-hidden="true">
+      <div class="rail-track">
+        <div class="rail-fill" id="scroll-rail-fill"></div>
+      </div>
+      <span class="rail-pct font-mono" id="scroll-rail-pct">00%</span>
+    </aside>
+
+    <SearchModal />
+    <Live2DWidget />
+
+    <style>
+      .scroll-rail {
+        position: fixed;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 25;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        pointer-events: none;
+        opacity: 0.85;
+      }
+
+      .rail-pct {
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        color: var(--text-muted);
+      }
+
+      .rail-track {
+        width: 2px;
+        height: 112px;
+        background: var(--line);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .rail-fill {
+        width: 100%;
+        height: 0%;
+        background: var(--accent-line);
+        transition: height 0.08s linear;
+      }
+
+      .hud-layer {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .hud-watermark {
+        position: absolute;
+        right: 56px;
+        bottom: -0.14em;
+        font-size: clamp(120px, 15vw, 240px);
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1;
+        color: var(--text);
+        opacity: 0.035;
+        white-space: nowrap;
+        user-select: none;
+      }
+
+      :global([data-theme='light']) .hud-watermark {
+        opacity: 0.05;
+      }
+
+      .hud-status {
+        position: absolute;
+        top: 26px;
+        left: calc(var(--rail-w) + 24px);
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        color: var(--text-muted);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .hud-led {
+        width: 6px;
+        height: 6px;
+        background: var(--accent-line);
+        animation: hud-blink 1.6s steps(2, end) infinite;
+      }
+
+      @keyframes hud-blink {
+        50% {
+          opacity: 0.25;
+        }
+      }
+
+      .hud-coord {
+        position: absolute;
+        right: 56px;
+        bottom: 14px;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        color: var(--text-muted);
+        opacity: 0.8;
+      }
+
+      @media (max-width: 1219px) {
+        .scroll-rail {
+          display: none;
+        }
+      }
+
+      @media (max-width: 860px) {
+        .hud-status,
+        .hud-coord {
+          display: none;
+        }
+
+        .hud-watermark {
+          font-size: 96px;
+          right: 12px;
+        }
+      }
+    </style>
+
+    <script is:inline>
+      (function () {
+        if (window.__hudBaseBound) return;
+        window.__hudBaseBound = true;
+
+        function updateRail() {
+          const fill = document.getElementById('scroll-rail-fill');
+          const pctEl = document.getElementById('scroll-rail-pct');
+          if (!fill || !pctEl) return;
+          const doc = document.documentElement;
+          const max = doc.scrollHeight - doc.clientHeight;
+          const pct = max > 0 ? Math.min(100, Math.max(0, Math.round((window.scrollY / max) * 100))) : 100;
+          fill.style.height = pct + '%';
+          pctEl.textContent = String(pct).padStart(2, '0') + '%';
+        }
+
+        window.addEventListener('scroll', updateRail, { passive: true });
+        window.addEventListener('resize', updateRail, { passive: true });
+        document.addEventListener('astro:page-load', updateRail);
+        updateRail();
+
+        let raf = 0;
+        window.addEventListener(
+          'pointermove',
+          (e) => {
+            if (raf) return;
+            raf = requestAnimationFrame(() => {
+              raf = 0;
+              const coord = document.getElementById('hud-coord');
+              if (!coord) return;
+              coord.innerHTML =
+                'X:' +
+                String(Math.round(e.clientX)).padStart(4, '0') +
+                '<span class="slash">//</span>Y:' +
+                String(Math.round(e.clientY + window.scrollY)).padStart(4, '0');
+            });
+          },
+          { passive: true }
+        );
+      })();
+    </script>
+  </body>
+</html>

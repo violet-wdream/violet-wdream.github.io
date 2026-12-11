@@ -1,0 +1,281 @@
+---
+import { render } from 'astro:content';
+import 'katex/dist/katex.min.css';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Toc from '../../../components/Toc.astro';
+import Comments from '../../../components/Comments.astro';
+import {
+  formatDate,
+  getCleanExcerpt,
+  getPostParams,
+  getPostUrl,
+  getReadingTime,
+  getSortedPosts,
+  type PostEntry,
+} from '../../../utils/posts';
+
+export async function getStaticPaths() {
+  const posts = await getSortedPosts();
+  return posts.map((post, index) => ({
+    params: getPostParams(post),
+    props: {
+      post,
+      newerPost: index > 0 ? posts[index - 1] : null,
+      olderPost: index < posts.length - 1 ? posts[index + 1] : null,
+    },
+  }));
+}
+
+interface Props {
+  post: PostEntry;
+  newerPost: PostEntry | null;
+  olderPost: PostEntry | null;
+}
+
+const { post, newerPost, olderPost } = Astro.props;
+const { Content, headings } = await render(post);
+const dateStr = formatDate(post.data.date);
+const readingTime = getReadingTime(post.body);
+const description = post.data.description || getCleanExcerpt(post.body, post.data.title, 150) || post.data.title;
+const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 4);
+---
+
+<BaseLayout title={post.data.title} description={description} watermark="POST">
+  <div class="post-breadcrumb font-mono">
+    <a href="/">← 返回首页</a>
+    <span>/</span>
+    <a href="/archive">全部文章</a>
+  </div>
+
+  <div class:list={['post-layout', { 'has-toc': hasToc }]}>
+    <article class="post-article surface-card">
+      <header class="post-header">
+        <div class="post-meta font-mono">
+          <time datetime={dateStr}>{dateStr}</time>
+          <span>·</span>
+          <span>约 {readingTime} 分钟阅读</span>
+        </div>
+
+        <h1 class="post-title">{post.data.title}</h1>
+
+        {post.data.tags.length > 0 && (
+          <div class="post-tags">
+            {post.data.tags.map((tag) => (
+              <a href={`/tags#${encodeURIComponent(tag)}`} class="tag-chip">
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )}
+      </header>
+
+      <div class="prose" id="post-prose">
+        <Content />
+      </div>
+
+      {(newerPost || olderPost) && (
+        <nav class="post-nav" aria-label="文章上下篇">
+          {olderPost ? (
+            <a href={getPostUrl(olderPost)} class="post-nav-item surface-card hud-card">
+              <span class="post-nav-label font-mono">← 上一篇</span>
+              <span class="post-nav-title">{olderPost.data.title}</span>
+            </a>
+          ) : (
+            <div />
+          )}
+          {newerPost && (
+            <a href={getPostUrl(newerPost)} class="post-nav-item post-nav-next surface-card hud-card">
+              <span class="post-nav-label font-mono">下一篇 →</span>
+              <span class="post-nav-title">{newerPost.data.title}</span>
+            </a>
+          )}
+        </nav>
+      )}
+
+      <Comments />
+    </article>
+
+    {hasToc && <Toc headings={headings} />}
+  </div>
+</BaseLayout>
+
+<style>
+  .post-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .post-breadcrumb a:hover {
+    color: var(--accent-text);
+  }
+
+  .post-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .post-layout.has-toc {
+    grid-template-columns: minmax(0, 1fr) 244px;
+  }
+
+  .post-article {
+    padding: 30px 34px;
+    min-width: 0;
+  }
+
+  .post-article:hover {
+    border-color: var(--line);
+  }
+
+  .post-header {
+    padding-bottom: 20px;
+    margin-bottom: 26px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .post-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .post-title {
+    margin: 0 0 14px;
+    font-size: clamp(1.55rem, 2.8vw, 2.1rem);
+    font-weight: 700;
+    line-height: 1.28;
+    letter-spacing: -0.025em;
+  }
+
+  .post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .post-nav {
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .post-nav-item {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .post-nav-item:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--line-hover);
+  }
+
+  .post-nav-next {
+    text-align: right;
+  }
+
+  .post-nav-label {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .post-nav-title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text);
+  }
+
+  @media (max-width: 1020px) {
+    .post-layout.has-toc {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .post-layout.has-toc :global(.toc-aside) {
+      order: -1;
+      position: static;
+      max-height: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .post-article {
+      padding: 20px 18px;
+    }
+
+    .post-nav {
+      grid-template-columns: 1fr;
+    }
+
+    .post-nav-next {
+      text-align: left;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    if (window.__postCodeBound) return;
+    window.__postCodeBound = true;
+
+    function initCodeBlocks() {
+      const prose = document.getElementById('post-prose');
+      if (!prose) return;
+      prose.querySelectorAll('pre').forEach(function (pre) {
+        if (pre.parentElement && pre.parentElement.classList.contains('code-block-wrapper')) return;
+
+        const lang = pre.getAttribute('data-language') || 'CODE';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block-wrapper';
+
+        const header = document.createElement('div');
+        header.className = 'code-header';
+
+        const langLabel = document.createElement('span');
+        langLabel.className = 'code-lang';
+        langLabel.textContent = lang;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'code-copy-btn';
+        btn.textContent = '复制';
+        btn.addEventListener('click', async function () {
+          const code = pre.querySelector('code');
+          const text = code ? code.innerText : pre.innerText;
+          try {
+            await navigator.clipboard.writeText(text);
+            btn.textContent = '已复制';
+            setTimeout(() => {
+              btn.textContent = '复制';
+            }, 1600);
+          } catch {
+            btn.textContent = '失败';
+          }
+        });
+
+        header.appendChild(langLabel);
+        header.appendChild(btn);
+
+        pre.parentNode.insertBefore(wrapper, pre);
+        wrapper.appendChild(header);
+        wrapper.appendChild(pre);
+      });
+    }
+
+    initCodeBlocks();
+    document.addEventListener('astro:page-load', initCodeBlocks);
+  })();
+</script>

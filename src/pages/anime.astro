@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostCard from '../components/PostCard.astro';
+import { getSortedPosts } from '../utils/posts';
+
+const posts = await getSortedPosts();
+const animePosts = posts.filter((post) =>
+  post.data.tags.some((t) => t === '番剧' || t.toLowerCase() === 'animes' || t.toLowerCase() === 'anime')
+);
+---
+
+<BaseLayout title="番剧记录" description="动画与番剧观后感、续作记录" watermark="ANIME">
+  <header class="page-header">
+    <div class="page-eyebrow">ANIME<span class="slash">//</span>04</div>
+    <h1 class="page-title">番剧记录</h1>
+  </header>
+
+  {animePosts.length > 0 ? (
+    <div class="anime-grid">
+      {animePosts.map((post) => (
+        <PostCard post={post} />
+      ))}
+    </div>
+  ) : (
+    <div class="empty surface-card">暂无番剧标签的文章。</div>
+  )}
+</BaseLayout>
+
+<style>
+  .anime-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  .empty {
+    padding: 32px;
+    text-align: center;
+    color: var(--text-muted);
+  }
+</style>

@@ -1,0 +1,196 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatDate, getPostUrl, getSortedPosts, getTagMap } from '../utils/posts';
+
+const posts = await getSortedPosts();
+const tagEntries = getTagMap(posts);
+---
+
+<BaseLayout title="标签分类" description="按标签分类浏览所有博客文章" watermark="TAGS">
+  <header class="page-header">
+    <div class="page-eyebrow">TAGS<span class="slash">//</span>03</div>
+    <h1 class="page-title">标签分类</h1>
+  </header>
+
+  <section class="tag-cloud surface-card" aria-label="标签筛选">
+    <button type="button" class="tag-chip tag-filter is-active" data-tag-filter="">
+      全部 ({posts.length})
+    </button>
+    {tagEntries.map(([tag, tagPosts]) => (
+      <button
+        type="button"
+        class="tag-chip tag-filter"
+        data-tag-filter={tag}
+      >
+        #{tag} ({tagPosts.length})
+      </button>
+    ))}
+  </section>
+
+  <div class="tag-sections">
+    {tagEntries.map(([tag, tagPosts]) => (
+      <section class="tag-section surface-card" id={tag} data-tag-section={tag}>
+        <h2 class="tag-section-title">
+          <span>#{tag}</span>
+          <span class="tag-section-count font-mono">{tagPosts.length} 篇</span>
+        </h2>
+        <ul class="tag-post-list">
+          {tagPosts.map((post) => (
+            <li>
+              <time class="font-mono" datetime={formatDate(post.data.date)}>{formatDate(post.data.date)}</time>
+              <a href={getPostUrl(post)}>{post.data.title}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</BaseLayout>
+
+<style>
+  .tag-cloud {
+    padding: 18px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+
+  .tag-cloud:hover,
+  .tag-section:hover {
+    border-color: var(--line);
+  }
+
+  .tag-filter {
+    cursor: pointer;
+    padding: 5px 11px;
+    font-size: 12.5px;
+  }
+
+  .tag-filter.is-active {
+    --frame: var(--accent-line);
+    background-color: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--frame);
+    font-weight: 600;
+  }
+
+  .tag-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .tag-section {
+    padding: 18px 22px;
+  }
+
+  .tag-section[hidden] {
+    display: none;
+  }
+
+  .tag-section-title {
+    margin: 0 0 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    font-size: 1.08rem;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .tag-section-count {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .tag-post-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .tag-post-list li {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 6px 8px;
+    border-radius: 0;
+  }
+
+  .tag-post-list li:hover {
+    background: var(--bg-card-hover);
+  }
+
+  .tag-post-list time {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .tag-post-list a {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .tag-post-list a:hover {
+    color: var(--accent-text);
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    if (window.__tagsFilterBound) return;
+    window.__tagsFilterBound = true;
+
+    function initTagsFilter() {
+      const buttons = Array.from(document.querySelectorAll('[data-tag-filter]'));
+      const sections = Array.from(document.querySelectorAll('[data-tag-section]'));
+      if (!buttons.length || !sections.length) return;
+
+      function applyFilter(tag) {
+        buttons.forEach((btn) => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-tag-filter') === tag);
+        });
+        sections.forEach((sec) => {
+          const secTag = sec.getAttribute('data-tag-section');
+          if (!tag || secTag === tag) sec.removeAttribute('hidden');
+          else sec.setAttribute('hidden', '');
+        });
+      }
+
+      function syncHash() {
+        let initialHash = '';
+        try {
+          initialHash = decodeURIComponent(window.location.hash.replace(/^#/, ''));
+        } catch {
+          initialHash = '';
+        }
+        if (initialHash && sections.some((s) => s.getAttribute('data-tag-section') === initialHash)) {
+          applyFilter(initialHash);
+        }
+      }
+
+      buttons.forEach((btn) => {
+        if (btn.dataset.bound) return;
+        btn.dataset.bound = '1';
+        btn.addEventListener('click', () => {
+          const tag = btn.getAttribute('data-tag-filter') || '';
+          applyFilter(tag);
+          if (tag) history.replaceState(null, '', '#' + encodeURIComponent(tag));
+          else history.replaceState(null, '', window.location.pathname);
+        });
+      });
+
+      syncHash();
+    }
+
+    initTagsFilter();
+    document.addEventListener('astro:page-load', initTagsFilter);
+    window.addEventListener('hashchange', initTagsFilter);
+  })();
+</script>

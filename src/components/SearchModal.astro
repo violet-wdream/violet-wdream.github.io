@@ -1,0 +1,331 @@
+<div class="search-modal" id="search-modal" transition:persist="search-modal" hidden role="dialog" aria-modal="true" aria-label="站内搜索">
+  <div class="search-backdrop" data-search-close></div>
+  <div class="search-dialog surface-card">
+    <div class="search-input-row">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"></circle>
+        <path d="m21 21-4.3-4.3"></path>
+      </svg>
+      <input
+        type="search"
+        id="search-input"
+        placeholder="搜索文章标题、标签或正文..."
+        autocomplete="off"
+      />
+      <span class="search-count font-mono" id="search-count"></span>
+      <button type="button" class="search-esc font-mono" data-search-close>Esc</button>
+    </div>
+    <div class="search-results" id="search-results">
+      <p class="search-placeholder">输入关键词开始检索</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .search-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 10vh 16px 16px;
+  }
+
+  .search-modal[hidden] {
+    display: none;
+  }
+
+  .search-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 12, 12, 0.72);
+    backdrop-filter: blur(4px);
+  }
+
+  .search-dialog {
+    --cut: 14px;
+    --frame: var(--line-hover);
+    position: relative;
+    width: 100%;
+    max-width: 640px;
+    max-height: 74vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 0;
+    border: 1px solid var(--frame);
+    background-color: var(--bg-card);
+    background-image:
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px)),
+      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px));
+    background-size: var(--cut) var(--cut);
+    background-position: top right, bottom left;
+    background-repeat: no-repeat;
+    background-origin: border-box;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut))
+    );
+    box-shadow: none;
+  }
+
+  .search-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    color: var(--text-muted);
+  }
+
+  #search-input {
+    flex: 1;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 15px;
+  }
+
+  .search-count {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .search-esc {
+    border: 1px solid var(--line);
+    background: var(--bg-code);
+    color: var(--text-secondary);
+    border-radius: 0;
+    padding: 2px 7px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  .search-esc:hover {
+    border-color: var(--line-hover);
+    color: var(--text);
+  }
+
+  .search-results {
+    padding: 10px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .search-placeholder {
+    margin: 24px 0;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13.5px;
+  }
+
+  :global(.search-item) {
+    display: block;
+    padding: 10px 12px;
+    border-radius: 0;
+    border: 1px solid transparent;
+    color: var(--text);
+  }
+
+  :global(.search-item:hover) {
+    background: var(--bg-card-hover);
+    border-color: var(--line);
+  }
+
+  :global(.search-item-title) {
+    font-weight: 600;
+    font-size: 14.5px;
+    margin-bottom: 3px;
+  }
+
+  :global(.search-item-meta) {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+
+  :global(.search-item-snippet) {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  :global(.search-hit) {
+    background: var(--accent);
+    color: var(--accent-fg);
+    padding: 0 2px;
+    font-weight: 600;
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    if (window.__searchModalInit) return;
+    window.__searchModalInit = true;
+
+    const modal = document.getElementById('search-modal');
+    const input = document.getElementById('search-input');
+    const resultsEl = document.getElementById('search-results');
+    const countEl = document.getElementById('search-count');
+    if (!modal || !input || !resultsEl) return;
+
+    let searchIndex = null;
+    let loadingPromise = null;
+
+    function loadIndex() {
+      if (searchIndex) return Promise.resolve(searchIndex);
+      if (!loadingPromise) {
+        loadingPromise = fetch('/search.json')
+          .then((res) => res.json())
+          .then((data) => {
+            searchIndex = data;
+            return data;
+          })
+          .catch(() => {
+            resultsEl.innerHTML = '<p class="search-placeholder">索引加载失败，请稍后重试。</p>';
+            return [];
+          });
+      }
+      return loadingPromise;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeRegExp(str) {
+      return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function highlightText(raw, terms) {
+      const text = String(raw || '');
+      const uniq = Array.from(new Set(terms.filter(Boolean))).sort((a, b) => b.length - a.length);
+      if (!uniq.length || !text) return escapeHtml(text);
+      const re = new RegExp('(' + uniq.map(escapeRegExp).join('|') + ')', 'gi');
+      return text
+        .split(re)
+        .map((part, idx) => {
+          if (!part) return '';
+          return idx % 2 === 1 ? '<mark class="search-hit">' + escapeHtml(part) + '</mark>' : escapeHtml(part);
+        })
+        .join('');
+    }
+
+    function buildSnippet(item, terms) {
+      const content = item.content || '';
+      const lower = content.toLowerCase();
+      let bestIdx = -1;
+      for (const term of terms) {
+        const idx = lower.indexOf(term);
+        if (idx !== -1 && (bestIdx === -1 || idx < bestIdx)) {
+          bestIdx = idx;
+        }
+      }
+      if (bestIdx === -1) {
+        return item.excerpt || content.slice(0, 140);
+      }
+      const start = Math.max(0, bestIdx - 45);
+      const end = Math.min(content.length, bestIdx + 115);
+      return (start > 0 ? '…' : '') + content.slice(start, end).trim() + (end < content.length ? '…' : '');
+    }
+
+    function openModal() {
+      modal.removeAttribute('hidden');
+      loadIndex().then(() => {
+        if (input.value.trim()) renderResults(input.value);
+      });
+      setTimeout(() => input.focus(), 20);
+    }
+
+    function closeModal() {
+      modal.setAttribute('hidden', '');
+    }
+
+    function renderResults(rawQuery) {
+      const q = rawQuery.trim().toLowerCase();
+      if (!q) {
+        if (countEl) countEl.textContent = '';
+        resultsEl.innerHTML = '<p class="search-placeholder">输入关键词开始检索</p>';
+        return;
+      }
+      if (!searchIndex) {
+        resultsEl.innerHTML = '<p class="search-placeholder">正在加载索引...</p>';
+        return;
+      }
+
+      const terms = Array.from(new Set(q.split(/\s+/).filter(Boolean)));
+      const matched = searchIndex
+        .map((item, idx) => {
+          const titleLower = (item.title || '').toLowerCase();
+          const tagsLower = (item.tags || []).join(' ').toLowerCase();
+          const contentLower = (item.content || '').toLowerCase();
+          const haystack = `${titleLower} ${tagsLower} ${contentLower}`;
+          if (!terms.every((t) => haystack.includes(t))) return null;
+          const score =
+            (terms.some((t) => titleLower.includes(t)) ? 10 : 0) +
+            (terms.some((t) => tagsLower.includes(t)) ? 5 : 0) +
+            (terms.some((t) => contentLower.includes(t)) ? 1 : 0);
+          return { item, score, idx };
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score || a.idx - b.idx);
+
+      if (countEl) countEl.textContent = `共 ${matched.length} 篇匹配`;
+
+      if (!matched.length) {
+        resultsEl.innerHTML = '<p class="search-placeholder">未找到匹配的文章。</p>';
+        return;
+      }
+
+      resultsEl.innerHTML = matched
+        .slice(0, 30)
+        .map(({ item }) => {
+          const tagsText = (item.tags || []).map((t) => `#${t}`).join(' ');
+          const snippet = buildSnippet(item, terms);
+          return `<a class="search-item" href="${escapeHtml(item.url)}">
+            <div class="search-item-title">${highlightText(item.title, terms)}</div>
+            <div class="search-item-meta">${escapeHtml(item.date)}${tagsText ? ' · ' + escapeHtml(tagsText) : ''}</div>
+            <div class="search-item-snippet">${highlightText(snippet, terms)}</div>
+          </a>`;
+        })
+        .join('');
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!(e.target instanceof Element)) return;
+      if (e.target.closest('[data-search-open]')) {
+        openModal();
+      } else if (e.target.closest('[data-search-close]')) {
+        closeModal();
+      }
+    });
+
+    document.addEventListener('astro:before-preparation', closeModal);
+
+    input.addEventListener('input', () => renderResults(input.value));
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (modal.hasAttribute('hidden')) openModal();
+        else closeModal();
+      } else if (e.key === 'Escape' && !modal.hasAttribute('hidden')) {
+        closeModal();
+      }
+    });
+  })();
+</script>
