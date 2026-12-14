@@ -1,15 +1,16 @@
 # Wdream Blog（Astro 5 + HUD 设计体系）项目关键记录
 
-> 本文档整理当前仓库在 `astro-migration` 分支的架构、视觉规范、关键实现机制、常见坑点与后续待办，方便后续继续迭代和上线部署。
+> 本文档整理当前仓库在 `master` 分支的架构、视觉规范、关键实现机制、线上运维及后续待办，方便后续继续迭代和上线部署。
 
 ---
 
 ## 1. 项目与分支现状
 
 - **框架与版本**：Astro 5（`astro v5.18.2`）纯静态生成，输出至 `dist/`。
-- **分支约定**：
-  - `master`：当前主力发布分支（已通过 PR #1 合并 `astro-migration`，提交 `2098da8`）。
-  - `jekyll-backup`（`a97d758`）：旧版 Jekyll 站点回滚标签，已同步至远程 `origin`。
+- **分支与标签**：
+  - `master`：唯一常驻发布分支（已通过 PR #1 合入原 `astro-migration` 并清理该历史分支）。
+  - `jekyll-backup`（`a97d758`）：旧版 Jekyll 站点回滚标签，已同步至远程 `origin`（只读留档）。
+  - `v2.0.0`（`bc0d960`）：Astro 5 + HUD 界面 + Cloudflare R2 正式上线里程碑标签。
 - **内容与标签体系**：
   - `src/content/posts/` 共迁移并整理 `26` 篇文章。
   - 标签已收敛为 `8` 个统一分组：`Live2D`、`Unity`、`工具折腾`、`番剧`、`考公`、`计算机基础`、`逆向与安全`、`随笔`。
@@ -123,6 +124,31 @@
   - **`rclone` 同步避坑**：`endpoint` 填写 `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`（**不要附加末尾桶名**），并设置 `no_check_bucket=true`；API Token 需勾选 **`Object Read & Write`**（仅读权限会在上传时触发 `PutObject 403 AccessDenied`）。使用 `rclone sync ./assets r2:wdream-assets/assets --transfers=16 --checkers=16 --fast-list --stats=30s --stats-one-line` 完成全量同步（共 `5,460` 个对象、`3.068 GiB`）。
   - 在 GitHub Repository Variables 配置 `PUBLIC_ASSET_BASE_URL=https://cdn.wdream.site` 并重跑 `Deploy Astro Blog to GitHub Pages` 后，线上实测 `wdream.site` 已正确注入 `data-asset-base`，且 R2 资源与 CORS 响应均为 `HTTP 200`。
 - **仓库去跟踪瘦身**：已在 `master` 执行 `git rm -r --cached assets/` 并在 `.gitignore` 添加 `/assets/`，使 CI `checkout` 不再拉取 3 GB+ 模型资源，同时保留本地 `./assets` 供开发与后续增量 `rclone sync`。
+
+### 4.5 版本控制、特性分支与 Tag 规范
+
+- **单主干 + 短生命周期特性分支（`feat/*`）**：
+  - 写新文章（`post:`）、修样式/小 bug（`fix:`/`style:`）、更新文档或 `TODO.md`（`docs:`）直接在最新 `master` 提交推送；
+  - 新页面或跨多轮迭代的功能（如 `feat/anime-timeline`、`feat/game-page`、`feat/ak-carousel`）从最新 `master` 拉出临时分支：
+    ```powershell
+    git checkout master && git pull --ff-only origin master
+    git checkout -b feat/<feature-name>
+    # 开发并执行 npm run build / 浏览器验收通过后合回 master
+    git checkout master && git pull --ff-only origin master
+    git merge --no-ff feat/<feature-name> -m "feat: <summary>"
+    git push origin master
+    git branch -d feat/<feature-name>
+    ```
+  - 开发特性分支期间若需同步主干更新，**只能在特性分支执行 `git merge master`**；**严禁在 `master` 执行 `git rebase` 或 `git push --force`**，也不长期保留第二个常驻分支，避免 `TODO.md` 等文件反复冲突及触发忽略规则异常。
+- **里程碑标签（Tag）约定**：
+  - 已推送标签视为**只读基线**（切勿 `git tag -f` 覆盖既有标签，尤其是 `jekyll-backup`）。
+  - 每次大改版或完成阶段性功能并在 `master` 验收上线后，按语义化版本打附注标签并显式推送：
+    ```powershell
+    git checkout master && git pull --ff-only origin master
+    git tag -a v2.1.0 -m "<release notes>"
+    git push origin v2.1.0
+    ```
+  - 已有标签：`jekyll-backup`（旧版 Jekyll 站点，指向 `a97d758`）、`v2.0.0`（Astro 5 + R2 上线基线，指向 `bc0d960`）。
 
 ---
 
