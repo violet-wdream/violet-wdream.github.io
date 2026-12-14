@@ -1,39 +1,182 @@
 ---
 import { SITE } from '../config';
+
+const cfg = SITE.comments;
+const isReady = Boolean(cfg?.repo && cfg?.repoId && cfg?.category && cfg?.categoryId);
 ---
 
-{SITE.livereUid && (
-  <section class="post-comments">
-    <h2 class="comments-title">评论</h2>
-    <div id="lv-container" data-id="city" data-uid={SITE.livereUid}>
-      <script is:inline>
-        (function (d, s) {
-          var j,
-            e = d.getElementsByTagName(s)[0];
-          if (typeof LivereTower === 'function') {
-            return;
-          }
-          j = d.createElement(s);
-          j.src = 'https://cdn-city.livere.com/js/embed.dist.js';
-          j.async = true;
-          e.parentNode.insertBefore(j, e);
-        })(document, 'script');
-      </script>
-      <noscript>为正常使用来必力评论功能请激活 JavaScript</noscript>
+<section class="post-comments" aria-label="文章评论区">
+  <div class="comments-head">
+    <div class="comments-head-main">
+      <span class="en-sub">COMMENTS<span class="slash">//</span>DISCUSSIONS</span>
+      <h2 class="comments-title">评论交流</h2>
     </div>
-  </section>
-)}
+    <span class="comments-provider font-mono">GISCUS</span>
+  </div>
+
+  {isReady ? (
+    <div
+      id="giscus-host"
+      class="giscus-host"
+      data-repo={cfg.repo}
+      data-repo-id={cfg.repoId}
+      data-category={cfg.category}
+      data-category-id={cfg.categoryId}
+      data-mapping={cfg.mapping}
+      data-strict={cfg.strict}
+      data-reactions-enabled={cfg.reactionsEnabled}
+      data-emit-metadata={cfg.emitMetadata}
+      data-input-position={cfg.inputPosition}
+      data-lang={cfg.lang}
+      data-dark-theme={cfg.darkTheme}
+      data-light-theme={cfg.lightTheme}
+    >
+      <noscript>启用 JavaScript 后即可通过 GitHub Discussions 参与评论。</noscript>
+    </div>
+  ) : (
+    <div class="comments-pending font-mono">
+      <span class="comments-pending-tag">STATUS // PENDING</span>
+      <p>
+        Giscus 评论已接入布局，尚待为仓库 <code>{cfg.repo}</code> 安装 Giscus App 并填入{' '}
+        <code>categoryId</code>。
+      </p>
+    </div>
+  )}
+</section>
 
 <style>
   .post-comments {
     margin-top: 40px;
-    padding-top: 28px;
+    padding-top: 24px;
     border-top: 1px solid var(--line);
   }
 
+  .comments-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .comments-head-main {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
   .comments-title {
-    margin: 0 0 16px;
+    margin: 0;
     font-size: 1.15rem;
     font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .comments-provider {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    padding: 2px 7px;
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--accent-line);
+    background-color: var(--bg-code);
+    color: var(--text-muted);
+  }
+
+  .giscus-host {
+    min-height: 160px;
+  }
+
+  .comments-pending {
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent-line);
+    background-color: var(--bg-code);
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.65;
+  }
+
+  .comments-pending p {
+    margin: 6px 0 0;
+  }
+
+  .comments-pending-tag {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--accent-text);
   }
 </style>
+
+<script>
+  const win = window as unknown as Record<string, unknown>;
+
+  function resolveGiscusTheme(host: HTMLElement): string {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    return isLight
+      ? host.dataset.lightTheme || 'noborder_light'
+      : host.dataset.darkTheme || 'noborder_dark';
+  }
+
+  function syncGiscusTheme() {
+    const host = document.getElementById('giscus-host');
+    const iframe = host?.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+    if (!host || !iframe?.contentWindow) return;
+    iframe.contentWindow.postMessage(
+      { giscus: { setConfig: { theme: resolveGiscusTheme(host) } } },
+      'https://giscus.app'
+    );
+  }
+
+  function mountGiscus() {
+    const host = document.getElementById('giscus-host');
+    if (!host || host.dataset.mounted === '1') return;
+    const categoryId = host.dataset.categoryId || '';
+    if (!categoryId) return;
+
+    host.dataset.mounted = '1';
+    host.textContent = '';
+
+    const script = document.createElement('script');
+    script.src = 'https://giscus.app/client.js';
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    script.setAttribute('data-repo', host.dataset.repo || '');
+    script.setAttribute('data-repo-id', host.dataset.repoId || '');
+    script.setAttribute('data-category', host.dataset.category || 'Announcements');
+    script.setAttribute('data-category-id', categoryId);
+    script.setAttribute('data-mapping', host.dataset.mapping || 'pathname');
+    script.setAttribute('data-strict', host.dataset.strict || '0');
+    script.setAttribute('data-reactions-enabled', host.dataset.reactionsEnabled || '1');
+    script.setAttribute('data-emit-metadata', host.dataset.emitMetadata || '0');
+    script.setAttribute('data-input-position', host.dataset.inputPosition || 'top');
+    script.setAttribute('data-theme', resolveGiscusTheme(host));
+    script.setAttribute('data-lang', host.dataset.lang || 'zh-CN');
+    script.setAttribute('data-loading', 'lazy');
+    host.appendChild(script);
+  }
+
+  function cleanupGiscus() {
+    const host = document.getElementById('giscus-host');
+    if (!host) return;
+    delete host.dataset.mounted;
+    host.textContent = '';
+  }
+
+  if (!win.__giscusCommentsBound) {
+    win.__giscusCommentsBound = true;
+
+    const themeObserver = new MutationObserver(() => {
+      syncGiscusTheme();
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
+    document.addEventListener('astro:before-swap', cleanupGiscus);
+    document.addEventListener('astro:page-load', mountGiscus);
+  }
+
+  mountGiscus();
+</script>
