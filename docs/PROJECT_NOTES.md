@@ -8,8 +8,8 @@
 
 - **框架与版本**：Astro 5（`astro v5.18.2`）纯静态生成，输出至 `dist/`。
 - **分支约定**：
-  - `astro-migration`：当前主力开发分支。
-  - `master`：保留原 Jekyll 站点基线，待功能与部署就绪后再合并上线。
+  - `master`：当前主力发布分支（已通过 PR #1 合并 `astro-migration`，提交 `2098da8`）。
+  - `jekyll-backup`（`a97d758`）：旧版 Jekyll 站点回滚标签，已同步至远程 `origin`。
 - **内容与标签体系**：
   - `src/content/posts/` 共迁移并整理 `26` 篇文章。
   - 标签已收敛为 `8` 个统一分组：`Live2D`、`Unity`、`工具折腾`、`番剧`、`考公`、`计算机基础`、`逆向与安全`、`随笔`。
@@ -42,9 +42,9 @@
 
 ### 2.2 根目录 `assets/` 大资源策略
 
-- 根目录 `assets/` 存放体积较大的 Live2D / Spine 资源，**严禁将其整体拷贝到 `public/` 或提交进 `dist/`**。
-- **本地开发**：`astro.config.mjs` 的 `serveLocalAssetsInDev()` 在 `astro dev` 期间拦截 `/assets/*` 请求直接流式读取根目录 `assets/`。
-- **线上部署**：通过 `.env.example` 中的 `PUBLIC_ASSET_BASE_URL`（在 GitHub 仓库 `Settings -> Variables` 配置）对接外置 CDN / 对象存储（如 Cloudflare R2），由 `resolveExternalAsset()` 与 `public/js/L2d/modelLoader.js` 自动拼接资源 URL。
+- 根目录 `assets/` 存放体积较大的 Live2D / Spine 资源，**已加入 `.gitignore` 并从 Git 跟踪移除，严禁重新纳入跟踪或拷贝到 `public/`、`dist/`**；本地硬盘保留完整目录供开发调试与 `rclone` 增量同步。
+- **本地开发**：`astro.config.mjs` 的 `serveLocalAssetsInDev()` 在 `astro dev` 期间拦截 `/assets/*` 请求直接流式读取根目录 `assets/`（若本地 `.env` 设置了 `PUBLIC_ASSET_BASE_URL` 也可直接读取线上 R2）。
+- **线上部署**：已全量迁移至 Cloudflare R2（`cdn.wdream.site`），通过 GitHub Repository Variable `PUBLIC_ASSET_BASE_URL` 在构建时注入，由 `resolveExternalAsset()`、`live2d-player.ts`、`spine-player.ts` 与 `Live2DWidget.astro` 自动拼接资源 URL。
 
 ---
 
@@ -105,8 +105,24 @@
 ### 4.3 开发与构建防坑
 
 - **Dev CSS 缓存残留**：修改 `astro.config.mjs` 或组件 `<style>` 后若浏览器样式异常，需停止 `npm run dev` 进程、删除 `node_modules/.vite` 后重启并强制刷新（`Ctrl+F5`）。
-- **Dev 与 Build 并发锁冲突**：`astro dev` 重启或重建 `.astro/data-store.json` 时同时执行 `npm run build` 可能导致 `posts` 集合短暂读空；执行 `npm run build` 前建议避免与 `astro dev` 配置重载撞车，并检查日志确认 `34 page(s) built`。
+- **Dev 与 Build 并发锁冲突**：`astro dev` 重启或重建 `.astro/data-store.json` 时同时执行 `npm run build` 可能导致 `posts` 集合短暂读空；执行 `npm run build` 前建议避免与 `astro dev` 配置重载撞车，并检查日志确认 `33 page(s) built`。
 - **本地浏览器验收**：`chrome-devtools-mcp` 默认查找 Chrome 的 `DevToolsActivePort`；若仅开启 Edge（如 `127.0.0.1:9222`）导致 MCP 连不上，可使用无头 `msedge.exe --headless --screenshot=...` 直接截取 `127.0.0.1` 页面并用视觉审阅检查。
+
+### 4.4 线上部署、Cloudflare DNS 与 R2 迁移记录
+
+- **Jekyll 备份与分支合并**：在合并前已创建并推送回滚标签 `jekyll-backup`（指向旧版 `a97d758`）；随后通过 PR #1 将 `astro-migration` 合入 `master`（`2098da8`）。
+- **GitHub Pages 切换与域名重绑**：
+  - 须在 GitHub 仓库 `Settings → Pages → Build and deployment → Source` 将部署源从 `Deploy from a branch` 改为 **`GitHub Actions`**；否则每次推送 `master` 会额外触发内置的 `pages build and deployment`（Jekyll 构建失败）。
+  - 改为 GitHub Actions 部署后不会再自动沿用仓库中的 `CNAME` 绑定，需在 `Settings → Pages → Custom domain` 重新填入 `wdream.site` 并开启 `Enforce HTTPS`。
+- **阿里云 DNS 接入 Cloudflare（免费版）**：
+  - 在阿里云控制台将 `wdream.site` 的 2 条 NS 替换为 Cloudflare 分配的 NS（本次生效为 `lana.ns.cloudflare.com`、`kevin.ns.cloudflare.com`）。
+  - 主站 `@` 的 4 条 GitHub Pages `A` 记录（`185.199.108–111.153`）、`www` 的 `CNAME` 记录以及非 HTTP/HTTPS 端口子域名（如用于 SSH/游戏服等端口的 `server`）均保持 **DNS only（灰云）**，避免 GitHub Pages HTTPS 校验失败/重定向循环或非 Web 端口不可用。
+- **Cloudflare R2（`wdream-assets`）与 `rclone` 迁移**：
+  - `wdream.site` 激活后，在桶 `Settings → Public access → Custom Domains` 直接绑定 `cdn.wdream.site`（无需手写 DNS 记录，Cloudflare 会自动生成解析与证书）。
+  - 桶内 **CORS Policy** 允许 `https://wdream.site`、`https://violet-wdream.github.io` 与 `http://localhost:4321` 的 `GET`/`HEAD` 请求（`AllowedHeaders: ["*"]`，`ExposeHeaders: ["ETag", "Content-Length", "Content-Type"]`）。
+  - **`rclone` 同步避坑**：`endpoint` 填写 `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`（**不要附加末尾桶名**），并设置 `no_check_bucket=true`；API Token 需勾选 **`Object Read & Write`**（仅读权限会在上传时触发 `PutObject 403 AccessDenied`）。使用 `rclone sync ./assets r2:wdream-assets/assets --transfers=16 --checkers=16 --fast-list --stats=30s --stats-one-line` 完成全量同步（共 `5,460` 个对象、`3.068 GiB`）。
+  - 在 GitHub Repository Variables 配置 `PUBLIC_ASSET_BASE_URL=https://cdn.wdream.site` 并重跑 `Deploy Astro Blog to GitHub Pages` 后，线上实测 `wdream.site` 已正确注入 `data-asset-base`，且 R2 资源与 CORS 响应均为 `HTTP 200`。
+- **仓库去跟踪瘦身**：已在 `master` 执行 `git rm -r --cached assets/` 并在 `.gitignore` 添加 `/assets/`，使 CI `checkout` 不再拉取 3 GB+ 模型资源，同时保留本地 `./assets` 供开发与后续增量 `rclone sync`。
 
 ---
 
@@ -115,4 +131,5 @@
 - [ ] **亮色主题与移动端巡检**：对亮色主题（`#22BBFF`）及移动端（`<= 860px`）各页面补充交互/截图验收，确认搜索栏、双开关与 HUD 布局无溢出。
 - [ ] **评论系统评估与兼容**：验证 LiveRe（来必力）在 `<ClientRouter />` 跨文章切换后是否需手动重新触发挂载，或考虑迁移至轻量且无广告追踪的 Giscus。
 - [ ] **历史文章 KaTeX 告警清理**：逐步修复部分笔记（如 `行测.md`）中的 `newLineInDisplayMode` 与公式内裸中文 `unicodeTextInMathMode` 告警。
-- [ ] **外置资源与正式上线**：将根目录 `assets/` 同步至云端对象存储/CDN，在 GitHub Actions 设置 `PUBLIC_ASSET_BASE_URL`，完成 `astro-migration -> master` 合并并开启 GitHub Pages `GitHub Actions` 构建源。
+- [x] **外置资源与正式上线**：已完成 `./assets` 全量迁入 Cloudflare R2（`cdn.wdream.site`）、GitHub Actions 变量 `PUBLIC_ASSET_BASE_URL` 配置、`astro-migration -> master` 合并、GitHub Pages `GitHub Actions` 构建源与自定义域名上线校验，以及仓库 `assets/` 去跟踪瘦身。
+- [ ] **R2 边缘缓存规则**：实测 `cdn.wdream.site` 响应头当前为 `CF-Cache: DYNAMIC`，可在 Cloudflare `wdream.site → Caching → Cache Rules` 为 `Hostname equals cdn.wdream.site` 开启 `Eligible for cache`，优化资源二次加载速度与读取配额。
