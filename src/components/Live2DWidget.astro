@@ -151,6 +151,14 @@ import { SITE } from '../config';
       </div>
 
       <div class="l2d-setting-row" data-cfg-scope="live2d">
+        <span class="l2d-setting-label font-mono"><span>HIT AREA</span><span class="l2d-setting-zh">点击区域</span></span>
+        <div class="l2d-seg-group l2d-seg-2" role="group" aria-label="显示点击区域">
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-hitarea="0">OFF</button>
+          <button type="button" class="l2d-seg-btn font-mono" data-l2d-hitarea="1">ON</button>
+        </div>
+      </div>
+
+      <div class="l2d-setting-row" data-cfg-scope="live2d">
         <span class="l2d-setting-label font-mono"><span>TEXTURE LOD</span><span class="l2d-setting-zh">贴图压缩</span></span>
         <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="贴图压缩等级">
           <button type="button" class="l2d-seg-btn font-mono" data-l2d-lod="quarter">1/4</button>
@@ -868,6 +876,7 @@ import { SITE } from '../config';
     fetchLive2DCatalog,
     isGalleryRoute,
     playGalleryPortalTransition,
+    readLive2DInteractionSettings,
     readSharedRenderSettings,
     readStoredIndex,
     renderLive2DMotionsList,
@@ -1036,6 +1045,10 @@ import { SITE } from '../config';
 
       document.querySelectorAll<HTMLElement>('[data-l2d-follow]').forEach((btn) => {
         btn.classList.toggle('is-active', (btn.dataset.l2dFollow === '1') === settings.mouseFollow);
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-l2d-hitarea]').forEach((btn) => {
+        btn.classList.toggle('is-active', (btn.dataset.l2dHitarea === '1') === settings.showHitAreas);
       });
 
       document.querySelectorAll<HTMLElement>('[data-l2d-lod]').forEach((btn) => {
@@ -1689,6 +1702,7 @@ import { SITE } from '../config';
             textureLod: 'half',
             maxAnisotropy: 2,
             mouseFollow: true,
+            showHitAreas: false,
           });
         }
         return;
@@ -1719,6 +1733,12 @@ import { SITE } from '../config';
       const followBtn = target.closest<HTMLElement>('[data-l2d-follow]');
       if (followBtn && player) {
         void player.updateRenderSettings({ mouseFollow: followBtn.dataset.l2dFollow === '1' });
+        return;
+      }
+
+      const hitAreaBtn = target.closest<HTMLElement>('[data-l2d-hitarea]');
+      if (hitAreaBtn && player) {
+        void player.updateRenderSettings({ showHitAreas: hitAreaBtn.dataset.l2dHitarea === '1' });
         return;
       }
 
@@ -1837,9 +1857,15 @@ import { SITE } from '../config';
       if (leftGallery) {
         activeEngine = storedEngine;
         const shared = readSharedRenderSettings();
-        if (shared) {
-          if (player) await player.updateRenderSettings(shared);
-          if (spinePlayer) await spinePlayer.updateRenderSettings(shared);
+        const l2dInteraction = readLive2DInteractionSettings();
+        if (player && (shared || l2dInteraction)) {
+          await player.updateRenderSettings({
+            ...(shared || {}),
+            ...(l2dInteraction || {}),
+          });
+        }
+        if (spinePlayer && shared) {
+          await spinePlayer.updateRenderSettings(shared);
         }
         if (storedEngine === 'spine' && spinePlayer && spinePlayer.getModelInfo()?.index !== storedSpineIdx) {
           await spinePlayer.loadModel(storedSpineIdx);

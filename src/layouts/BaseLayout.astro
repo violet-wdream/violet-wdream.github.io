@@ -85,6 +85,8 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
   <body>
     <div class="hud-layer" aria-hidden="true">
       <span class="hud-watermark">{watermark}</span>
+    </div>
+    <div class="hud-chrome" aria-hidden="true">
       <span class="hud-status font-mono"><i class="hud-led"></i>SYS.ONLINE<span class="slash">//</span>{buildStamp}</span>
       <span class="hud-coord font-mono" id="hud-coord">X:0000<span class="slash">//</span>Y:0000</span>
     </div>
@@ -154,6 +156,13 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
         z-index: 0;
       }
 
+      .hud-chrome {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 46;
+      }
+
       .hud-watermark {
         position: absolute;
         right: 56px;
@@ -174,19 +183,21 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
 
       .hud-status {
         position: absolute;
-        top: 26px;
-        left: calc(var(--rail-w) + 24px);
+        top: 4px;
+        left: calc(var(--rail-w) + (100% - var(--rail-w)) / 2);
+        transform: translateX(-50%);
+        padding: 1px 8px;
+        background-color: color-mix(in srgb, var(--bg) 86%, transparent);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         font-size: 10px;
+        line-height: 1.2;
         letter-spacing: 0.18em;
         color: var(--text-muted);
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        transition: left 0.28s var(--ease), top 0.22s var(--ease);
-      }
-
-      body:has(#rail-header.is-expanded) .hud-status {
-        left: calc(var(--rail-w-expanded) + 24px);
+        white-space: nowrap;
       }
 
       .hud-led {
@@ -204,20 +215,20 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
 
       .hud-coord {
         position: absolute;
-        top: 26px;
-        right: 124px;
+        top: 25px;
+        right: 120px;
+        padding: 1px 8px;
+        background-color: color-mix(in srgb, var(--bg) 86%, transparent);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         font-size: 10px;
+        line-height: 1.2;
         letter-spacing: 0.18em;
         color: var(--text-muted);
-        opacity: 0.8;
+        opacity: 0.88;
       }
 
       @media (max-width: 1180px) and (min-width: 861px) {
-        body:has(#rail-header.is-expanded) .hud-status {
-          top: 56px;
-          left: calc(var(--rail-w-expanded) + 24px);
-        }
-
         .hud-coord {
           top: 98px;
           right: 20px;

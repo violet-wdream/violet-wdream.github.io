@@ -175,6 +175,14 @@ import { SITE } from '../config';
             </div>
 
             <div class="gal-setting-row" data-cfg-scope="live2d">
+              <span class="gal-setting-label font-mono"><span>HIT AREA</span><span class="gal-setting-zh">点击区域</span></span>
+              <div class="gal-seg-group gal-seg-2">
+                <button type="button" class="gal-seg-btn font-mono" data-gal-hitarea="0">OFF</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-hitarea="1">ON</button>
+              </div>
+            </div>
+
+            <div class="gal-setting-row" data-cfg-scope="live2d">
               <span class="gal-setting-label font-mono"><span>TEXTURE LOD</span><span class="gal-setting-zh">贴图压缩</span></span>
               <div class="gal-seg-group gal-seg-3">
                 <button type="button" class="gal-seg-btn font-mono" data-gal-lod="quarter">1/4</button>
@@ -261,7 +269,7 @@ import { SITE } from '../config';
 <style>
   :global(.page-container:has(.gallery-workbench)) {
     max-width: 1520px;
-    padding: 58px 32px 44px;
+    padding: 64px 32px 44px;
   }
 
   .gal-header {
@@ -1011,6 +1019,9 @@ import { SITE } from '../config';
       root?.querySelectorAll<HTMLElement>('[data-gal-follow]').forEach((b) => {
         b.classList.toggle('is-active', (b.dataset.galFollow === '1') === settings.mouseFollow);
       });
+      root?.querySelectorAll<HTMLElement>('[data-gal-hitarea]').forEach((b) => {
+        b.classList.toggle('is-active', (b.dataset.galHitarea === '1') === settings.showHitAreas);
+      });
       root?.querySelectorAll<HTMLElement>('[data-gal-aniso]').forEach((b) => {
         b.classList.toggle('is-active', Number(b.dataset.galAniso) === settings.maxAnisotropy);
       });
@@ -1442,6 +1453,12 @@ import { SITE } from '../config';
       const followBtn = target.closest<HTMLElement>('[data-gal-follow]');
       if (followBtn && l2dPlayer) {
         void l2dPlayer.updateRenderSettings({ mouseFollow: followBtn.dataset.galFollow === '1' });
+        return;
+      }
+
+      const hitAreaBtn = target.closest<HTMLElement>('[data-gal-hitarea]');
+      if (hitAreaBtn && l2dPlayer) {
+        void l2dPlayer.updateRenderSettings({ showHitAreas: hitAreaBtn.dataset.galHitarea === '1' });
         return;
       }
 

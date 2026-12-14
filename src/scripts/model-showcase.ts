@@ -52,6 +52,22 @@ export function readSharedRenderSettings(): SharedRenderSettings | undefined {
   }
 }
 
+export function readLive2DInteractionSettings():
+  | Pick<Live2DRenderSettings, 'mouseFollow' | 'showHitAreas'>
+  | undefined {
+  try {
+    const raw = localStorage.getItem(L2D_STORAGE_KEYS.renderSettings);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    return {
+      mouseFollow: typeof parsed.mouseFollow === 'boolean' ? parsed.mouseFollow : true,
+      showHitAreas: typeof parsed.showHitAreas === 'boolean' ? parsed.showHitAreas : false,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 export async function fetchLive2DCatalog(assetBaseUrl: string): Promise<ModelListItem[]> {
   const base = (assetBaseUrl || '').replace(/\/$/, '');
   if (cachedLive2DCatalog && cachedCatalogBase === base) {
