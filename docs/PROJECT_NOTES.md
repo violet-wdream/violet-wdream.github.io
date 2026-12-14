@@ -34,6 +34,7 @@
 | `src/components/Live2DWidget.astro` | 持久化 Live2D / Spine 双引擎浮层（固定定位脱离文档流，默认加载 Live2D，按需切换 Spine 多版本），含分组搜索、动作/皮肤、双引擎参数面板 |
 | `src/scripts/live2d-player.ts` | 基于 `untitled-pixi-live2d-engine` + PixiJS v8 封装的 `Live2DPlayer`（统一兼容 Cubism 2–5、纹理 LOD、拖拽缩放、鼠标跟随、点击命中与 `.motion3.json` 元数据自修补） |
 | `src/scripts/spine-player.ts` | 基于多版本官方 `@esotericsoftware/spine-webgl`（`3.8` + `4.1`，支持扩展 `3.6`/`3.7`/`4.0`/`4.2`）封装的按需懒加载 `SpinePlayer` |
+| `src/data/live2d-models.json` | Live2D 模型索引清单（项目内缓存，打包进构建产物，避免每次从外置存储拉取 `models.json`） |
 | `src/data/spine-models.json` | Spine 模型索引清单（记录 `version`、`.skel`/`.json`、`.atlas` 及可选背景图，不动 `assets/`） |
 | `src/components/Toc.astro` | 文章目录吸顶卡片（折叠控制 + `IntersectionObserver` 章节高亮） |
 | `src/components/Comments.astro` | 来必力（LiveRe）评论挂载 |
@@ -43,7 +44,7 @@
 ### 2.2 根目录 `assets/` 大资源策略
 
 - 根目录 `assets/` 存放体积较大的 Live2D / Spine 资源，**已加入 `.gitignore` 并从 Git 跟踪移除，严禁重新纳入跟踪或拷贝到 `public/`、`dist/`**；本地硬盘保留完整目录供开发调试与 `rclone` 增量同步。
-- **本地开发**：`astro.config.mjs` 的 `serveLocalAssetsInDev()` 在 `astro dev` 期间拦截 `/assets/*` 请求直接流式读取根目录 `assets/`（若本地 `.env` 设置了 `PUBLIC_ASSET_BASE_URL` 也可直接读取线上 R2）。
+- **本地开发**：`src/config.ts` 在 `import.meta.env.DEV` 下默认置空 `assetBaseUrl` 优先使用本地资源（除非显式设置 `PUBLIC_ASSET_USE_REMOTE_IN_DEV=1`）；`astro.config.mjs` 的 `serveLocalAssetsInDev()` 在 `astro dev` 期间拦截 `/assets/*` 请求直接流式读取根目录 `assets/`。本地 `assets/` 与 R2 `wdream-assets` 的增量同步统一交由 `rclone` 等专业工具在仓库外维护。
 - **线上部署**：已全量迁移至 Cloudflare R2（`cdn.wdream.site`），通过 GitHub Repository Variable `PUBLIC_ASSET_BASE_URL` 在构建时注入，由 `resolveExternalAsset()`、`live2d-player.ts`、`spine-player.ts` 与 `Live2DWidget.astro` 自动拼接资源 URL。
 
 ---

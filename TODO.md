@@ -10,5 +10,6 @@ just for my memory.
 - [ ] 更新 anime 页， 布局大致为  timeline 纵轴， icon - 标题，URL
 - [ ] 新增 game 页， 游戏review
 - [ ] 更新 tool 页
-- [ ] https://ak.hypergryph.com/#more 
+- [ ] https://ak.hypergryph.com/#more 轮播页复刻
 - [ ] assets 中还有未记录到 json 索引的模型
+- [ ] 同步资源应该用其余专业工具管理，而不是耦合在这个项目中。

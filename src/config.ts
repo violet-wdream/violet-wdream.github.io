@@ -7,6 +7,12 @@ export interface NavItem {
   icon: NavIcon;
 }
 
+const useRemoteInDev = import.meta.env.PUBLIC_ASSET_USE_REMOTE_IN_DEV === '1';
+const rawAssetBaseUrl =
+  import.meta.env.DEV && !useRemoteInDev
+    ? ''
+    : import.meta.env.PUBLIC_ASSET_BASE_URL || '';
+
 export const SITE = {
   title: 'Wdream',
   subtitle: '开发笔记与个人博客',
@@ -15,7 +21,7 @@ export const SITE = {
   avatarDesc: '(❁´◡`❁)',
   url: 'https://wdream.site',
   livereUid: 'MTAyMC82MDE4OS8zNjY1Nw==',
-  assetBaseUrl: (import.meta.env.PUBLIC_ASSET_BASE_URL || '').replace(/\/$/, ''),
+  assetBaseUrl: rawAssetBaseUrl.replace(/\/$/, ''),
   social: {
     live2dhub: 'https://live2dhub.com/u/twistzz/summary',
     github: 'https://github.com/violet-wdream',

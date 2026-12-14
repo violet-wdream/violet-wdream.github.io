@@ -817,7 +817,7 @@ import { SITE } from '../config';
     Live2DPlayer,
     Live2DRenderSettings,
     Live2DRenderStats,
-    ModelListItem,
+    RawModelEntry,
   } from '../scripts/live2d-player';
   import type {
     SpineModelEntry,
@@ -826,12 +826,14 @@ import { SITE } from '../config';
     SpineRenderSettings,
     SpineRenderStats,
   } from '../scripts/spine-player';
+  import live2dModelsData from '../data/live2d-models.json';
   import spineModelsData from '../data/spine-models.json';
 
   const STORAGE_KEY = 'l2d-enabled';
   const ENGINE_STORAGE_KEY = 'l2d-active-engine';
   const SPINE_INDEX_STORAGE_KEY = 'l2d-spine-index';
   const SETTINGS_STORAGE_KEY = 'l2d-render-settings';
+  const live2dEntries = live2dModelsData as RawModelEntry[];
   const spineEntries = spineModelsData as SpineModelEntry[];
   const win = window as unknown as Record<string, unknown>;
 
@@ -845,11 +847,10 @@ import { SITE } from '../config';
     let activeEngine: 'live2d' | 'spine' =
       localStorage.getItem(ENGINE_STORAGE_KEY) === 'spine' ? 'spine' : 'live2d';
     let pickerTab: 'live2d' | 'spine' = activeEngine;
-    let live2dCount = 0;
+    let live2dCount = live2dEntries.length;
     let active = false;
     let docked = false;
     let live2dListBuilt = false;
-    let live2dListPromise: Promise<void> | null = null;
     let spineListBuilt = false;
 
     const getRoot = () => document.getElementById('l2d-persist-root');
@@ -1267,25 +1268,28 @@ import { SITE } from '../config';
       setPickerTab(pickerTab);
     }
 
-    function appendLive2DItems(models: ModelListItem[]) {
+    function ensureLive2DListBuilt() {
+      ensureSpineListBuilt();
       const listEl = document.getElementById('l2d-list');
       const l2dCountEl = document.getElementById('l2d-count-live2d');
+      live2dCount = live2dEntries.length;
+      if (l2dCountEl) l2dCountEl.textContent = String(live2dEntries.length).padStart(3, '0');
       if (!listEl || live2dListBuilt) return;
       live2dListBuilt = true;
-      live2dCount = models.length;
-      if (l2dCountEl) l2dCountEl.textContent = String(models.length).padStart(3, '0');
 
       const frag = document.createDocumentFragment();
-      models.forEach((m) => {
+      live2dEntries.forEach((entry, index) => {
+        const firstPath = Array.isArray(entry.path) ? entry.path[0] || '' : entry.path || '';
+        const cubism = firstPath.toLowerCase().includes('.model3.json') ? 'C3+' : 'C2';
         const item = document.createElement('button');
         item.type = 'button';
         item.className = 'l2d-item font-mono';
         item.dataset.kind = 'live2d';
-        item.dataset.index = String(m.index);
-        item.dataset.search = `${m.name} ${m.cubism}`.toLowerCase();
-        item.innerHTML = `<span class="l2d-item-idx">${String(m.index + 1).padStart(3, '0')}</span><span class="l2d-item-name"></span><span class="l2d-item-ver">${m.cubism}</span>`;
+        item.dataset.index = String(index);
+        item.dataset.search = `${entry.name} ${cubism}`.toLowerCase();
+        item.innerHTML = `<span class="l2d-item-idx">${String(index + 1).padStart(3, '0')}</span><span class="l2d-item-name"></span><span class="l2d-item-ver">${cubism}</span>`;
         const nameSpan = item.querySelector('.l2d-item-name');
-        if (nameSpan) nameSpan.textContent = m.name;
+        if (nameSpan) nameSpan.textContent = entry.name;
         frag.appendChild(item);
       });
 
@@ -1296,36 +1300,6 @@ import { SITE } from '../config';
         listEl.appendChild(frag);
       }
       setPickerTab(pickerTab);
-    }
-
-    async function ensureLive2DListBuilt(models?: ModelListItem[]) {
-      ensureSpineListBuilt();
-      if (live2dListBuilt) return;
-      if (models) {
-        appendLive2DItems(models);
-        return;
-      }
-      if (live2dListPromise) return live2dListPromise;
-      const root = getRoot();
-      const assetBase = root?.getAttribute('data-asset-base') || '';
-      live2dListPromise = (async () => {
-        try {
-          const res = await fetch(`${assetBase}/assets/l2d/models.json`);
-          if (!res.ok) return;
-          const entries = (await res.json()) as Array<{ name: string; path: string | string[] }>;
-          const mapped: ModelListItem[] = entries.map((entry, index) => {
-            const firstPath = Array.isArray(entry.path) ? entry.path[0] || '' : entry.path || '';
-            const cubism: ModelListItem['cubism'] = firstPath.endsWith('.model3.json') ? 'C3+' : 'C2';
-            return { index, name: entry.name, cubism };
-          });
-          appendLive2DItems(mapped);
-        } catch (err) {
-          console.warn('Live2D 目录预读取失败:', err);
-        } finally {
-          live2dListPromise = null;
-        }
-      })();
-      return live2dListPromise;
     }
 
     function setDocked(nextDocked: boolean) {
@@ -1360,6 +1334,7 @@ import { SITE } from '../config';
           const { Live2DPlayer: PlayerClass } = await import('../scripts/live2d-player');
           const instance = new PlayerClass({
             container: canvasHost,
+            models: live2dEntries,
             assetBaseUrl: root.getAttribute('data-asset-base') || '',
             onLoadingChange: (isLoading) => {
               if (!loadingEl || activeEngine !== 'live2d') return;
@@ -1367,7 +1342,7 @@ import { SITE } from '../config';
               else loadingEl.setAttribute('hidden', '');
             },
             onModelChange: (info) => {
-              if (!live2dListBuilt && player) void ensureLive2DListBuilt(player.getModels());
+              if (!live2dListBuilt) ensureLive2DListBuilt();
               updateLive2DModelUI(info);
             },
             onMotionPlay: (group, index) => {
@@ -1386,7 +1361,7 @@ import { SITE } from '../config';
           win.__l2dPlayer = instance;
           syncLive2DSettingsUI(instance.getRenderSettings(), instance.getRenderStats());
           await instance.init();
-          await ensureLive2DListBuilt(instance.getModels());
+          ensureLive2DListBuilt();
           const info = instance.getModelInfo();
           if (info) updateLive2DModelUI(info);
           syncLive2DSettingsUI(instance.getRenderSettings(), instance.getRenderStats());
@@ -1571,7 +1546,7 @@ import { SITE } from '../config';
         closeAllPanels();
         if (willOpen) {
           ensureSpineListBuilt();
-          void ensureLive2DListBuilt();
+          ensureLive2DListBuilt();
           setPickerTab(activeEngine);
           picker.removeAttribute('hidden');
           syncPanelButtons();
@@ -1590,7 +1565,7 @@ import { SITE } from '../config';
         const tab = tabBtn.dataset.l2dTab;
         if (tab === 'live2d' || tab === 'spine') {
           ensureSpineListBuilt();
-          if (tab === 'live2d') void ensureLive2DListBuilt();
+          if (tab === 'live2d') ensureLive2DListBuilt();
           setPickerTab(tab);
         }
         return;
