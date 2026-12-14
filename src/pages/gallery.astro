@@ -815,8 +815,9 @@ import { SITE } from '../config';
   import {
     L2D_STORAGE_KEYS,
     buildModelListItem,
-    fetchLive2DCatalog,
+    getLive2DCatalog,
     isGalleryRoute,
+    live2dEntries,
     playGalleryPortalTransition,
     readSharedRenderSettings,
     readStoredIndex,
@@ -1130,6 +1131,7 @@ import { SITE } from '../config';
           if (destroyed) return null as unknown as Live2DPlayer;
           const inst = new PlayerClass({
             container: canvasHost!,
+            models: live2dEntries,
             assetBaseUrl: assetBase,
             onLoadingChange: (isLoading) => {
               if (!loadingEl || activeEngine !== 'live2d') return;
@@ -1302,7 +1304,7 @@ import { SITE } from '../config';
         if (t === 'live2d' || t === 'spine') {
           setCatalogTab(t);
           if (t === 'live2d' && !live2dListBuilt) {
-            void fetchLive2DCatalog(assetBase).then(appendLive2DCatalog).catch(() => {});
+            appendLive2DCatalog(getLive2DCatalog());
           }
         }
         return;
@@ -1534,14 +1536,14 @@ import { SITE } from '../config';
 
     ensureSpineCatalogBuilt();
     setCatalogTab(activeEngine);
-    void fetchLive2DCatalog(assetBase).then(appendLive2DCatalog).catch(() => {});
+    appendLive2DCatalog(getLive2DCatalog());
 
     const initialSpineIdx = Number.isInteger(parsedModel)
       ? parsedModel
       : readStoredIndex(L2D_STORAGE_KEYS.spineIndex, spineEntries.length);
     const initialL2dIdx = Number.isInteger(parsedModel)
       ? parsedModel
-      : readStoredIndex(L2D_STORAGE_KEYS.live2dIndex);
+      : readStoredIndex(L2D_STORAGE_KEYS.live2dIndex, live2dEntries.length);
 
     if (activeEngine === 'spine') {
       void switchToSpine(initialSpineIdx);

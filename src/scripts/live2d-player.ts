@@ -137,6 +137,7 @@ function saveRenderSettings(settings: Live2DRenderSettings): void {
 
 export interface Live2DPlayerOptions {
   container: HTMLElement;
+  models?: RawModelEntry[];
   assetBaseUrl?: string;
   onModelChange?: (info: Live2DModelInfo) => void;
   onMotionPlay?: (group: string, index: number) => void;
@@ -303,6 +304,7 @@ async function ensureRuntimesLoaded(): Promise<EngineModule> {
 
 export class Live2DPlayer {
   private container: HTMLElement;
+  private rawModels?: RawModelEntry[];
   private assetBaseUrl: string;
   private onModelChange?: (info: Live2DModelInfo) => void;
   private onMotionPlay?: (group: string, index: number) => void;
@@ -344,6 +346,7 @@ export class Live2DPlayer {
 
   constructor(options: Live2DPlayerOptions) {
     this.container = options.container;
+    this.rawModels = options.models;
     this.assetBaseUrl = (options.assetBaseUrl || '').replace(/\/$/, '');
     this.onModelChange = options.onModelChange;
     this.onMotionPlay = options.onMotionPlay;
@@ -463,12 +466,17 @@ export class Live2DPlayer {
     this.resizeObserver = new ResizeObserver(() => this.syncSize());
     this.resizeObserver.observe(this.container);
 
-    const modelsUrl = this.resolveUrl('/assets/l2d/models.json');
-    const resp = await fetch(modelsUrl);
-    if (!resp.ok) {
-      throw new Error(`HTTP ${resp.status} (${modelsUrl})`);
+    let raw: RawModelEntry[];
+    if (this.rawModels && this.rawModels.length > 0) {
+      raw = this.rawModels;
+    } else {
+      const modelsUrl = this.resolveUrl('/assets/l2d/models.json');
+      const resp = await fetch(modelsUrl);
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status} (${modelsUrl})`);
+      }
+      raw = (await resp.json()) as RawModelEntry[];
     }
-    const raw = (await resp.json()) as RawModelEntry[];
     this.models = raw.map((entry, idx) => {
       const paths = Array.isArray(entry.path) ? entry.path : [entry.path];
       const costumes = paths.map((p) => this.resolveUrl(p));
@@ -560,7 +568,10 @@ export class Live2DPlayer {
       | {
           hitAreas?: Record<string, { id: string; index: number }>;
           getDrawableIndex?: (id: string) => number;
-          getDrawableBounds?: (index: number, bounds?: Rectangle) => Rectangle;
+          getDrawableBounds?: (
+            index: number,
+            bounds?: Rectangle
+          ) => { x: number; y: number; width: number; height: number };
           localTransform?: { a: number; d: number; tx: number; ty: number };
         }
       | undefined;
@@ -703,9 +714,9 @@ export class Live2DPlayer {
       }
       this.app.destroy(true);
       this.app = null;
-      await this.createApplication();
-      if (this.app) {
-        if (!this.active) this.app.ticker.stop();
+      const recreatedApp = await this.createApplication();
+      if (recreatedApp) {
+        if (!this.active) recreatedApp.ticker.stop();
         await this.loadModel(this.currentIndex, this.currentCostumeIndex, true);
       }
     } else {

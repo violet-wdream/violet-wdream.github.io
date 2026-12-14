@@ -2,8 +2,10 @@ import type {
   Live2DModelInfo,
   Live2DRenderSettings,
   ModelListItem,
+  RawModelEntry,
 } from './live2d-player';
 import type { SpineModelInfo } from './spine-player';
+import live2dModelsData from '../data/live2d-models.json';
 
 export const L2D_STORAGE_KEYS = {
   enabled: 'l2d-enabled',
@@ -18,8 +20,22 @@ export type SharedRenderSettings = Pick<
   'stageSize' | 'resolutionScale' | 'antialias'
 >;
 
-let cachedLive2DCatalog: Promise<ModelListItem[]> | null = null;
-let cachedCatalogBase = '';
+export const live2dEntries = live2dModelsData as RawModelEntry[];
+
+const cachedLive2DCatalog: ModelListItem[] = live2dEntries.map((entry, index) => {
+  const costumes = Array.isArray(entry.path) ? entry.path : [entry.path];
+  const firstPath = costumes[0] || '';
+  const cubism: ModelListItem['cubism'] = firstPath.toLowerCase().includes('.model3.json')
+    ? 'C3+'
+    : 'C2';
+  return {
+    index,
+    name: entry.name,
+    costumes,
+    cubism,
+    rotation: typeof entry.rotation === 'number' ? entry.rotation : 0,
+  };
+});
 
 export function isGalleryRoute(pathname = window.location.pathname): boolean {
   return /^\/gallery(?:\/index\.html)?\/?$/.test(pathname);
@@ -68,27 +84,7 @@ export function readLive2DInteractionSettings():
   }
 }
 
-export async function fetchLive2DCatalog(assetBaseUrl: string): Promise<ModelListItem[]> {
-  const base = (assetBaseUrl || '').replace(/\/$/, '');
-  if (cachedLive2DCatalog && cachedCatalogBase === base) {
-    return cachedLive2DCatalog;
-  }
-  cachedCatalogBase = base;
-  cachedLive2DCatalog = (async () => {
-    const res = await fetch(`${base}/assets/l2d/models.json`);
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status} (${base}/assets/l2d/models.json)`);
-    }
-    const entries = (await res.json()) as Array<{ name: string; path: string | string[] }>;
-    return entries.map((entry, index) => {
-      const firstPath = Array.isArray(entry.path) ? entry.path[0] || '' : entry.path || '';
-      const cubism: ModelListItem['cubism'] = firstPath.endsWith('.model3.json') ? 'C3+' : 'C2';
-      return { index, name: entry.name, cubism };
-    });
-  })().catch((err) => {
-    cachedLive2DCatalog = null;
-    throw err;
-  });
+export function getLive2DCatalog(): ModelListItem[] {
   return cachedLive2DCatalog;
 }
 
