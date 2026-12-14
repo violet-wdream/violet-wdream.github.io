@@ -1,0 +1,1595 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config';
+---
+
+<BaseLayout title="模型展馆" description="Live2D 与 Spine 模型交互展示工坊" watermark="GALLERY">
+  <div class="gallery-workbench" id="gallery-workbench" data-asset-base={SITE.assetBaseUrl}>
+    <header class="page-header gal-header">
+      <div class="gal-header-main">
+        <div class="page-eyebrow">GALLERY<span class="slash">//</span>07</div>
+        <h1 class="page-title">模型展馆</h1>
+      </div>
+      <div class="gal-header-actions">
+        <button
+          type="button"
+          id="gal-exit-btn"
+          class="btn font-mono"
+          title="返回博客并保留当前模型"
+        >
+          RETURN <span class="slash">//</span> HUD STAGE
+        </button>
+      </div>
+    </header>
+
+    <div class="gal-grid">
+      <!-- 左侧：模型索引目录 -->
+      <aside class="gal-panel surface-card" aria-label="模型目录">
+        <div class="gal-panel-head">
+          <span class="en-sub">MODELS<span class="slash">//</span><span id="gal-total-count">000</span></span>
+          <span class="gal-hint font-mono">INDEX</span>
+        </div>
+
+        <div class="gal-seg-group gal-seg-2" role="tablist" aria-label="模型引擎分组">
+          <button
+            type="button"
+            class="gal-seg-btn font-mono is-active"
+            data-gal-tab="live2d"
+            role="tab"
+            aria-selected="true"
+          >
+            LIVE2D // <span id="gal-count-live2d">000</span>
+          </button>
+          <button
+            type="button"
+            class="gal-seg-btn font-mono"
+            data-gal-tab="spine"
+            role="tab"
+            aria-selected="false"
+          >
+            SPINE // <span id="gal-count-spine">000</span>
+          </button>
+        </div>
+
+        <input
+          type="search"
+          id="gal-search"
+          class="gal-search font-mono"
+          placeholder="搜索模型名称 / 版本..."
+          autocomplete="off"
+        />
+
+        <div id="gal-list" class="gal-list" role="listbox" aria-label="模型列表"></div>
+      </aside>
+
+      <!-- 中央：主舞台 -->
+      <section class="gal-stage-panel surface-card" aria-label="模型交互舞台">
+        <div class="gal-stage-bar">
+          <div class="gal-model-meta">
+            <span id="gal-model-name" class="gal-model-name font-mono">LOADING</span>
+            <span id="gal-model-badge" class="gal-badge font-mono">---</span>
+          </div>
+
+          <div class="gal-stage-controls">
+            <button type="button" id="gal-costume-btn" class="gal-ctrl-btn font-mono" hidden>SKIN</button>
+            <button type="button" id="gal-reset-btn" class="gal-ctrl-btn font-mono" title="复位位置与缩放">RESET</button>
+            <div class="gal-bg-switch" role="group" aria-label="舞台背景">
+              <button type="button" class="gal-ctrl-btn font-mono is-active" data-gal-bg="grid">GRID</button>
+              <button type="button" class="gal-ctrl-btn font-mono" data-gal-bg="dark">DARK</button>
+              <button type="button" class="gal-ctrl-btn font-mono" data-gal-bg="light">LIGHT</button>
+            </div>
+            <button
+              type="button"
+              id="gal-feather-btn"
+              class="gal-ctrl-btn font-mono is-active"
+              title="切换舞台边缘渐隐"
+              aria-pressed="true"
+            >
+              FEATHER
+            </button>
+          </div>
+        </div>
+
+        <div class="gal-stage-viewport is-feathered" id="gal-stage-viewport" data-stage-bg="grid">
+          <span class="gal-vp-corner is-tl" aria-hidden="true"></span>
+          <span class="gal-vp-corner is-tr" aria-hidden="true"></span>
+          <span class="gal-vp-corner is-bl" aria-hidden="true"></span>
+          <span class="gal-vp-corner is-br" aria-hidden="true"></span>
+
+          <div
+            id="gal-canvas-host"
+            class="gal-canvas-host"
+            title="拖拽移动 / 滚轮缩放 / 点击互动 / 双击复位"
+          ></div>
+          <div
+            id="gal-spine-host"
+            class="gal-canvas-host"
+            title="拖拽移动 / 滚轮缩放 / 点击切换动作 / 双击复位"
+            hidden
+          ></div>
+          <div id="gal-loading" class="gal-loading font-mono" hidden>LOADING...</div>
+          <div id="gal-error" class="gal-error font-mono" hidden></div>
+        </div>
+
+        <div class="gal-stage-foot font-mono">
+          <span id="gal-render-stats">CANVAS ---×--- // LOD 1/2</span>
+          <span class="gal-foot-tips">DRAG: PAN // WHEEL: ZOOM // DBLCLICK: RESET</span>
+        </div>
+      </section>
+
+      <!-- 右侧：动作与渲染控制台 -->
+      <aside class="gal-panel surface-card" aria-label="动作与渲染参数">
+        <div class="gal-seg-group gal-seg-2" role="tablist" aria-label="控制台页签">
+          <button
+            type="button"
+            class="gal-seg-btn font-mono is-active"
+            data-gal-inspector="motions"
+            role="tab"
+            aria-selected="true"
+          >
+            MOTIONS
+          </button>
+          <button
+            type="button"
+            class="gal-seg-btn font-mono"
+            data-gal-inspector="settings"
+            role="tab"
+            aria-selected="false"
+          >
+            RENDER // CFG
+          </button>
+        </div>
+
+        <div id="gal-pane-motions" class="gal-inspector-pane">
+          <div class="gal-panel-head">
+            <span class="en-sub">
+              <span id="gal-motion-heading">MOTIONS</span><span class="slash">//</span><span id="gal-motion-count">00</span>
+            </span>
+            <button type="button" id="gal-motion-random" class="gal-ctrl-btn font-mono">RANDOM</button>
+          </div>
+          <div id="gal-motion-list" class="gal-list" role="listbox" aria-label="动作与表情列表"></div>
+        </div>
+
+        <div id="gal-pane-settings" class="gal-inspector-pane" hidden>
+          <div class="gal-panel-head">
+            <span class="en-sub">PARAMS<span class="slash">//</span>LIVE</span>
+            <button type="button" id="gal-settings-reset" class="gal-ctrl-btn font-mono">DEFAULT</button>
+          </div>
+
+          <div class="gal-settings-body">
+            <div class="gal-setting-row" data-cfg-scope="live2d">
+              <span class="gal-setting-label font-mono"><span>PRESET</span><span class="gal-setting-zh">画质预设</span></span>
+              <div class="gal-seg-group gal-seg-3">
+                <button type="button" class="gal-seg-btn font-mono" data-gal-preset="eco">ECO</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-preset="balanced">BALANCED</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-preset="high">HIGH</button>
+              </div>
+            </div>
+
+            <div class="gal-setting-row" data-cfg-scope="live2d">
+              <span class="gal-setting-label font-mono"><span>MOUSE FOLLOW</span><span class="gal-setting-zh">鼠标跟随</span></span>
+              <div class="gal-seg-group gal-seg-2">
+                <button type="button" class="gal-seg-btn font-mono" data-gal-follow="0">OFF</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-follow="1">ON</button>
+              </div>
+            </div>
+
+            <div class="gal-setting-row" data-cfg-scope="live2d">
+              <span class="gal-setting-label font-mono"><span>HIT AREA</span><span class="gal-setting-zh">点击区域</span></span>
+              <div class="gal-seg-group gal-seg-2">
+                <button type="button" class="gal-seg-btn font-mono" data-gal-hitarea="0">OFF</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-hitarea="1">ON</button>
+              </div>
+            </div>
+
+            <div class="gal-setting-row" data-cfg-scope="live2d">
+              <span class="gal-setting-label font-mono"><span>TEXTURE LOD</span><span class="gal-setting-zh">贴图压缩</span></span>
+              <div class="gal-seg-group gal-seg-3">
+                <button type="button" class="gal-seg-btn font-mono" data-gal-lod="quarter">1/4</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-lod="half">1/2</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-lod="full">FULL</button>
+              </div>
+            </div>
+
+            <div class="gal-setting-row" data-cfg-scope="live2d">
+              <span class="gal-setting-label font-mono"><span>ANISOTROPY</span><span class="gal-setting-zh">各向异性过滤</span></span>
+              <div class="gal-seg-group gal-seg-3">
+                <button type="button" class="gal-seg-btn font-mono" data-gal-aniso="1">OFF</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-aniso="2">2X</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-aniso="4">4X</button>
+              </div>
+            </div>
+
+            <div class="gal-setting-row" data-cfg-scope="spine" hidden>
+              <span class="gal-setting-label font-mono"><span>SPEED</span><span class="gal-setting-zh">播放倍速</span></span>
+              <div class="gal-seg-group gal-seg-4">
+                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-speed="0.5">0.5x</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-speed="1">1.0x</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-speed="1.5">1.5x</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-speed="2">2.0x</button>
+              </div>
+            </div>
+
+            <div class="gal-setting-row" data-cfg-scope="spine" hidden>
+              <span class="gal-setting-label font-mono"><span>LOOP</span><span class="gal-setting-zh">循环播放</span></span>
+              <div class="gal-seg-group gal-seg-2">
+                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-loop="0">OFF</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-loop="1">ON</button>
+              </div>
+            </div>
+
+            <div class="gal-setting-row" data-cfg-scope="spine" hidden>
+              <span class="gal-setting-label font-mono"><span>PMA</span><span class="gal-setting-zh">预乘透明</span></span>
+              <div class="gal-seg-group gal-seg-2">
+                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-pma="0">OFF</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-pma="1">ON</button>
+              </div>
+            </div>
+
+            <div class="gal-setting-row" data-cfg-scope="spine" hidden>
+              <span class="gal-setting-label font-mono"><span>MIX TIME</span><span class="gal-setting-zh">动作融合</span></span>
+              <div class="gal-seg-group gal-seg-3">
+                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-mix="0">0s</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-mix="0.2">0.2s</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-mix="0.4">0.4s</button>
+              </div>
+            </div>
+
+            <div class="gal-setting-row" id="gal-spine-bg-row" data-cfg-scope="spine" hidden>
+              <span class="gal-setting-label font-mono"><span>BACKGROUND</span><span class="gal-setting-zh">背景图层</span></span>
+              <div class="gal-seg-group gal-seg-2">
+                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-bg="0">OFF</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-bg="1">ON</button>
+              </div>
+            </div>
+
+            <div class="gal-setting-row">
+              <span class="gal-setting-label font-mono"><span>RENDER SCALE</span><span class="gal-setting-zh">渲染倍率</span></span>
+              <div class="gal-seg-group gal-seg-3">
+                <button type="button" class="gal-seg-btn font-mono" data-gal-scale="1">1.0x</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-scale="1.5">1.5x</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-scale="2">2.0x</button>
+              </div>
+            </div>
+
+            <div class="gal-setting-row">
+              <span class="gal-setting-label font-mono"><span>ANTIALIAS</span><span class="gal-setting-zh">边缘抗锯齿</span></span>
+              <div class="gal-seg-group gal-seg-2">
+                <button type="button" class="gal-seg-btn font-mono" data-gal-aa="0">OFF</button>
+                <button type="button" class="gal-seg-btn font-mono" data-gal-aa="1">ON</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  :global(.page-container:has(.gallery-workbench)) {
+    max-width: 1520px;
+    padding: 64px 32px 44px;
+  }
+
+  .gal-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .gal-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .gal-grid {
+    display: grid;
+    grid-template-columns: 268px minmax(0, 1fr) 296px;
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .gal-panel,
+  .gal-stage-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .gal-panel {
+    height: min(690px, calc(100vh - 180px));
+    min-height: 480px;
+  }
+
+  .gal-stage-panel {
+    height: min(690px, calc(100vh - 180px));
+    min-height: 480px;
+  }
+
+  .gal-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .gal-hint {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--text-muted);
+  }
+
+  .gal-inspector-pane {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .gal-inspector-pane[hidden],
+  .gal-setting-row[hidden],
+  .gal-ctrl-btn[hidden],
+  .gal-canvas-host[hidden],
+  .gal-loading[hidden],
+  .gal-error[hidden],
+  :global(#gal-list .l2d-item[hidden]) {
+    display: none !important;
+  }
+
+  .gal-seg-group {
+    display: grid;
+    gap: 4px;
+  }
+
+  .gal-seg-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gal-seg-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .gal-seg-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .gal-seg-btn {
+    height: 28px;
+    padding: 0 6px;
+    border-radius: 0;
+    border: 1px solid var(--line);
+    background-color: var(--bg-code);
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+
+  .gal-seg-btn:hover {
+    border-color: var(--text);
+    background-color: var(--text);
+    color: var(--bg);
+  }
+
+  .gal-seg-btn.is-active {
+    border-color: var(--accent-line);
+    background-color: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  .gal-search {
+    width: 100%;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 0;
+    border: 1px solid var(--line);
+    background-color: var(--bg-code);
+    color: var(--text);
+    font-size: 12px;
+    outline: none;
+  }
+
+  .gal-search:focus {
+    border-color: var(--accent-line);
+  }
+
+  .gal-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-right: 2px;
+  }
+
+  .gal-list::-webkit-scrollbar,
+  .gal-settings-body::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .gal-list::-webkit-scrollbar-thumb,
+  .gal-settings-body::-webkit-scrollbar-thumb {
+    background: var(--line-hover);
+  }
+
+  :global(#gal-list .l2d-item),
+  :global(#gal-motion-list .l2d-motion-item),
+  :global(#gal-motion-list .l2d-expr-item),
+  :global(#gal-motion-list .l2d-spine-skin-item) {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 0;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.1s ease, color 0.1s ease, border-color 0.1s ease;
+  }
+
+  :global(#gal-list .l2d-item:hover),
+  :global(#gal-motion-list .l2d-motion-item:hover),
+  :global(#gal-motion-list .l2d-expr-item:hover),
+  :global(#gal-motion-list .l2d-spine-skin-item:hover) {
+    background-color: var(--bg-card-hover);
+    border-color: var(--line);
+    color: var(--text);
+  }
+
+  :global(#gal-list .l2d-item.is-active),
+  :global(#gal-motion-list .l2d-motion-item.is-active),
+  :global(#gal-motion-list .l2d-expr-item.is-active),
+  :global(#gal-motion-list .l2d-spine-skin-item.is-active) {
+    border-color: var(--accent-line);
+    border-left: 3px solid var(--accent);
+    background-color: var(--accent-soft);
+    color: var(--text);
+  }
+
+  :global(#gal-list .l2d-item-idx),
+  :global(#gal-motion-list .l2d-item-idx) {
+    color: var(--text-muted);
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+
+  :global(#gal-list .l2d-item-name),
+  :global(#gal-motion-list .l2d-item-name) {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(#gal-list .l2d-item-ver) {
+    color: var(--text-muted);
+    font-size: 9px;
+    padding: 1px 4px;
+    border: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+
+  :global(#gal-motion-list .l2d-group-head) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 6px 3px;
+    color: var(--text-muted);
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 2px;
+  }
+
+  .gal-stage-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .gal-model-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .gal-model-name {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 240px;
+  }
+
+  .gal-badge {
+    padding: 2px 6px;
+    border: 1px solid var(--accent-line);
+    background-color: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gal-stage-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .gal-bg-switch {
+    display: inline-flex;
+    gap: 2px;
+  }
+
+  .gal-ctrl-btn {
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 0;
+    border: 1px solid var(--line);
+    background-color: var(--bg-code);
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+
+  .gal-ctrl-btn:hover {
+    border-color: var(--text);
+    background-color: var(--text);
+    color: var(--bg);
+  }
+
+  .gal-ctrl-btn.is-active {
+    border-color: var(--accent-line);
+    background-color: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  .gal-stage-viewport {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    border: 1px solid var(--line);
+    overflow: hidden;
+    display: flex;
+  }
+
+  .gal-stage-viewport[data-stage-bg='grid'] {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+      radial-gradient(circle at 0 0, var(--grid-dot) 1px, transparent 1.6px);
+    background-size: 28px 28px;
+  }
+
+  .gal-stage-viewport[data-stage-bg='dark'] {
+    background-color: #101012;
+  }
+
+  .gal-stage-viewport[data-stage-bg='light'] {
+    background-color: #eceff4;
+  }
+
+  .gal-vp-corner {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-color: var(--accent-line);
+    border-style: solid;
+    border-width: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .gal-vp-corner.is-tl {
+    top: 6px;
+    left: 6px;
+    border-top-width: 1px;
+    border-left-width: 1px;
+  }
+
+  .gal-vp-corner.is-tr {
+    top: 6px;
+    right: 6px;
+    border-top-width: 1px;
+    border-right-width: 1px;
+  }
+
+  .gal-vp-corner.is-bl {
+    bottom: 6px;
+    left: 6px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+  }
+
+  .gal-vp-corner.is-br {
+    bottom: 6px;
+    right: 6px;
+    border-bottom-width: 1px;
+    border-right-width: 1px;
+  }
+
+  .gal-canvas-host {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .gal-stage-viewport.is-feathered .gal-canvas-host {
+    --gal-feather-x: 16px;
+    --gal-feather-y: 14px;
+    -webkit-mask-image:
+      linear-gradient(
+        to right,
+        transparent 0,
+        #000 var(--gal-feather-x),
+        #000 calc(100% - var(--gal-feather-x)),
+        transparent 100%
+      ),
+      linear-gradient(
+        to bottom,
+        transparent 0,
+        #000 var(--gal-feather-y),
+        #000 calc(100% - var(--gal-feather-y)),
+        transparent 100%
+      );
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(
+        to right,
+        transparent 0,
+        #000 var(--gal-feather-x),
+        #000 calc(100% - var(--gal-feather-x)),
+        transparent 100%
+      ),
+      linear-gradient(
+        to bottom,
+        transparent 0,
+        #000 var(--gal-feather-y),
+        #000 calc(100% - var(--gal-feather-y)),
+        transparent 100%
+      );
+    mask-composite: intersect;
+  }
+
+  .gal-loading,
+  .gal-error {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    padding: 6px 12px;
+    border: 1px solid var(--line-hover);
+    border-left: 3px solid var(--accent-line);
+    background-color: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    pointer-events: none;
+    z-index: 4;
+    max-width: 82%;
+    text-align: center;
+  }
+
+  .gal-stage-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    padding-top: 2px;
+  }
+
+  .gal-settings-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding-right: 2px;
+  }
+
+  .gal-setting-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .gal-setting-label {
+    color: var(--text-muted);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .gal-setting-zh {
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--text-muted);
+    opacity: 0.85;
+  }
+
+  @media (max-width: 1180px) {
+    .gal-grid {
+      grid-template-columns: 240px minmax(0, 1fr);
+    }
+
+    .gal-grid > aside:last-child {
+      grid-column: 1 / -1;
+      height: 320px;
+      min-height: 0;
+    }
+  }
+
+  @media (max-width: 860px) {
+    :global(.page-container:has(.gallery-workbench)) {
+      padding: 20px 16px 48px;
+    }
+
+    .gal-header {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .gal-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gal-stage-panel {
+      order: -1;
+      height: 440px;
+      min-height: 360px;
+    }
+
+    .gal-panel {
+      height: 300px;
+      min-height: 240px;
+    }
+
+    .gal-foot-tips {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { navigate } from 'astro:transitions/client';
+  import type {
+    Live2DModelInfo,
+    Live2DPlayer,
+    Live2DRenderSettings,
+    Live2DRenderStats,
+    ModelListItem,
+  } from '../scripts/live2d-player';
+  import type {
+    SpineModelEntry,
+    SpineModelInfo,
+    SpinePlayer,
+    SpineRenderSettings,
+    SpineRenderStats,
+  } from '../scripts/spine-player';
+  import {
+    L2D_STORAGE_KEYS,
+    buildModelListItem,
+    getLive2DCatalog,
+    isGalleryRoute,
+    live2dEntries,
+    playGalleryPortalTransition,
+    readSharedRenderSettings,
+    readStoredIndex,
+    renderLive2DMotionsList,
+    renderSpineAnimationsList,
+  } from '../scripts/model-showcase';
+  import spineModelsData from '../data/spine-models.json';
+
+  const spineEntries = spineModelsData as SpineModelEntry[];
+  const win = window as unknown as Record<string, unknown>;
+
+  interface GalleryController {
+    destroy: () => void;
+  }
+
+  let activeController: GalleryController | null = null;
+
+  function mountGalleryPage(): GalleryController | null {
+    const root = document.getElementById('gallery-workbench');
+    const canvasHost = document.getElementById('gal-canvas-host');
+    const spineHost = document.getElementById('gal-spine-host');
+    if (!root || !canvasHost || !spineHost) return null;
+
+    const assetBase = root.getAttribute('data-asset-base') || '';
+    const loadingEl = document.getElementById('gal-loading');
+    const errorEl = document.getElementById('gal-error');
+    const listEl = document.getElementById('gal-list');
+    const motionListEl = document.getElementById('gal-motion-list');
+    const searchEl = document.getElementById('gal-search') as HTMLInputElement | null;
+
+    const params = new URLSearchParams(window.location.search);
+    const paramEngine = params.get('engine');
+    const paramModel = params.get('model');
+    const parsedModel = paramModel !== null ? Number.parseInt(paramModel, 10) : NaN;
+
+    let activeEngine: 'live2d' | 'spine' =
+      paramEngine === 'spine' || paramEngine === 'live2d'
+        ? paramEngine
+        : localStorage.getItem(L2D_STORAGE_KEYS.engine) === 'spine'
+          ? 'spine'
+          : 'live2d';
+    let catalogTab: 'live2d' | 'spine' = activeEngine;
+    let live2dCount = 0;
+    let live2dListBuilt = false;
+    let spineListBuilt = false;
+    let destroyed = false;
+
+    let l2dPlayer: Live2DPlayer | null = null;
+    let l2dInitPromise: Promise<Live2DPlayer> | null = null;
+    let spPlayer: SpinePlayer | null = null;
+    let spInitPromise: Promise<SpinePlayer> | null = null;
+
+    function showError(msg: string) {
+      if (!errorEl) return;
+      errorEl.textContent = msg;
+      errorEl.removeAttribute('hidden');
+    }
+
+    function clearError() {
+      errorEl?.setAttribute('hidden', '');
+    }
+
+    function updateUrlParams(engine: 'live2d' | 'spine', index: number) {
+      const next = new URLSearchParams(window.location.search);
+      next.set('engine', engine);
+      next.set('model', String(index));
+      const nextUrl = `${window.location.pathname}?${next.toString()}`;
+      window.history.replaceState(window.history.state, '', nextUrl);
+    }
+
+    function updateHostsVisibility() {
+      if (!canvasHost || !spineHost) return;
+      if (activeEngine === 'live2d') {
+        spineHost.setAttribute('hidden', '');
+        canvasHost.removeAttribute('hidden');
+      } else {
+        canvasHost.setAttribute('hidden', '');
+        spineHost.removeAttribute('hidden');
+      }
+    }
+
+    function syncSettingsScope() {
+      root?.querySelectorAll<HTMLElement>('[data-cfg-scope]').forEach((row) => {
+        const scope = row.dataset.cfgScope;
+        if (scope === activeEngine) row.removeAttribute('hidden');
+        else row.setAttribute('hidden', '');
+      });
+      if (activeEngine === 'spine') {
+        const bgRow = document.getElementById('gal-spine-bg-row');
+        const info = spPlayer?.getModelInfo();
+        if (bgRow) {
+          if (info?.hasBackground) bgRow.removeAttribute('hidden');
+          else bgRow.setAttribute('hidden', '');
+        }
+      }
+    }
+
+    function filterList() {
+      if (!listEl) return;
+      const q = (searchEl?.value || '').trim().toLowerCase();
+      let visible = 0;
+      listEl.querySelectorAll<HTMLElement>('.l2d-item').forEach((row) => {
+        const sameKind = row.dataset.kind === catalogTab;
+        const hit = !q || (row.dataset.search || '').includes(q);
+        if (sameKind && hit) {
+          row.removeAttribute('hidden');
+          visible += 1;
+        } else {
+          row.setAttribute('hidden', '');
+        }
+      });
+      const totalEl = document.getElementById('gal-total-count');
+      if (totalEl) {
+        const fallback = catalogTab === 'spine' ? spineEntries.length : live2dCount;
+        totalEl.textContent = String(q ? visible : fallback).padStart(catalogTab === 'spine' ? 2 : 3, '0');
+      }
+    }
+
+    function setCatalogTab(tab: 'live2d' | 'spine') {
+      catalogTab = tab;
+      root?.querySelectorAll<HTMLElement>('[data-gal-tab]').forEach((btn) => {
+        const on = btn.dataset.galTab === tab;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-selected', String(on));
+      });
+      filterList();
+    }
+
+    function markActiveCatalogItem(kind: 'live2d' | 'spine', index: number) {
+      listEl?.querySelectorAll<HTMLElement>('.l2d-item').forEach((row) => {
+        row.classList.toggle(
+          'is-active',
+          row.dataset.kind === kind && Number(row.dataset.index) === index
+        );
+      });
+    }
+
+    function ensureSpineCatalogBuilt() {
+      const spCountEl = document.getElementById('gal-count-spine');
+      if (spCountEl) spCountEl.textContent = String(spineEntries.length).padStart(2, '0');
+      if (!listEl || spineListBuilt) return;
+      spineListBuilt = true;
+
+      const frag = document.createDocumentFragment();
+      spineEntries.forEach((s, idx) => {
+        frag.appendChild(
+          buildModelListItem('spine', idx, s.name, s.version, `${s.name} ${s.id} ${s.version}`)
+        );
+      });
+      listEl.appendChild(frag);
+      filterList();
+    }
+
+    function appendLive2DCatalog(models: ModelListItem[]) {
+      if (!listEl || live2dListBuilt) return;
+      live2dListBuilt = true;
+      live2dCount = models.length;
+      const l2dCountEl = document.getElementById('gal-count-live2d');
+      if (l2dCountEl) l2dCountEl.textContent = String(models.length).padStart(3, '0');
+
+      const frag = document.createDocumentFragment();
+      models.forEach((m) => {
+        frag.appendChild(
+          buildModelListItem('live2d', m.index, m.name, m.cubism, `${m.name} ${m.cubism}`)
+        );
+      });
+
+      const firstSpine = listEl.querySelector('.l2d-item[data-kind="spine"]');
+      if (firstSpine) listEl.insertBefore(frag, firstSpine);
+      else listEl.appendChild(frag);
+      filterList();
+    }
+
+    function syncSharedButtons(resolutionScale: number, antialias: boolean) {
+      root?.querySelectorAll<HTMLElement>('[data-gal-scale]').forEach((b) => {
+        b.classList.toggle('is-active', Number(b.dataset.galScale) === resolutionScale);
+      });
+      root?.querySelectorAll<HTMLElement>('[data-gal-aa]').forEach((b) => {
+        b.classList.toggle('is-active', (b.dataset.galAa === '1') === antialias);
+      });
+    }
+
+    function syncLive2DSettingsUI(settings: Live2DRenderSettings, stats: Live2DRenderStats) {
+      if (activeEngine !== 'live2d') return;
+      const preset =
+        settings.textureLod === 'quarter' && settings.resolutionScale === 1
+          ? 'eco'
+          : settings.textureLod === 'half' && settings.resolutionScale === 1.5
+            ? 'balanced'
+            : settings.textureLod === 'full' && settings.resolutionScale === 2 && settings.maxAnisotropy === 4
+              ? 'high'
+              : '';
+
+      root?.querySelectorAll<HTMLElement>('[data-gal-preset]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.galPreset === preset);
+      });
+      root?.querySelectorAll<HTMLElement>('[data-gal-lod]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.galLod === settings.textureLod);
+      });
+      root?.querySelectorAll<HTMLElement>('[data-gal-follow]').forEach((b) => {
+        b.classList.toggle('is-active', (b.dataset.galFollow === '1') === settings.mouseFollow);
+      });
+      root?.querySelectorAll<HTMLElement>('[data-gal-hitarea]').forEach((b) => {
+        b.classList.toggle('is-active', (b.dataset.galHitarea === '1') === settings.showHitAreas);
+      });
+      root?.querySelectorAll<HTMLElement>('[data-gal-aniso]').forEach((b) => {
+        b.classList.toggle('is-active', Number(b.dataset.galAniso) === settings.maxAnisotropy);
+      });
+      syncSharedButtons(settings.resolutionScale, settings.antialias);
+
+      const statsEl = document.getElementById('gal-render-stats');
+      if (statsEl) {
+        const lodText =
+          stats.textureLod === 'quarter' ? '1/4' : stats.textureLod === 'half' ? '1/2' : 'FULL';
+        const texText =
+          stats.textureWidth && stats.textureHeight ? ` // TEX ${stats.textureWidth}×${stats.textureHeight}` : '';
+        statsEl.textContent = `CANVAS ${stats.canvasWidth}×${stats.canvasHeight} (${stats.resolution}x) // LOD ${lodText}${texText}`;
+      }
+    }
+
+    function syncSpineSettingsUI(settings: SpineRenderSettings, stats: SpineRenderStats) {
+      if (activeEngine !== 'spine') return;
+      root?.querySelectorAll<HTMLElement>('[data-gal-spine-speed]').forEach((b) => {
+        b.classList.toggle('is-active', Number(b.dataset.galSpineSpeed) === settings.speed);
+      });
+      root?.querySelectorAll<HTMLElement>('[data-gal-spine-loop]').forEach((b) => {
+        b.classList.toggle('is-active', (b.dataset.galSpineLoop === '1') === settings.loop);
+      });
+      root?.querySelectorAll<HTMLElement>('[data-gal-spine-pma]').forEach((b) => {
+        b.classList.toggle('is-active', (b.dataset.galSpinePma === '1') === settings.pma);
+      });
+      root?.querySelectorAll<HTMLElement>('[data-gal-spine-mix]').forEach((b) => {
+        b.classList.toggle('is-active', Number(b.dataset.galSpineMix) === settings.defaultMix);
+      });
+      root?.querySelectorAll<HTMLElement>('[data-gal-spine-bg]').forEach((b) => {
+        b.classList.toggle('is-active', (b.dataset.galSpineBg === '1') === settings.showBackground);
+      });
+      syncSharedButtons(settings.resolutionScale, settings.antialias);
+
+      const statsEl = document.getElementById('gal-render-stats');
+      if (statsEl) {
+        statsEl.textContent = `SPINE ${stats.version || '--'} // ${stats.canvasWidth}×${stats.canvasHeight} (${settings.resolutionScale}x) // ${settings.speed}x`;
+      }
+    }
+
+    function updateLive2DUI(info: Live2DModelInfo) {
+      if (activeEngine !== 'live2d') return;
+      const nameEl = document.getElementById('gal-model-name');
+      const badgeEl = document.getElementById('gal-model-badge');
+      const costumeBtn = document.getElementById('gal-costume-btn');
+      if (nameEl) nameEl.textContent = info.name;
+      if (badgeEl) badgeEl.textContent = `${info.cubism} · ${String(info.index + 1).padStart(3, '0')}`;
+      if (costumeBtn) {
+        if (info.costumeCount > 1) costumeBtn.removeAttribute('hidden');
+        else costumeBtn.setAttribute('hidden', '');
+      }
+      markActiveCatalogItem('live2d', info.index);
+      updateUrlParams('live2d', info.index);
+
+      if (motionListEl) {
+        const meta = renderLive2DMotionsList(info, motionListEl);
+        const hEl = document.getElementById('gal-motion-heading');
+        const cEl = document.getElementById('gal-motion-count');
+        if (hEl) hEl.textContent = meta.heading;
+        if (cEl) cEl.textContent = String(meta.count).padStart(2, '0');
+      }
+    }
+
+    function updateSpineUI(info: SpineModelInfo) {
+      if (activeEngine !== 'spine') return;
+      const nameEl = document.getElementById('gal-model-name');
+      const badgeEl = document.getElementById('gal-model-badge');
+      const costumeBtn = document.getElementById('gal-costume-btn');
+      if (nameEl) nameEl.textContent = info.name;
+      if (badgeEl) badgeEl.textContent = `SPINE ${info.version}`;
+      if (costumeBtn) {
+        if (info.skins.length > 1) costumeBtn.removeAttribute('hidden');
+        else costumeBtn.setAttribute('hidden', '');
+      }
+      markActiveCatalogItem('spine', info.index);
+      updateUrlParams('spine', info.index);
+
+      if (motionListEl) {
+        const meta = renderSpineAnimationsList(info, motionListEl);
+        const hEl = document.getElementById('gal-motion-heading');
+        const cEl = document.getElementById('gal-motion-count');
+        if (hEl) hEl.textContent = meta.heading;
+        if (cEl) cEl.textContent = String(meta.count).padStart(2, '0');
+      }
+    }
+
+    function highlightLive2DMotion(group: string, index: number) {
+      motionListEl?.querySelectorAll<HTMLElement>('.l2d-motion-item').forEach((row) => {
+        const match = row.dataset.group === group && Number(row.dataset.index) === index;
+        row.classList.toggle('is-active', match);
+      });
+    }
+
+    function highlightSpineAnimation(name: string) {
+      motionListEl?.querySelectorAll<HTMLElement>('.l2d-motion-item').forEach((row) => {
+        row.classList.toggle('is-active', row.dataset.spineAnim === name);
+      });
+    }
+
+    async function ensureLive2D(initialIndex?: number): Promise<Live2DPlayer | null> {
+      if (destroyed) return null;
+      if (l2dPlayer) return l2dPlayer;
+      if (!l2dInitPromise) {
+        l2dInitPromise = (async () => {
+          const { Live2DPlayer: PlayerClass } = await import('../scripts/live2d-player');
+          if (destroyed) return null as unknown as Live2DPlayer;
+          const inst = new PlayerClass({
+            container: canvasHost!,
+            models: live2dEntries,
+            assetBaseUrl: assetBase,
+            onLoadingChange: (isLoading) => {
+              if (!loadingEl || activeEngine !== 'live2d') return;
+              if (isLoading) loadingEl.removeAttribute('hidden');
+              else loadingEl.setAttribute('hidden', '');
+            },
+            onModelChange: (info) => {
+              if (!live2dListBuilt && l2dPlayer) appendLive2DCatalog(l2dPlayer.getModels());
+              updateLive2DUI(info);
+            },
+            onMotionPlay: (group, index) => highlightLive2DMotion(group, index),
+            onSettingsChange: (s, st) => syncLive2DSettingsUI(s, st),
+            onError: () => {
+              showError('Live2D 模型加载失败，请检查本地 assets/l2d 或线上 PUBLIC_ASSET_BASE_URL 配置。');
+            },
+          });
+
+          if (destroyed) {
+            inst.destroy();
+            return null as unknown as Live2DPlayer;
+          }
+          l2dPlayer = inst;
+          win.__galleryL2DPlayer = inst;
+          syncLive2DSettingsUI(inst.getRenderSettings(), inst.getRenderStats());
+          await inst.init(initialIndex);
+          if (destroyed) {
+            inst.destroy();
+            l2dPlayer = null;
+            return null as unknown as Live2DPlayer;
+          }
+          appendLive2DCatalog(inst.getModels());
+          const info = inst.getModelInfo();
+          if (info) updateLive2DUI(info);
+          syncLive2DSettingsUI(inst.getRenderSettings(), inst.getRenderStats());
+          return inst;
+        })().catch((err) => {
+          l2dInitPromise = null;
+          l2dPlayer = null;
+          throw err;
+        });
+      }
+      return l2dInitPromise;
+    }
+
+    async function ensureSpine(): Promise<SpinePlayer | null> {
+      if (destroyed) return null;
+      if (spPlayer) return spPlayer;
+      if (!spInitPromise) {
+        spInitPromise = (async () => {
+          const { SpinePlayer: SpineClass } = await import('../scripts/spine-player');
+          if (destroyed) return null as unknown as SpinePlayer;
+          const shared = l2dPlayer?.getRenderSettings() || readSharedRenderSettings();
+          const sp = new SpineClass({
+            container: spineHost!,
+            models: spineEntries,
+            assetBaseUrl: assetBase,
+            initialShared: shared
+              ? {
+                  stageSize: shared.stageSize,
+                  resolutionScale: shared.resolutionScale,
+                  antialias: shared.antialias,
+                }
+              : undefined,
+            onLoadingChange: (isLoading) => {
+              if (!loadingEl || activeEngine !== 'spine') return;
+              if (isLoading) loadingEl.removeAttribute('hidden');
+              else loadingEl.setAttribute('hidden', '');
+            },
+            onModelChange: (info) => {
+              updateSpineUI(info);
+              syncSettingsScope();
+            },
+            onAnimationPlay: (name) => highlightSpineAnimation(name),
+            onSettingsChange: (s, st) => syncSpineSettingsUI(s, st),
+            onError: () => {
+              showError('Spine 模型加载失败，请检查 assets/spine 或线上资源配置。');
+            },
+          });
+          if (destroyed) {
+            sp.destroy();
+            return null as unknown as SpinePlayer;
+          }
+          spPlayer = sp;
+          win.__gallerySpinePlayer = sp;
+          return sp;
+        })().catch((err) => {
+          spInitPromise = null;
+          spPlayer = null;
+          throw err;
+        });
+      }
+      return spInitPromise;
+    }
+
+    async function switchToLive2D(index: number) {
+      clearError();
+      activeEngine = 'live2d';
+      localStorage.setItem(L2D_STORAGE_KEYS.engine, 'live2d');
+      localStorage.setItem(L2D_STORAGE_KEYS.live2dIndex, String(index));
+      spPlayer?.setActive(false);
+      updateHostsVisibility();
+      syncSettingsScope();
+      const inst = await ensureLive2D(index);
+      if (!inst || destroyed) return;
+      if (inst.getModelInfo()?.index !== index) {
+        await inst.loadModel(index, 0);
+      }
+      if (destroyed) return;
+      inst.setActive(true);
+      syncSettingsScope();
+      syncLive2DSettingsUI(inst.getRenderSettings(), inst.getRenderStats());
+    }
+
+    async function switchToSpine(index: number) {
+      clearError();
+      const safeIdx = Number.isInteger(index) && index >= 0 && index < spineEntries.length ? index : 0;
+      activeEngine = 'spine';
+      localStorage.setItem(L2D_STORAGE_KEYS.engine, 'spine');
+      localStorage.setItem(L2D_STORAGE_KEYS.spineIndex, String(safeIdx));
+      l2dPlayer?.setActive(false);
+      updateHostsVisibility();
+      syncSettingsScope();
+      ensureSpineCatalogBuilt();
+      const sp = await ensureSpine();
+      if (!sp || destroyed) return;
+      await sp.loadModel(safeIdx);
+      if (destroyed) return;
+      sp.setActive(true);
+      syncSettingsScope();
+    }
+
+    async function updateSharedSettings(patch: {
+      resolutionScale?: 1 | 1.5 | 2;
+      antialias?: boolean;
+    }) {
+      if (activeEngine === 'live2d') {
+        if (l2dPlayer) await l2dPlayer.updateRenderSettings(patch);
+        if (spPlayer) await spPlayer.updateRenderSettings(patch);
+      } else {
+        if (spPlayer) await spPlayer.updateRenderSettings(patch);
+        if (l2dPlayer) await l2dPlayer.updateRenderSettings(patch);
+      }
+    }
+
+    function handleClick(e: MouseEvent) {
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target) return;
+
+      if (target.closest('#gal-exit-btn')) {
+        const name = document.getElementById('gal-model-name')?.textContent || '';
+        const vpRect = document.getElementById('gal-stage-viewport')?.getBoundingClientRect() || null;
+        playGalleryPortalTransition({
+          rect: vpRect,
+          label: `${activeEngine.toUpperCase()} // ${name}`,
+          direction: 'collapse',
+          onNavigate: () => {
+            if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) {
+              window.history.back();
+            } else {
+              void navigate('/');
+            }
+          },
+        });
+        return;
+      }
+
+      const tabBtn = target.closest<HTMLElement>('[data-gal-tab]');
+      if (tabBtn) {
+        const t = tabBtn.dataset.galTab;
+        if (t === 'live2d' || t === 'spine') {
+          setCatalogTab(t);
+          if (t === 'live2d' && !live2dListBuilt) {
+            appendLive2DCatalog(getLive2DCatalog());
+          }
+        }
+        return;
+      }
+
+      const inspBtn = target.closest<HTMLElement>('[data-gal-inspector]');
+      if (inspBtn) {
+        const pane = inspBtn.dataset.galInspector;
+        if (pane === 'motions' || pane === 'settings') {
+          root?.querySelectorAll<HTMLElement>('[data-gal-inspector]').forEach((b) => {
+            const on = b.dataset.galInspector === pane;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-selected', String(on));
+          });
+          const mPane = document.getElementById('gal-pane-motions');
+          const sPane = document.getElementById('gal-pane-settings');
+          if (pane === 'motions') {
+            mPane?.removeAttribute('hidden');
+            sPane?.setAttribute('hidden', '');
+          } else {
+            sPane?.removeAttribute('hidden');
+            mPane?.setAttribute('hidden', '');
+          }
+        }
+        return;
+      }
+
+      const bgBtn = target.closest<HTMLElement>('[data-gal-bg]');
+      if (bgBtn) {
+        const bg = bgBtn.dataset.galBg;
+        const vp = document.getElementById('gal-stage-viewport');
+        if (vp && (bg === 'grid' || bg === 'dark' || bg === 'light')) {
+          vp.setAttribute('data-stage-bg', bg);
+          root?.querySelectorAll<HTMLElement>('[data-gal-bg]').forEach((b) => {
+            b.classList.toggle('is-active', b.dataset.galBg === bg);
+          });
+        }
+        return;
+      }
+
+      const featherBtn = target.closest<HTMLElement>('#gal-feather-btn');
+      if (featherBtn) {
+        const vp = document.getElementById('gal-stage-viewport');
+        if (vp) {
+          const on = vp.classList.toggle('is-feathered');
+          featherBtn.classList.toggle('is-active', on);
+          featherBtn.setAttribute('aria-pressed', String(on));
+        }
+        return;
+      }
+
+      const itemBtn = target.closest<HTMLElement>('#gal-list .l2d-item');
+      if (itemBtn) {
+        const kind = itemBtn.dataset.kind;
+        const idx = Number(itemBtn.dataset.index || '0');
+        if (kind === 'spine') void switchToSpine(idx);
+        else void switchToLive2D(idx);
+        return;
+      }
+
+      const motionBtn = target.closest<HTMLElement>('#gal-motion-list .l2d-motion-item');
+      if (motionBtn) {
+        if (activeEngine === 'spine' && spPlayer) {
+          const anim = motionBtn.dataset.spineAnim;
+          if (anim) spPlayer.playAnimation(anim);
+        } else if (l2dPlayer) {
+          const group = motionBtn.dataset.group || '';
+          const idx = Number(motionBtn.dataset.index || '0');
+          if (group) void l2dPlayer.playMotion(group, idx);
+        }
+        return;
+      }
+
+      const exprBtn = target.closest<HTMLElement>('#gal-motion-list .l2d-expr-item');
+      if (exprBtn && activeEngine === 'live2d' && l2dPlayer) {
+        void l2dPlayer.playExpression(Number(exprBtn.dataset.exprIndex || '0'));
+        return;
+      }
+
+      const skinBtn = target.closest<HTMLElement>('#gal-motion-list .l2d-spine-skin-item');
+      if (skinBtn && activeEngine === 'spine' && spPlayer) {
+        const skin = skinBtn.dataset.spineSkin;
+        if (skin) spPlayer.setSkin(skin);
+        return;
+      }
+
+      if (target.closest('#gal-motion-random')) {
+        if (activeEngine === 'spine') spPlayer?.playRandomAnimation();
+        else l2dPlayer?.playRandomMotion();
+        return;
+      }
+
+      if (target.closest('#gal-costume-btn')) {
+        if (activeEngine === 'spine') spPlayer?.nextSkin();
+        else void l2dPlayer?.nextCostume();
+        return;
+      }
+
+      if (target.closest('#gal-reset-btn')) {
+        if (activeEngine === 'spine') spPlayer?.resetView();
+        else l2dPlayer?.resetView();
+        return;
+      }
+
+      if (target.closest('#gal-settings-reset')) {
+        if (activeEngine === 'spine' && spPlayer) {
+          void spPlayer.resetRenderSettings();
+        } else if (l2dPlayer) {
+          void l2dPlayer.resetRenderSettings().then(() => {
+            if (l2dPlayer && spPlayer) {
+              const s = l2dPlayer.getRenderSettings();
+              void spPlayer.updateRenderSettings({
+                resolutionScale: s.resolutionScale,
+                antialias: s.antialias,
+              });
+            }
+          });
+        }
+        return;
+      }
+
+      const presetBtn = target.closest<HTMLElement>('[data-gal-preset]');
+      if (presetBtn && l2dPlayer) {
+        const preset = presetBtn.dataset.galPreset;
+        if (preset === 'eco' || preset === 'balanced' || preset === 'high') {
+          void l2dPlayer.applyPreset(preset).then(() => {
+            if (l2dPlayer && spPlayer) {
+              const s = l2dPlayer.getRenderSettings();
+              void spPlayer.updateRenderSettings({
+                resolutionScale: s.resolutionScale,
+                antialias: s.antialias,
+              });
+            }
+          });
+        }
+        return;
+      }
+
+      const lodBtn = target.closest<HTMLElement>('[data-gal-lod]');
+      if (lodBtn && l2dPlayer) {
+        const lod = lodBtn.dataset.galLod;
+        if (lod === 'quarter' || lod === 'half' || lod === 'full') {
+          void l2dPlayer.updateRenderSettings({ textureLod: lod });
+        }
+        return;
+      }
+
+      const followBtn = target.closest<HTMLElement>('[data-gal-follow]');
+      if (followBtn && l2dPlayer) {
+        void l2dPlayer.updateRenderSettings({ mouseFollow: followBtn.dataset.galFollow === '1' });
+        return;
+      }
+
+      const hitAreaBtn = target.closest<HTMLElement>('[data-gal-hitarea]');
+      if (hitAreaBtn && l2dPlayer) {
+        void l2dPlayer.updateRenderSettings({ showHitAreas: hitAreaBtn.dataset.galHitarea === '1' });
+        return;
+      }
+
+      const anisoBtn = target.closest<HTMLElement>('[data-gal-aniso]');
+      if (anisoBtn && l2dPlayer) {
+        const val = Number(anisoBtn.dataset.galAniso);
+        if (val === 1 || val === 2 || val === 4) {
+          void l2dPlayer.updateRenderSettings({ maxAnisotropy: val });
+        }
+        return;
+      }
+
+      const scaleBtn = target.closest<HTMLElement>('[data-gal-scale]');
+      if (scaleBtn) {
+        const val = Number(scaleBtn.dataset.galScale);
+        if (val === 1 || val === 1.5 || val === 2) {
+          void updateSharedSettings({ resolutionScale: val });
+        }
+        return;
+      }
+
+      const aaBtn = target.closest<HTMLElement>('[data-gal-aa]');
+      if (aaBtn) {
+        void updateSharedSettings({ antialias: aaBtn.dataset.galAa === '1' });
+        return;
+      }
+
+      const spSpeed = target.closest<HTMLElement>('[data-gal-spine-speed]');
+      if (spSpeed && spPlayer) {
+        const v = Number(spSpeed.dataset.galSpineSpeed);
+        if (v === 0.5 || v === 1 || v === 1.5 || v === 2) {
+          void spPlayer.updateRenderSettings({ speed: v });
+        }
+        return;
+      }
+
+      const spLoop = target.closest<HTMLElement>('[data-gal-spine-loop]');
+      if (spLoop && spPlayer) {
+        void spPlayer.updateRenderSettings({ loop: spLoop.dataset.galSpineLoop === '1' });
+        return;
+      }
+
+      const spPma = target.closest<HTMLElement>('[data-gal-spine-pma]');
+      if (spPma && spPlayer) {
+        void spPlayer.updateRenderSettings({ pma: spPma.dataset.galSpinePma === '1' });
+        return;
+      }
+
+      const spMix = target.closest<HTMLElement>('[data-gal-spine-mix]');
+      if (spMix && spPlayer) {
+        const v = Number(spMix.dataset.galSpineMix);
+        if (v === 0 || v === 0.2 || v === 0.4) {
+          void spPlayer.updateRenderSettings({ defaultMix: v });
+        }
+        return;
+      }
+
+      const spBg = target.closest<HTMLElement>('[data-gal-spine-bg]');
+      if (spBg && spPlayer) {
+        void spPlayer.updateRenderSettings({ showBackground: spBg.dataset.galSpineBg === '1' });
+      }
+    }
+
+    function handleInput() {
+      filterList();
+    }
+
+    if (listEl) listEl.textContent = '';
+    if (motionListEl) motionListEl.textContent = '';
+
+    root.addEventListener('click', handleClick);
+    searchEl?.addEventListener('input', handleInput);
+
+    ensureSpineCatalogBuilt();
+    setCatalogTab(activeEngine);
+    appendLive2DCatalog(getLive2DCatalog());
+
+    const initialSpineIdx = Number.isInteger(parsedModel)
+      ? parsedModel
+      : readStoredIndex(L2D_STORAGE_KEYS.spineIndex, spineEntries.length);
+    const initialL2dIdx = Number.isInteger(parsedModel)
+      ? parsedModel
+      : readStoredIndex(L2D_STORAGE_KEYS.live2dIndex, live2dEntries.length);
+
+    if (activeEngine === 'spine') {
+      void switchToSpine(initialSpineIdx);
+    } else {
+      void switchToLive2D(initialL2dIdx);
+    }
+
+    return {
+      destroy: () => {
+        if (destroyed) return;
+        destroyed = true;
+        root.removeEventListener('click', handleClick);
+        searchEl?.removeEventListener('input', handleInput);
+        l2dPlayer?.destroy();
+        l2dPlayer = null;
+        spPlayer?.destroy();
+        spPlayer = null;
+      },
+    };
+  }
+
+  function teardownGallery() {
+    const root = document.getElementById('gallery-workbench');
+    if (root) delete root.dataset.galMounted;
+    activeController?.destroy();
+    activeController = null;
+  }
+
+  function syncGalleryLifecycle() {
+    if (!isGalleryRoute()) {
+      teardownGallery();
+      return;
+    }
+    const root = document.getElementById('gallery-workbench');
+    if (!root) return;
+    if (root.dataset.galMounted === '1' && activeController) return;
+    teardownGallery();
+    root.dataset.galMounted = '1';
+    activeController = mountGalleryPage();
+  }
+
+  if (!win.__galleryPageBound) {
+    win.__galleryPageBound = true;
+    document.addEventListener('astro:before-swap', teardownGallery);
+    document.addEventListener('astro:page-load', syncGalleryLifecycle);
+  }
+
+  syncGalleryLifecycle();
+</script>

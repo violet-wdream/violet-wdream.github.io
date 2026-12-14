@@ -1,4 +1,4 @@
-import { Application, extensions } from 'pixi.js';
+import { Application, extensions, Graphics, Rectangle, Text } from 'pixi.js';
 import type { Live2DModel as Live2DModelType } from 'untitled-pixi-live2d-engine';
 
 type EngineModule = typeof import('untitled-pixi-live2d-engine');
@@ -50,6 +50,7 @@ export interface Live2DRenderSettings {
   maxAnisotropy: 1 | 2 | 4;
   antialias: boolean;
   mouseFollow: boolean;
+  showHitAreas: boolean;
   stageSize: Live2DStageSize;
 }
 
@@ -62,6 +63,7 @@ export interface Live2DRenderStats {
   textureLod: Live2DTextureLodPreset;
   antialias: boolean;
   mouseFollow: boolean;
+  showHitAreas: boolean;
   stageSize: Live2DStageSize;
 }
 
@@ -71,6 +73,7 @@ export const DEFAULT_RENDER_SETTINGS: Live2DRenderSettings = {
   maxAnisotropy: 2,
   antialias: true,
   mouseFollow: true,
+  showHitAreas: false,
   stageSize: 'md',
 };
 
@@ -112,6 +115,8 @@ function loadSavedRenderSettings(): Live2DRenderSettings {
         typeof parsed.antialias === 'boolean' ? parsed.antialias : DEFAULT_RENDER_SETTINGS.antialias,
       mouseFollow:
         typeof parsed.mouseFollow === 'boolean' ? parsed.mouseFollow : DEFAULT_RENDER_SETTINGS.mouseFollow,
+      showHitAreas:
+        typeof parsed.showHitAreas === 'boolean' ? parsed.showHitAreas : DEFAULT_RENDER_SETTINGS.showHitAreas,
       stageSize:
         parsed.stageSize === 'sm' || parsed.stageSize === 'md' || parsed.stageSize === 'lg'
           ? parsed.stageSize
@@ -334,6 +339,10 @@ export class Live2DPlayer {
   private originOffsetY = 0;
   private focusRaf = 0;
   private resizeObserver: ResizeObserver | null = null;
+  private hitAreaGraphics: Graphics | null = null;
+  private hitAreaLabels = new Map<string, Text>();
+  private hoveredHitAreas: string[] = [];
+  private readonly hitAreaBounds = new Rectangle();
 
   constructor(options: Live2DPlayerOptions) {
     this.container = options.container;
@@ -419,6 +428,7 @@ export class Live2DPlayer {
     canvas.style.display = 'block';
     this.container.textContent = '';
     this.container.appendChild(canvas);
+    app.ticker.add(this.handleHitAreaTick);
     this.bindCanvasInteractions(canvas);
     return app;
   }
@@ -524,8 +534,135 @@ export class Live2DPlayer {
       textureLod: this.settings.textureLod,
       antialias: this.settings.antialias,
       mouseFollow: this.settings.mouseFollow,
+      showHitAreas: this.settings.showHitAreas,
       stageSize: this.settings.stageSize,
     };
+  }
+
+  private readonly handleHitAreaTick = (): void => {
+    if (this.settings.showHitAreas && this.active && this.currentModel && this.hitAreaGraphics) {
+      this.drawHitAreas();
+    }
+  };
+
+  private clearHitAreaFrames(): void {
+    this.hoveredHitAreas = [];
+    this.hitAreaLabels.clear();
+    const g = this.hitAreaGraphics;
+    if (!g) return;
+    this.hitAreaGraphics = null;
+    try {
+      g.parent?.removeChild(g);
+      g.destroy({ children: true });
+    } catch {
+      // 忽略清理期间状态异常
+    }
+  }
+
+  private drawHitAreas(): void {
+    const g = this.hitAreaGraphics;
+    const model = this.currentModel;
+    if (!g || !model || !this.settings.showHitAreas || this.destroyed) return;
+
+    const internal = model.internalModel as
+      | {
+          hitAreas?: Record<string, { id: string; index: number }>;
+          getDrawableIndex?: (id: string) => number;
+          getDrawableBounds?: (
+            index: number,
+            bounds?: Rectangle
+          ) => { x: number; y: number; width: number; height: number };
+          localTransform?: { a: number; d: number; tx: number; ty: number };
+        }
+      | undefined;
+
+    const hitAreas = internal?.hitAreas;
+    const lt = internal?.localTransform;
+    if (!hitAreas || !lt || !internal.getDrawableBounds) {
+      g.clear();
+      return;
+    }
+
+    const worldScale = Math.max(0.05, Math.abs(model.scale.x || 1));
+    const invScale = 1 / worldScale;
+    const strokeLocal = 1.6 * invScale;
+
+    g.clear();
+    for (const [name, area] of Object.entries(hitAreas)) {
+      let drawIndex = area.index;
+      if (drawIndex < 0 && internal.getDrawableIndex) {
+        drawIndex = internal.getDrawableIndex(area.id);
+        if (drawIndex < 0) continue;
+        area.index = drawIndex;
+      }
+      if (drawIndex < 0) continue;
+
+      const b = internal.getDrawableBounds(drawIndex, this.hitAreaBounds);
+      const x = b.x * lt.a + lt.tx;
+      const y = b.y * lt.d + lt.ty;
+      const w = b.width * lt.a;
+      const h = b.height * lt.d;
+      if (!(w > 0 && h > 0)) continue;
+
+      const isHovered = this.hoveredHitAreas.includes(name);
+      const color = isHovered ? 0xffee00 : 0x22bbff;
+
+      g.rect(x, y, w, h);
+      if (isHovered) {
+        g.fill({ color: 0xffee00, alpha: 0.14 });
+      }
+      g.stroke({ width: strokeLocal, color, alpha: isHovered ? 0.96 : 0.82 });
+
+      const label = this.hitAreaLabels.get(name);
+      if (label) {
+        label.visible = true;
+        label.scale.set(invScale);
+        label.position.set(x + 4 * invScale, y + 3 * invScale);
+        label.style.fill = isHovered ? '#FFEE00' : '#22BBFF';
+      }
+    }
+  }
+
+  private syncHitAreaFrames(): void {
+    if (!this.settings.showHitAreas || !this.currentModel || this.destroyed) {
+      this.clearHitAreaFrames();
+      return;
+    }
+
+    if (this.hitAreaGraphics && this.hitAreaGraphics.parent === this.currentModel) {
+      this.drawHitAreas();
+      return;
+    }
+
+    this.clearHitAreaFrames();
+    const internal = this.currentModel.internalModel as
+      | { hitAreas?: Record<string, { id: string; index: number }> }
+      | undefined;
+    const hitAreas = internal?.hitAreas || {};
+
+    const g = new Graphics();
+    g.eventMode = 'none';
+    g.zIndex = 999;
+
+    for (const name of Object.keys(hitAreas)) {
+      const label = new Text({
+        text: name.toUpperCase(),
+        style: {
+          fontFamily: 'JetBrains Mono, ui-monospace, monospace',
+          fontSize: 11,
+          fontWeight: '600',
+          fill: '#22BBFF',
+          stroke: { color: '#0A0A0A', width: 3 },
+        },
+      });
+      label.eventMode = 'none';
+      g.addChild(label);
+      this.hitAreaLabels.set(name, label);
+    }
+
+    this.currentModel.addChild(g);
+    this.hitAreaGraphics = g;
+    this.drawHitAreas();
   }
 
   async updateRenderSettings(patch: Partial<Live2DRenderSettings>): Promise<Live2DRenderStats> {
@@ -536,6 +673,7 @@ export class Live2DPlayer {
       maxAnisotropy: patch.maxAnisotropy ?? prev.maxAnisotropy,
       antialias: patch.antialias ?? prev.antialias,
       mouseFollow: patch.mouseFollow ?? prev.mouseFollow,
+      showHitAreas: patch.showHitAreas ?? prev.showHitAreas,
       stageSize: patch.stageSize ?? prev.stageSize,
     };
     this.settings = next;
@@ -560,6 +698,7 @@ export class Live2DPlayer {
     const scaleChanged = next.resolutionScale !== prev.resolutionScale;
     const anisoChanged = next.maxAnisotropy !== prev.maxAnisotropy;
     const stageChanged = next.stageSize !== prev.stageSize;
+    const hitAreaChanged = next.showHitAreas !== prev.showHitAreas;
 
     // 先通知宿主更新画幅尺寸属性，再进行后续缩放与重绘
     if (stageChanged) {
@@ -567,6 +706,7 @@ export class Live2DPlayer {
     }
 
     if (aaChanged) {
+      this.clearHitAreaFrames();
       if (this.currentModel) {
         this.app.stage.removeChild(this.currentModel);
         this.currentModel.destroy({ children: true });
@@ -588,8 +728,13 @@ export class Live2DPlayer {
       }
       if (lodChanged) {
         await this.loadModel(this.currentIndex, this.currentCostumeIndex, true);
-      } else if (anisoChanged) {
-        this.applyTextureSettings(this.currentModel);
+      } else {
+        if (anisoChanged) {
+          this.applyTextureSettings(this.currentModel);
+        }
+        if (hitAreaChanged) {
+          this.syncHitAreaFrames();
+        }
       }
     }
 
@@ -642,6 +787,7 @@ export class Live2DPlayer {
         return null;
       }
 
+      this.clearHitAreaFrames();
       if (this.currentModel) {
         this.app.stage.removeChild(this.currentModel);
         this.currentModel.destroy({ children: true });
@@ -670,6 +816,7 @@ export class Live2DPlayer {
 
       this.app.stage.addChild(model);
       this.applyTransform();
+      this.syncHitAreaFrames();
 
       localStorage.setItem('l2d-model-index', String(safeIndex));
       this.currentInfo = this.extractModelInfo(model, entry, safeCostume);
@@ -821,6 +968,19 @@ export class Live2DPlayer {
       return;
     }
 
+    if (this.settings.showHitAreas && this.active && this.currentModel) {
+      const rect = this.container.getBoundingClientRect();
+      const localX = e.clientX - rect.left;
+      const localY = e.clientY - rect.top;
+      if (localX >= 0 && localY >= 0 && localX <= rect.width && localY <= rect.height) {
+        this.hoveredHitAreas = this.currentModel.hitTest(localX, localY);
+      } else {
+        this.hoveredHitAreas = [];
+      }
+    } else if (this.hoveredHitAreas.length) {
+      this.hoveredHitAreas = [];
+    }
+
     if (!this.settings.mouseFollow || !this.active || !this.currentModel || this.focusRaf) return;
     this.focusRaf = requestAnimationFrame(() => {
       this.focusRaf = 0;
@@ -888,6 +1048,7 @@ export class Live2DPlayer {
       this.windowBound = false;
     }
 
+    this.clearHitAreaFrames();
     if (this.currentModel) {
       this.currentModel.destroy({ children: true });
       this.currentModel = null;
