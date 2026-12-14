@@ -527,7 +527,7 @@ import { SITE } from '../config';
     position: fixed;
     right: calc(20px + var(--l2d-w) + 12px);
     bottom: 14px;
-    width: 268px;
+    width: 284px;
     max-height: min(470px, calc(100vh - 80px));
     padding: 10px;
     border-radius: 0;
@@ -679,7 +679,7 @@ import { SITE } from '../config';
 
   :global(.l2d-item) {
     width: 100%;
-    padding: 6px 8px;
+    padding: 5px 8px;
     border: 0;
     border-left: 3px solid transparent;
     border-radius: 0;
@@ -687,12 +687,40 @@ import { SITE } from '../config';
     color: var(--text-secondary);
     font-size: 12px;
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-columns: 26px 36px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     text-align: left;
     cursor: pointer;
     transition: background-color 0.12s ease, color 0.12s ease;
+  }
+
+  :global(.l2d-item-avatar-wrap) {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    background-color: var(--bg-code);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  :global(.l2d-item-avatar) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  :global(.l2d-item:hover .l2d-item-avatar-wrap) {
+    border-color: var(--bg);
+    background-color: #141414;
+  }
+
+  :global(.l2d-item.is-active .l2d-item-avatar-wrap) {
+    border-color: var(--accent-line);
   }
 
   :global(.l2d-item:hover) {

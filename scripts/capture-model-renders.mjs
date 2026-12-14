@@ -1,0 +1,675 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { createServer as createViteServer } from 'vite';
+
+const ROOT_DIR = process.cwd();
+const ASSETS_DIR = path.resolve(ROOT_DIR, 'assets');
+const PUBLIC_DIR = path.resolve(ROOT_DIR, 'public');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+  '.moc3': 'application/octet-stream',
+  '.moc': 'application/octet-stream',
+  '.mtn': 'text/plain; charset=utf-8',
+  '.skel': 'application/octet-stream',
+  '.atlas': 'text/plain; charset=utf-8',
+};
+
+function parseArgs(argv) {
+  const opts = {
+    out: path.resolve(ROOT_DIR, '.tmp-model-captures'),
+    l2d: [],
+    spine: [],
+    all: false,
+    resume: false,
+    port: 0,
+    cdpPort: 9233,
+    edgePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--out' && argv[i + 1]) opts.out = path.resolve(argv[++i]);
+    else if (a === '--l2d' && argv[i + 1]) {
+      opts.l2d = argv[++i]
+        .split(',')
+        .map((s) => Number.parseInt(s.trim(), 10))
+        .filter((n) => Number.isInteger(n) && n >= 0);
+    } else if (a === '--spine' && argv[i + 1]) {
+      opts.spine = argv[++i]
+        .split(',')
+        .map((s) => Number.parseInt(s.trim(), 10))
+        .filter((n) => Number.isInteger(n) && n >= 0);
+    } else if (a === '--all') opts.all = true;
+    else if (a === '--resume') opts.resume = true;
+    else if (a === '--cdp-port' && argv[i + 1]) opts.cdpPort = Number(argv[++i]);
+    else if (a === '--edge' && argv[i + 1]) opts.edgePath = argv[++i];
+  }
+  return opts;
+}
+
+const CAPTURE_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Model Capture Harness</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 1024px;
+      height: 1024px;
+      overflow: hidden;
+      background: transparent;
+    }
+    .stage {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 1024px;
+      height: 1024px;
+      pointer-events: none;
+    }
+  </style>
+  <script>
+    // Force preserveDrawingBuffer so canvas.toDataURL captures WebGL framebuffers reliably.
+    const origGetContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, attrs) {
+      if (type === 'webgl' || type === 'webgl2') {
+        attrs = Object.assign({}, attrs, { preserveDrawingBuffer: true, alpha: true });
+      }
+      return origGetContext.call(this, type, attrs);
+    };
+    try {
+      Object.defineProperty(window, 'devicePixelRatio', { value: 1, configurable: true });
+    } catch {}
+  </script>
+</head>
+<body>
+  <div id="l2d-stage" class="stage"></div>
+  <div id="spine-stage" class="stage" hidden></div>
+  <script type="module">
+    import l2dModels from '/src/data/live2d-models.json';
+    import spineModels from '/src/data/spine-models.json';
+    import { Live2DPlayer } from '/src/scripts/live2d-player.ts';
+    import { SpinePlayer } from '/src/scripts/spine-player.ts';
+
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const nextFrames = async (count = 4) => {
+      for (let i = 0; i < count; i++) {
+        await new Promise((r) => requestAnimationFrame(() => r()));
+      }
+    };
+
+    localStorage.setItem('l2d-render-settings', JSON.stringify({
+      textureLod: 'full',
+      resolutionScale: 1,
+      antialias: true,
+      mouseFollow: false,
+      showHitAreas: false,
+      maxAnisotropy: 4,
+      stageSize: 'md',
+    }));
+    localStorage.setItem('l2d-spine-settings', JSON.stringify({
+      speed: 1,
+      loop: true,
+      defaultMix: 0,
+      showBackground: false,
+    }));
+
+    const l2dHost = document.getElementById('l2d-stage');
+    const spineHost = document.getElementById('spine-stage');
+
+    let l2dPlayer = null;
+    let spinePlayer = null;
+    let l2dSinceReset = 0;
+
+    function resetPlayers() {
+      if (l2dPlayer) {
+        try { l2dPlayer.destroy(); } catch {}
+        l2dPlayer = null;
+      }
+      if (spinePlayer) {
+        try { spinePlayer.destroy(); } catch {}
+        spinePlayer = null;
+      }
+      l2dHost.textContent = '';
+      spineHost.textContent = '';
+      l2dSinceReset = 0;
+    }
+
+    function transformBoxToStage(model, lt, b) {
+      const x = b.x * lt.a + lt.tx;
+      const y = b.y * lt.d + lt.ty;
+      const w = b.width * lt.a;
+      const h = b.height * lt.d;
+      if (!(w > 0 && h > 0)) return null;
+      const pts = [
+        model.toGlobal({ x, y }),
+        model.toGlobal({ x: x + w, y }),
+        model.toGlobal({ x, y: y + h }),
+        model.toGlobal({ x: x + w, y: y + h }),
+      ];
+      const xs = pts.map((p) => p.x);
+      const ys = pts.map((p) => p.y);
+      const minX = Math.min(...xs);
+      const minY = Math.min(...ys);
+      const maxX = Math.max(...xs);
+      const maxY = Math.max(...ys);
+      return {
+        x: minX,
+        y: minY,
+        w: maxX - minX,
+        h: maxY - minY,
+      };
+    }
+
+    function extractLive2DMeta(player) {
+      const model = player.currentModel;
+      const app = player.app;
+      if (!model || !app) return null;
+      const internal = model.internalModel;
+      const lt = internal?.localTransform;
+      const hitAreaBoxes = [];
+      const eyeDrawableBoxes = [];
+      const faceDrawableBoxes = [];
+
+      if (lt && typeof internal.getDrawableBounds === 'function') {
+        const hitAreas = internal.hitAreas || {};
+        for (const [name, area] of Object.entries(hitAreas)) {
+          let idx = area.index;
+          if (idx < 0 && typeof internal.getDrawableIndex === 'function') {
+            idx = internal.getDrawableIndex(area.id);
+          }
+          if (idx >= 0) {
+            const b = internal.getDrawableBounds(idx);
+            const rect = transformBoxToStage(model, lt, b);
+            if (rect) hitAreaBoxes.push({ name, ...rect });
+          }
+        }
+
+        const core = internal.coreModel;
+        let ids = [];
+        if (core?._model?.drawables?.ids) {
+          ids = Array.from(core._model.drawables.ids);
+        } else if (Array.isArray(core?.drawables?.ids)) {
+          ids = core.drawables.ids;
+        }
+        const excludeRe = /weapon|gun|sword|rig|ship|bg|back|shadow|effect|fx|hand|arm|leg|foot|shoe|thigh|breast|chest|skirt|dress|cape|wing|tail/i;
+        const eyeRe = /(?:^|[_-])(eye|iris|pupil|eyeball|eyebrow|brow|lash|sclera)|eye(?:_?[lr])?$/i;
+        const faceRe = /face|head(?:_?skin|base)?|mouth|lip|nose|cheek|blush/i;
+        for (let i = 0; i < ids.length; i++) {
+          const id = String(ids[i] || '');
+          if (!id || excludeRe.test(id)) continue;
+          const isEye = eyeRe.test(id) || /eye/i.test(id);
+          const isFace = faceRe.test(id);
+          if (!isEye && !isFace) continue;
+          try {
+            const b = internal.getDrawableBounds(i);
+            const rect = transformBoxToStage(model, lt, b);
+            if (!rect || rect.w < 2 || rect.h < 2) continue;
+            if (isEye && !/hair|bang/i.test(id)) {
+              eyeDrawableBoxes.push({ id, ...rect });
+            } else if (isFace && !/hair|hat|ear|horn|halo|crown/i.test(id)) {
+              faceDrawableBoxes.push({ id, ...rect });
+            }
+          } catch {}
+        }
+      }
+
+      const mb = model.getBounds();
+      return {
+        modelBounds: { x: mb.x, y: mb.y, w: mb.width, h: mb.height },
+        hitAreaBoxes,
+        eyeDrawableBoxes,
+        faceDrawableBoxes: faceDrawableBoxes.slice(0, 60),
+      };
+    }
+
+    function extractSpineMeta(sp) {
+      const skel = sp.skeleton;
+      const bounds = sp.bounds;
+      const canvas = sp.canvas;
+      if (!skel || !bounds || !canvas) return null;
+
+      const cssW = canvas.clientWidth || 1024;
+      const cssH = canvas.clientHeight || 1024;
+      const baseFit = Math.min(
+        (cssW * 0.9) / Math.max(1, bounds.width),
+        (cssH * 0.9) / Math.max(1, bounds.height)
+      );
+      const effScale = baseFit * (sp.userScale || 1);
+      const viewW = cssW / effScale;
+      const viewH = cssH / effScale;
+      const centerX = bounds.x + bounds.width / 2 - (sp.offsetX || 0) / effScale;
+      const centerY = bounds.y + bounds.height / 2 + (sp.offsetY || 0) / effScale;
+      const left = centerX - viewW / 2;
+      const bottom = centerY - viewH / 2;
+
+      const toPx = (wx, wy) => ({
+        x: ((wx - left) / viewW) * cssW,
+        y: (1 - (wy - bottom) / viewH) * cssH,
+      });
+
+      const bones = [];
+      const headRe = /head|face|eye|brow|mouth|neck|hair|chin|ear/i;
+      const excludeRe = /weapon|gun|sword|bg|back|shadow|fx|effect|hand|foot|leg|hip|tail|wing/i;
+      for (const bone of skel.bones || []) {
+        const name = String(bone?.data?.name || '');
+        if (!name || excludeRe.test(name)) continue;
+        if (headRe.test(name)) {
+          const p = toPx(bone.worldX, bone.worldY);
+          bones.push({ name, x: p.x, y: p.y });
+        }
+      }
+
+      return {
+        worldBounds: bounds,
+        headBones: bones,
+      };
+    }
+
+    window.__captureApp = {
+      l2dCount: l2dModels.length,
+      spineCount: spineModels.length,
+      l2dModels,
+      spineModels,
+      resetPlayers,
+      async captureLive2D(index) {
+        spineHost.hidden = true;
+        l2dHost.hidden = false;
+        if (spinePlayer) spinePlayer.setActive(false);
+
+        if (l2dSinceReset >= 20 && l2dPlayer) {
+          try { l2dPlayer.destroy(); } catch {}
+          l2dPlayer = null;
+          l2dHost.textContent = '';
+          l2dSinceReset = 0;
+        }
+
+        if (!l2dPlayer) {
+          l2dPlayer = new Live2DPlayer({
+            container: l2dHost,
+            models: l2dModels,
+            assetBaseUrl: '',
+          });
+          await l2dPlayer.init(index);
+          await l2dPlayer.updateRenderSettings({
+            textureLod: 'full',
+            resolutionScale: 1,
+            antialias: true,
+            mouseFollow: false,
+            showHitAreas: false,
+            maxAnisotropy: 4,
+          });
+        } else {
+          l2dPlayer.setActive(true);
+          await l2dPlayer.loadModel(index, 0, false);
+        }
+        l2dSinceReset++;
+
+        await sleep(450);
+        await nextFrames(5);
+        const app = l2dPlayer.app;
+        if (!app || !l2dPlayer.currentModel) {
+          throw new Error('Live2D model failed to mount');
+        }
+        app.renderer.render(app.stage);
+        const meta = extractLive2DMeta(l2dPlayer);
+        const info = l2dPlayer.getModelInfo();
+        const dataUrl = app.canvas.toDataURL('image/png');
+        return { kind: 'live2d', index, info, meta, dataUrl };
+      },
+      async captureSpine(index) {
+        l2dHost.hidden = true;
+        spineHost.hidden = false;
+        if (l2dPlayer) l2dPlayer.setActive(false);
+
+        if (!spinePlayer) {
+          spinePlayer = new SpinePlayer({
+            container: spineHost,
+            models: spineModels,
+            assetBaseUrl: '',
+            initialShared: { resolutionScale: 1, antialias: true },
+          });
+        }
+        spinePlayer.setActive(true);
+        const info = await spinePlayer.loadModel(index, false);
+        await spinePlayer.updateRenderSettings({
+          showBackground: false,
+          resolutionScale: 1,
+          antialias: true,
+        });
+        await sleep(450);
+        await nextFrames(6);
+        if (typeof spinePlayer.renderFrame === 'function') {
+          spinePlayer.renderFrame(0);
+        }
+        const meta = extractSpineMeta(spinePlayer);
+        const dataUrl = spinePlayer.canvas.toDataURL('image/png');
+        return { kind: 'spine', index, info, meta, dataUrl };
+      },
+    };
+    window.__captureReady = true;
+  </script>
+</body>
+</html>`;
+
+function createStaticHandler(rootDir, urlPrefix) {
+  return (req, res, next) => {
+    if (!req.url || !req.url.startsWith(urlPrefix)) return next();
+    const rawSub = req.url.slice(urlPrefix.length).split('?')[0];
+    const relPath = decodeURIComponent(rawSub).replace(/^\/+/, '');
+    const target = path.resolve(rootDir, relPath);
+    if (!target.startsWith(rootDir + path.sep) && target !== rootDir) {
+      res.statusCode = 403;
+      res.end('Forbidden');
+      return;
+    }
+    fs.stat(target, (err, stat) => {
+      if (err || !stat.isFile()) return next();
+      const ext = path.extname(target).toLowerCase();
+      res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+      fs.createReadStream(target).pipe(res);
+    });
+  };
+}
+
+class CdpClient {
+  constructor(wsUrl) {
+    this.ws = new WebSocket(wsUrl);
+    this.nextId = 1;
+    this.pending = new Map();
+    this.ready = new Promise((resolve, reject) => {
+      this.ws.addEventListener('open', () => resolve(), { once: true });
+      this.ws.addEventListener('error', (err) => reject(err), { once: true });
+    });
+    this.ws.addEventListener('message', (ev) => {
+      const msg = JSON.parse(typeof ev.data === 'string' ? ev.data : ev.data.toString());
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) reject(new Error(msg.error.message || JSON.stringify(msg.error)));
+        else resolve(msg.result);
+      }
+    });
+  }
+
+  async send(method, params = {}) {
+    await this.ready;
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+
+  async eval(expression, timeoutMs = 30000) {
+    const timer = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error(`CDP eval timeout after ${timeoutMs}ms`)), timeoutMs)
+    );
+    const res = await Promise.race([
+      this.send('Runtime.evaluate', {
+        expression,
+        awaitPromise: true,
+        returnByValue: true,
+      }),
+      timer,
+    ]);
+    if (res.exceptionDetails) {
+      throw new Error(
+        res.exceptionDetails.exception?.description ||
+          res.exceptionDetails.text ||
+          'Runtime.evaluate exception'
+      );
+    }
+    return res.result?.value;
+  }
+
+  close() {
+    try {
+      this.ws.close();
+    } catch {}
+  }
+}
+
+async function waitForCdpTarget(cdpPort, timeoutMs = 15000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const resp = await fetch(`http://127.0.0.1:${cdpPort}/json/list`);
+      if (resp.ok) {
+        const list = await resp.json();
+        const page = list.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+        if (page) return page;
+      }
+    } catch {}
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`Timed out waiting for Edge CDP on port ${cdpPort}`);
+}
+
+async function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  const rawDir = path.join(opts.out, 'raw');
+  const userDataDir = path.join(opts.out, 'edge-profile');
+  fs.mkdirSync(rawDir, { recursive: true });
+  fs.mkdirSync(userDataDir, { recursive: true });
+
+  const vite = await createViteServer({
+    root: ROOT_DIR,
+    server: {
+      middlewareMode: true,
+      watch: null,
+      hmr: false,
+    },
+    appType: 'custom',
+    logLevel: 'error',
+  });
+
+  const serveAssets = createStaticHandler(ASSETS_DIR, '/assets');
+  const serveVendor = createStaticHandler(path.join(PUBLIC_DIR, 'vendor'), '/vendor');
+
+  const server = http.createServer((req, res) => {
+    if (req.url === '/__capture.html') {
+      vite
+        .transformIndexHtml(req.url, CAPTURE_HTML)
+        .then((html) => {
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.end(html);
+        })
+        .catch((err) => {
+          res.statusCode = 500;
+          res.end(String(err));
+        });
+      return;
+    }
+    serveAssets(req, res, () => {
+      serveVendor(req, res, () => {
+        vite.middlewares(req, res, () => {
+          res.statusCode = 404;
+          res.end('Not found');
+        });
+      });
+    });
+  });
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+  console.log(`[server] listening at ${baseUrl}`);
+
+  async function launchSession() {
+    const edge = spawn(
+      opts.edgePath,
+      [
+        '--headless=new',
+        `--remote-debugging-port=${opts.cdpPort}`,
+        `--user-data-dir=${userDataDir}`,
+        '--window-size=1024,1024',
+        '--enable-webgl',
+        '--ignore-gpu-blocklist',
+        '--no-first-run',
+        '--no-default-browser-check',
+        `${baseUrl}/__capture.html`,
+      ],
+      { stdio: 'ignore' }
+    );
+    const target = await waitForCdpTarget(opts.cdpPort);
+    const cdp = new CdpClient(target.webSocketDebuggerUrl);
+    await cdp.send('Runtime.enable');
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 1024,
+      height: 1024,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    for (let i = 0; i < 120; i++) {
+      const ready = await cdp.eval('Boolean(window.__captureReady)', 5000);
+      if (ready) break;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return { edge, cdp };
+  }
+
+  function closeSession(session) {
+    if (!session) return;
+    session.cdp?.close();
+    try {
+      session.edge?.kill('SIGKILL');
+    } catch {}
+  }
+
+  let session = null;
+  try {
+    session = await launchSession();
+    let cdp = session.cdp;
+
+    const counts = await cdp.eval('({ l2d: window.__captureApp.l2dCount, spine: window.__captureApp.spineCount })');
+    const l2dIndices = opts.all
+      ? Array.from({ length: counts.l2d }, (_, i) => i)
+      : opts.l2d;
+    const spineIndices = opts.all
+      ? Array.from({ length: counts.spine }, (_, i) => i)
+      : opts.spine;
+
+    const manifestPath = path.join(opts.out, 'captures.json');
+    const existingMap = new Map();
+    if (opts.resume && fs.existsSync(manifestPath)) {
+      try {
+        const prev = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+        for (const item of prev) {
+          if (!item.error && item.pngFile && fs.existsSync(path.join(rawDir, item.pngFile))) {
+            existingMap.set(`${item.kind}:${item.index}`, item);
+          }
+        }
+      } catch {}
+    }
+
+    const results = [];
+    const flushManifest = () => {
+      fs.writeFileSync(manifestPath, JSON.stringify(results, null, 2));
+    };
+
+    let capturedSinceRestart = 0;
+    const ensureHealthySession = async (force = false) => {
+      if (!force && capturedSinceRestart < 25) return;
+      closeSession(session);
+      await new Promise((r) => setTimeout(r, 400));
+      session = await launchSession();
+      cdp = session.cdp;
+      capturedSinceRestart = 0;
+    };
+
+    for (const idx of l2dIndices) {
+      const cached = existingMap.get(`live2d:${idx}`);
+      if (cached) {
+        results.push(cached);
+        continue;
+      }
+      await ensureHealthySession(false);
+      process.stdout.write(`[l2d ${idx}] capturing... `);
+      try {
+        const res = await cdp.eval(`window.__captureApp.captureLive2D(${idx})`, 45000);
+        const name = res.info?.name || `l2d_${idx}`;
+        const slug = `${String(idx).padStart(3, '0')}_${name.replace(/[^a-zA-Z0-9_-]+/g, '_')}`;
+        const pngFile = `l2d_${slug}.png`;
+        const b64 = res.dataUrl.split(',')[1];
+        fs.writeFileSync(path.join(rawDir, pngFile), Buffer.from(b64, 'base64'));
+        results.push({
+          kind: 'live2d',
+          index: idx,
+          name,
+          cubism: res.info?.cubism || null,
+          pngFile,
+          meta: res.meta,
+        });
+        capturedSinceRestart++;
+        console.log(
+          `OK (hitAreas=${res.meta?.hitAreaBoxes?.length || 0}, eye=${res.meta?.eyeDrawableBoxes?.length || 0}, face=${res.meta?.faceDrawableBoxes?.length || 0})`
+        );
+      } catch (err) {
+        console.log(`ERR: ${err.message}`);
+        results.push({ kind: 'live2d', index: idx, error: err.message });
+        await ensureHealthySession(true);
+      }
+      if (results.length % 5 === 0) flushManifest();
+    }
+
+    for (const idx of spineIndices) {
+      const cached = existingMap.get(`spine:${idx}`);
+      if (cached) {
+        results.push(cached);
+        continue;
+      }
+      await ensureHealthySession(false);
+      process.stdout.write(`[spine ${idx}] capturing... `);
+      try {
+        const res = await cdp.eval(`window.__captureApp.captureSpine(${idx})`, 45000);
+        const id = res.info?.id || `spine_${idx}`;
+        const name = res.info?.name || id;
+        const slug = `${String(idx).padStart(2, '0')}_${id.replace(/[^a-zA-Z0-9_-]+/g, '_')}`;
+        const pngFile = `spine_${slug}.png`;
+        const b64 = res.dataUrl.split(',')[1];
+        fs.writeFileSync(path.join(rawDir, pngFile), Buffer.from(b64, 'base64'));
+        results.push({
+          kind: 'spine',
+          index: idx,
+          id,
+          name,
+          version: res.info?.version || null,
+          pngFile,
+          meta: res.meta,
+        });
+        capturedSinceRestart++;
+        console.log(`OK (headBones=${res.meta?.headBones?.length || 0})`);
+      } catch (err) {
+        console.log(`ERR: ${err.message}`);
+        results.push({ kind: 'spine', index: idx, error: err.message });
+        await ensureHealthySession(true);
+      }
+    }
+
+    flushManifest();
+    console.log(`[done] wrote ${results.length} entries to ${manifestPath}`);
+  } finally {
+    closeSession(session);
+    await vite.close();
+    server.close();
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

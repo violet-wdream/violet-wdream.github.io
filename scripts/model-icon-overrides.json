@@ -1,0 +1,14 @@
+{
+  "l2d-076-meiyinci_3_error-noHitAreas": {
+    "avatarBox": [375, 365, 495, 485],
+    "coverScale": 1.6
+  },
+  "spine-01-yanusi_4": {
+    "avatarBox": [475, 280, 595, 400],
+    "coverScale": 1.45
+  },
+  "spine-04-aegisthediver": {
+    "avatarBox": [485, 385, 625, 525],
+    "coverScale": 1.35
+  }
+}

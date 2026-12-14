@@ -27,7 +27,10 @@ import { SITE } from '../config';
       <aside class="gal-panel surface-card" aria-label="模型目录">
         <div class="gal-panel-head">
           <span class="en-sub">MODELS<span class="slash">//</span><span id="gal-total-count">000</span></span>
-          <span class="gal-hint font-mono">INDEX</span>
+          <div class="gal-view-switch" role="group" aria-label="列表显示模式">
+            <button type="button" class="gal-ctrl-btn font-mono is-active" data-gal-view="list">LIST</button>
+            <button type="button" class="gal-ctrl-btn font-mono" data-gal-view="poster">POSTER</button>
+          </div>
         </div>
 
         <div class="gal-seg-group gal-seg-2" role="tablist" aria-label="模型引擎分组">
@@ -66,6 +69,7 @@ import { SITE } from '../config';
       <section class="gal-stage-panel surface-card" aria-label="模型交互舞台">
         <div class="gal-stage-bar">
           <div class="gal-model-meta">
+            <img id="gal-model-avatar" class="gal-model-avatar" alt="" hidden />
             <span id="gal-model-name" class="gal-model-name font-mono">LOADING</span>
             <span id="gal-model-badge" class="gal-badge font-mono">---</span>
           </div>
@@ -289,7 +293,7 @@ import { SITE } from '../config';
 
   .gal-grid {
     display: grid;
-    grid-template-columns: 268px minmax(0, 1fr) 296px;
+    grid-template-columns: 292px minmax(0, 1fr) 296px;
     gap: 14px;
     align-items: stretch;
   }
@@ -321,10 +325,29 @@ import { SITE } from '../config';
     gap: 8px;
   }
 
-  .gal-hint {
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    color: var(--text-muted);
+  .gal-view-switch {
+    display: inline-flex;
+    gap: 2px;
+  }
+
+  .gal-view-switch .gal-ctrl-btn {
+    height: 22px;
+    padding: 0 7px;
+    font-size: 9.5px;
+  }
+
+  .gal-model-avatar {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--accent-line);
+    background-color: var(--bg-code);
+    object-fit: cover;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .gal-model-avatar[hidden] {
+    display: none !important;
   }
 
   .gal-inspector-pane {
@@ -461,6 +484,153 @@ import { SITE } from '../config';
     border-left: 3px solid var(--accent);
     background-color: var(--accent-soft);
     color: var(--text);
+  }
+
+  :global(#gal-list .l2d-poster-media) {
+    display: none;
+  }
+
+  :global(#gal-list .l2d-item) {
+    gap: 10px;
+    padding: 5px 8px;
+    font-size: 11.5px;
+  }
+
+  :global(#gal-list .l2d-item-avatar-wrap) {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line);
+    background-color: var(--bg-code);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  :global(#gal-list .l2d-item-avatar) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  :global(#gal-list .l2d-item.is-active .l2d-item-avatar-wrap) {
+    border-color: var(--accent-line);
+  }
+
+  :global(#gal-list.is-poster) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 164px;
+    gap: 8px;
+    align-content: start;
+  }
+
+  :global(#gal-list.is-poster .l2d-item) {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 164px;
+    min-height: 164px;
+    padding: 0;
+    border: 1px solid var(--line);
+    background-color: var(--bg-code);
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 14px 14px;
+    overflow: hidden;
+  }
+
+  :global(#gal-list.is-poster .l2d-item:hover) {
+    border-color: var(--text);
+  }
+
+  :global(#gal-list.is-poster .l2d-item.is-active) {
+    border-color: var(--accent-line);
+    border-left: 3px solid var(--accent);
+    background-color: var(--bg-code);
+  }
+
+  :global(#gal-list.is-poster .l2d-item-avatar-wrap) {
+    display: none;
+  }
+
+  :global(#gal-list.is-poster .l2d-poster-media) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  :global(#gal-list.is-poster .l2d-poster-media::after) {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to top,
+      rgba(10, 11, 14, 0.94) 0%,
+      rgba(10, 11, 14, 0.56) 36%,
+      transparent 66%
+    );
+  }
+
+  :global(#gal-list.is-poster .l2d-poster-img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transform: scale(var(--poster-scale, 1));
+    transition: transform 0.18s ease;
+  }
+
+  :global(#gal-list.is-poster .l2d-item:hover .l2d-poster-img) {
+    transform: scale(calc(var(--poster-scale, 1) * 1.05));
+  }
+
+  :global(#gal-list.is-poster .l2d-item-idx) {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    z-index: 2;
+    padding: 1px 4px;
+    background-color: rgba(10, 11, 14, 0.82);
+    border: 1px solid var(--line);
+    color: var(--text-secondary);
+    font-size: 9px;
+    line-height: 1.2;
+  }
+
+  :global(#gal-list.is-poster .l2d-item-ver) {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    z-index: 2;
+    background-color: rgba(10, 11, 14, 0.82);
+    border-color: var(--line);
+    color: var(--text-secondary);
+    font-size: 8.5px;
+    line-height: 1.2;
+  }
+
+  :global(#gal-list.is-poster .l2d-item.is-active .l2d-item-idx) {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  :global(#gal-list.is-poster .l2d-item-name) {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 5px;
+    z-index: 2;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #f3f5f8;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
   }
 
   :global(#gal-list .l2d-item-idx),
@@ -816,6 +986,7 @@ import { SITE } from '../config';
     L2D_STORAGE_KEYS,
     buildModelListItem,
     getLive2DCatalog,
+    getModelIconMeta,
     isGalleryRoute,
     live2dEntries,
     playGalleryPortalTransition,
@@ -860,6 +1031,8 @@ import { SITE } from '../config';
           ? 'spine'
           : 'live2d';
     let catalogTab: 'live2d' | 'spine' = activeEngine;
+    let catalogView: 'list' | 'poster' =
+      localStorage.getItem('gal-catalog-view') === 'poster' ? 'poster' : 'list';
     let live2dCount = 0;
     let live2dListBuilt = false;
     let spineListBuilt = false;
@@ -936,6 +1109,27 @@ import { SITE } from '../config';
       }
     }
 
+    function setCatalogView(view: 'list' | 'poster') {
+      catalogView = view;
+      localStorage.setItem('gal-catalog-view', view);
+      listEl?.classList.toggle('is-poster', view === 'poster');
+      root?.querySelectorAll<HTMLElement>('[data-gal-view]').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.galView === view);
+      });
+    }
+
+    function syncStageAvatar(kind: 'live2d' | 'spine', index: number) {
+      const avatarEl = document.getElementById('gal-model-avatar') as HTMLImageElement | null;
+      if (!avatarEl) return;
+      const meta = getModelIconMeta(kind, index);
+      if (meta) {
+        avatarEl.src = `/model-icons/avatars/${meta.avatar}`;
+        avatarEl.removeAttribute('hidden');
+      } else {
+        avatarEl.setAttribute('hidden', '');
+      }
+    }
+
     function setCatalogTab(tab: 'live2d' | 'spine') {
       catalogTab = tab;
       root?.querySelectorAll<HTMLElement>('[data-gal-tab]').forEach((btn) => {
@@ -964,7 +1158,9 @@ import { SITE } from '../config';
       const frag = document.createDocumentFragment();
       spineEntries.forEach((s, idx) => {
         frag.appendChild(
-          buildModelListItem('spine', idx, s.name, s.version, `${s.name} ${s.id} ${s.version}`)
+          buildModelListItem('spine', idx, s.name, s.version, `${s.name} ${s.id} ${s.version}`, {
+            includePoster: true,
+          })
         );
       });
       listEl.appendChild(frag);
@@ -981,7 +1177,9 @@ import { SITE } from '../config';
       const frag = document.createDocumentFragment();
       models.forEach((m) => {
         frag.appendChild(
-          buildModelListItem('live2d', m.index, m.name, m.cubism, `${m.name} ${m.cubism}`)
+          buildModelListItem('live2d', m.index, m.name, m.cubism, `${m.name} ${m.cubism}`, {
+            includePoster: true,
+          })
         );
       });
 
@@ -1070,6 +1268,7 @@ import { SITE } from '../config';
       const costumeBtn = document.getElementById('gal-costume-btn');
       if (nameEl) nameEl.textContent = info.name;
       if (badgeEl) badgeEl.textContent = `${info.cubism} · ${String(info.index + 1).padStart(3, '0')}`;
+      syncStageAvatar('live2d', info.index);
       if (costumeBtn) {
         if (info.costumeCount > 1) costumeBtn.removeAttribute('hidden');
         else costumeBtn.setAttribute('hidden', '');
@@ -1093,6 +1292,7 @@ import { SITE } from '../config';
       const costumeBtn = document.getElementById('gal-costume-btn');
       if (nameEl) nameEl.textContent = info.name;
       if (badgeEl) badgeEl.textContent = `SPINE ${info.version}`;
+      syncStageAvatar('spine', info.index);
       if (costumeBtn) {
         if (info.skins.length > 1) costumeBtn.removeAttribute('hidden');
         else costumeBtn.setAttribute('hidden', '');
@@ -1306,6 +1506,15 @@ import { SITE } from '../config';
           if (t === 'live2d' && !live2dListBuilt) {
             appendLive2DCatalog(getLive2DCatalog());
           }
+        }
+        return;
+      }
+
+      const viewBtn = target.closest<HTMLElement>('[data-gal-view]');
+      if (viewBtn) {
+        const v = viewBtn.dataset.galView;
+        if (v === 'list' || v === 'poster') {
+          setCatalogView(v);
         }
         return;
       }
@@ -1535,6 +1744,7 @@ import { SITE } from '../config';
     searchEl?.addEventListener('input', handleInput);
 
     ensureSpineCatalogBuilt();
+    setCatalogView(catalogView);
     setCatalogTab(activeEngine);
     appendLive2DCatalog(getLive2DCatalog());
 

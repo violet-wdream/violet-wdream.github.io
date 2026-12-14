@@ -6,6 +6,7 @@ import type {
 } from './live2d-player';
 import type { SpineModelInfo } from './spine-player';
 import live2dModelsData from '../data/live2d-models.json';
+import modelIconsData from '../data/model-icons.json';
 
 export const L2D_STORAGE_KEYS = {
   enabled: 'l2d-enabled',
@@ -88,12 +89,30 @@ export function getLive2DCatalog(): ModelListItem[] {
   return cachedLive2DCatalog;
 }
 
+export interface ModelIconMeta {
+  kind: 'live2d' | 'spine';
+  index: number;
+  thumb: string;
+  avatar: string;
+  focus: { x: number; y: number };
+  coverScale: number;
+}
+
+const modelIconMap = new Map<string, ModelIconMeta>(
+  (modelIconsData as ModelIconMeta[]).map((item) => [`${item.kind}:${item.index}`, item])
+);
+
+export function getModelIconMeta(kind: 'live2d' | 'spine', index: number): ModelIconMeta | null {
+  return modelIconMap.get(`${kind}:${index}`) ?? null;
+}
+
 export function buildModelListItem(
   kind: 'live2d' | 'spine',
   index: number,
   name: string,
   ver: string,
-  searchText: string
+  searchText: string,
+  options?: { includePoster?: boolean }
 ): HTMLButtonElement {
   const item = document.createElement('button');
   item.type = 'button';
@@ -102,12 +121,57 @@ export function buildModelListItem(
   item.dataset.index = String(index);
   item.dataset.search = searchText.toLowerCase();
 
+  const iconMeta = getModelIconMeta(kind, index);
   const pad = kind === 'live2d' ? 3 : 2;
-  item.innerHTML = `<span class="l2d-item-idx">${String(index + 1).padStart(pad, '0')}</span><span class="l2d-item-name"></span><span class="l2d-item-ver"></span>`;
-  const nameSpan = item.querySelector('.l2d-item-name');
-  const verSpan = item.querySelector('.l2d-item-ver');
-  if (nameSpan) nameSpan.textContent = name;
-  if (verSpan) verSpan.textContent = ver;
+
+  if (options?.includePoster && iconMeta) {
+    const posterWrap = document.createElement('span');
+    posterWrap.className = 'l2d-poster-media';
+    posterWrap.setAttribute('aria-hidden', 'true');
+    const posterImg = document.createElement('img');
+    posterImg.className = 'l2d-poster-img';
+    posterImg.src = `/model-icons/thumbs/${iconMeta.thumb}`;
+    posterImg.alt = '';
+    posterImg.loading = 'lazy';
+    posterImg.decoding = 'async';
+    const fx = `${iconMeta.focus.x}%`;
+    const fy = `${iconMeta.focus.y}%`;
+    posterImg.style.objectPosition = `${fx} ${fy}`;
+    posterImg.style.transformOrigin = `${fx} ${fy}`;
+    posterImg.style.setProperty('--poster-scale', String(iconMeta.coverScale || 1));
+    posterWrap.appendChild(posterImg);
+    item.appendChild(posterWrap);
+  }
+
+  const idxSpan = document.createElement('span');
+  idxSpan.className = 'l2d-item-idx';
+  idxSpan.textContent = String(index + 1).padStart(pad, '0');
+  item.appendChild(idxSpan);
+
+  const avatarWrap = document.createElement('span');
+  avatarWrap.className = 'l2d-item-avatar-wrap';
+  avatarWrap.setAttribute('aria-hidden', 'true');
+  if (iconMeta) {
+    const avatarImg = document.createElement('img');
+    avatarImg.className = 'l2d-item-avatar';
+    avatarImg.src = `/model-icons/avatars/${iconMeta.avatar}`;
+    avatarImg.alt = '';
+    avatarImg.loading = 'lazy';
+    avatarImg.decoding = 'async';
+    avatarWrap.appendChild(avatarImg);
+  }
+  item.appendChild(avatarWrap);
+
+  const nameSpan = document.createElement('span');
+  nameSpan.className = 'l2d-item-name';
+  nameSpan.textContent = name;
+  item.appendChild(nameSpan);
+
+  const verSpan = document.createElement('span');
+  verSpan.className = 'l2d-item-ver';
+  verSpan.textContent = ver;
+  item.appendChild(verSpan);
+
   return item;
 }
 
