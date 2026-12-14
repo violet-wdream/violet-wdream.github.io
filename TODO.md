@@ -5,8 +5,10 @@ just for my memory.
 - [x] 黄色不太对， 应该是 #8C8900 这个色值 
 - [x] 复刻 particle，把 particle 加入， 首页 welcom 界面 DONE 
 - [x] 模仿 https://endfield.hypergryph.com/#lore 感觉跟 particle 类似， 需要考虑到类似于投影打印一样的过渡操作。 DONE - endfield-lore.html
-- [ ] 2D/3D模型采样点阵算法？
+- [x] 2D
+- [ ] 3D模型采样点阵算法？
 - [ ] 更新 anime 页， 布局大致为  timeline 纵轴， icon - 标题，URL
 - [ ] 新增 game 页， 游戏review
 - [ ] 更新 tool 页
-- [ ] https://ak.hypergryph.com/#more 轮播页复刻
+- [ ] https://ak.hypergryph.com/#more 
+- [ ] assets 中还有未记录到 json 索引的模型
