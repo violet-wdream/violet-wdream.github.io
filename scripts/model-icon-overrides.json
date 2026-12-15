@@ -591,16 +591,16 @@
   },
   "l2d-025-buleisite_3": {
     "avatarBox": [
-      867,
-      409,
-      1019,
-      561
+      743,
+      342,
+      862,
+      461
     ],
     "focus": {
-      "x": 98.2,
-      "y": 54.8
+      "x": 76.6,
+      "y": 52.7
     },
-    "coverScale": 1.65
+    "coverScale": 1.8
   },
   "l2d-026-chaijun_4": {
     "avatarBox": [

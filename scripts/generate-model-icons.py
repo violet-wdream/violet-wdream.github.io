@@ -222,6 +222,27 @@ def analyze_head_landmarks(entry: dict, char_bbox, alpha_full: np.ndarray) -> di
         mouths = filter_valid_boxes(meta.get("mouthDrawableBoxes") or [], char_bbox)
         faces = filter_valid_boxes(meta.get("faceDrawableBoxes") or [], char_bbox)
         hit_boxes = filter_valid_boxes(meta.get("hitAreaBoxes") or [], char_bbox)
+        head_hits = [b for b in hit_boxes if re.search(r"head|face|hair", str(b.get("name", "")), re.I)]
+        body_hits = [b for b in hit_boxes if re.search(r"body|torso|chest", str(b.get("name", "")), re.I)]
+
+        # Reject misplaced eye drawables (e.g. pet/familiar/reflection eyes far from verified Head hitArea)
+        if eyes and head_hits:
+            hx0, hy0, hx1, hy1 = union_box(head_hits)
+            hcx, hcy = (hx0 + hx1) * 0.5, (hy0 + hy1) * 0.5
+            tol = max(72.0, max(hx1 - hx0, hy1 - hy0) * 1.45)
+            eyes = [
+                b
+                for b in eyes
+                if abs((b["x"] + b["w"] * 0.5) - hcx) <= tol and abs((b["y"] + b["h"] * 0.5) - hcy) <= tol
+            ]
+        elif eyes and body_hits:
+            bx0, by0, bx1, by1 = union_box(body_hits)
+            by_limit = by0 + (by1 - by0) * 0.65
+            upper_body_eyes = [b for b in eyes if (b["y"] + b["h"] * 0.5) <= by_limit]
+            if upper_body_eyes:
+                eyes = upper_body_eyes
+            elif (sum(b["y"] + b["h"] * 0.5 for b in eyes) / len(eyes)) > by_limit:
+                eyes = []
 
         if eyes:
             eyes_upper = [b for b in eyes if (b["y"] + b["h"] * 0.5) <= cy0 + ch * 0.72]
@@ -287,7 +308,6 @@ def analyze_head_landmarks(entry: dict, char_bbox, alpha_full: np.ndarray) -> di
                 "brows_count": len(brows),
             }
 
-        head_hits = [b for b in hit_boxes if re.search(r"head|face|hair", str(b.get("name", "")), re.I)]
         if head_hits:
             hx0, hy0, hx1, hy1 = union_box(head_hits)
             hw, hh = max(16.0, hx1 - hx0), max(16.0, hy1 - hy0)
@@ -360,7 +380,7 @@ def analyze_head_landmarks(entry: dict, char_bbox, alpha_full: np.ndarray) -> di
                 hx_ref = sum(b["x"] for b in ref_bones) / len(ref_bones)
                 yaw_bias = clamp((ex - hx_ref) / max(18.0, min(cw, ch) * 0.08), -0.85, 0.85)
 
-            nom_r = max(iod * 2.1 if has_eye_pair else min(cw, ch) * 0.105, 52.0)
+            nom_r = max(iod * 2.25 if has_eye_pair else min(cw, ch) * 0.115, 52.0)
             nom_r = min(nom_r, max(cw, ch) * 0.34, 210.0)
             return {
                 "anchor": (ex, ey),
@@ -423,20 +443,33 @@ def analyze_head_landmarks(entry: dict, char_bbox, alpha_full: np.ndarray) -> di
                 "landmark_score": 0.16,
             }
 
-    # Heuristic fallback from upper silhouette column density
-    top_y0 = int(cy0)
-    top_y1 = min(int(cy1), int(cy0 + ch * 0.38))
-    band = (alpha_full[top_y0:top_y1, int(cx0) : int(cx1)] > 16).astype(np.float32)
+    # Heuristic fallback: scan compact upper silhouette core along empirical head vertical band [16%..44%]
+    nom_r = clamp(min(cw, ch) * 0.072, 46.0, min(140.0, max(cw, ch) * 0.22))
+    band_y0 = int(clamp(round(cy0 + ch * 0.16), 0, CANVAS_SIZE - 2))
+    band_y1 = int(clamp(round(cy0 + ch * 0.44), band_y0 + 2, CANVAS_SIZE))
+    band = (alpha_full[band_y0:band_y1, int(cx0) : int(cx1)] > 24).astype(np.float32)
+    upper_cx = (cx0 + cx1) * 0.5
+    if band.sum() > 20:
+        bx_coords = np.arange(int(cx0), int(cx1), dtype=np.float32)[None, :]
+        upper_cx = float((band * bx_coords).sum() / band.sum())
     col_sum = band.sum(axis=0)
     if col_sum.max() > 0:
-        win = max(5, int(cw) // 10)
+        win = max(9, int(nom_r * 1.4))
         kernel = np.ones(win, dtype=np.float32) / win
         smoothed = np.convolve(col_sum, kernel, mode="same")
-        peak_x = cx0 + float(np.argmax(smoothed))
+        xs_cand = np.arange(int(cx0), int(cx1), dtype=np.float32)
+        center_prior = 0.65 + 0.35 * np.exp(-0.5 * ((xs_cand - upper_cx) / max(64.0, cw * 0.22)) ** 2)
+        peak_x = cx0 + float(np.argmax(smoothed * center_prior))
+        # Find vertical center of densest head slice near peak_x
+        px_l = max(0, int(round(peak_x - cx0 - nom_r * 0.65)))
+        px_r = min(band.shape[1], int(round(peak_x - cx0 + nom_r * 0.65)))
+        row_profile = band[:, px_l:px_r].mean(axis=1)
+        head_slice = np.where(row_profile >= max(0.18, float(row_profile.max()) * 0.52))[0]
+        anchor_y = float(band_y0 + head_slice.mean()) if len(head_slice) > 0 else cy0 + ch * 0.33
     else:
-        peak_x = (cx0 + cx1) * 0.5
-    nom_r = clamp(min(cw, ch) * 0.15, 56.0, min(220.0, max(cw, ch) * 0.38))
-    anchor_y = min(cy1 - nom_r * 0.5, cy0 + nom_r * 1.15)
+        peak_x = upper_cx
+        anchor_y = cy0 + ch * 0.33
+    anchor_y = clamp(anchor_y, cy0 + nom_r * 0.6, cy0 + ch * 0.46)
     return {
         "anchor": (peak_x, anchor_y),
         "eye_mid": None,
@@ -454,8 +487,8 @@ def analyze_head_landmarks(entry: dict, char_bbox, alpha_full: np.ndarray) -> di
 def trace_head_alpha_contour(alpha_max_ds: np.ndarray, pose: dict, char_bbox) -> dict:
     """
     Step 2 & 3 of avatar cropping:
-    Explore surrounding Alpha pixels from head anchor, apply neck-choke & width-jump guards
-    so hair/face/headwear/ears stay connected while torso/weapons/FX remain separated.
+    Explore tight Alpha pixels around head anchor with neck-choke & width-jump guards
+    so tight portrait framing captures face + close hair without ballooning onto large hats/wings/capes.
     """
     hx, hy = pose["anchor"]
     r = float(pose["nom_face_r"])
@@ -466,15 +499,15 @@ def trace_head_alpha_contour(alpha_max_ds: np.ndarray, pose: dict, char_bbox) ->
     ds_hy = hy / DS_FACTOR
     ds_r = max(8.0, r / DS_FACTOR)
 
-    # ROI generous upwards (tall hats/ears/hair), constrained sideways/downwards
-    roi_x0 = max(0, int(math.floor(max(cx0 / DS_FACTOR - 2, ds_hx - ds_r * 3.1))))
-    roi_x1 = min(DS_SIZE, int(math.ceil(min(cx1 / DS_FACTOR + 2, ds_hx + ds_r * 3.1))))
-    roi_y0 = max(0, int(math.floor(max(cy0 / DS_FACTOR - 2, ds_hy - ds_r * 3.4))))
-    roi_y1 = min(DS_SIZE, int(math.ceil(min(cy1 / DS_FACTOR + 1, ds_hy + ds_r * 1.65))))
+    # Focused portrait ROI tightly bound to nominal face scale (curbs runaway cape/twin-tail bloat)
+    roi_x0 = max(0, int(math.floor(max(cx0 / DS_FACTOR - 1, ds_hx - ds_r * 1.65))))
+    roi_x1 = min(DS_SIZE, int(math.ceil(min(cx1 / DS_FACTOR + 1, ds_hx + ds_r * 1.65))))
+    roi_y0 = max(0, int(math.floor(max(cy0 / DS_FACTOR - 1, ds_hy - ds_r * 1.75))))
+    roi_y1 = min(DS_SIZE, int(math.ceil(min(cy1 / DS_FACTOR + 1, ds_hy + ds_r * 1.35))))
 
     if roi_x1 <= roi_x0 + 2 or roi_y1 <= roi_y0 + 2:
         return {
-            "box": clamp_square_box(hx, hy, r * 2.6),
+            "box": clamp_square_box(hx, hy, r * 2.48),
             "cohesion": 0.0,
             "contour_yaw": pose["yaw_bias"],
             "valid": False,
@@ -484,8 +517,7 @@ def trace_head_alpha_contour(alpha_max_ds: np.ndarray, pose: dict, char_bbox) ->
     roi_mask = roi_alpha > 18
 
     # Neck-choke guard below chin level: prevent shoulders/armor from flooding sideways into head contour
-    chin_search_start = max(0, int(round((ds_hy + ds_r * 0.55) - roi_y0)))
-    anchor_col = int(round(ds_hx - roi_x0))
+    chin_search_start = max(0, int(round((ds_hy + ds_r * 0.50) - roi_y0)))
     head_band_y0 = max(0, int(round((ds_hy - ds_r * 0.4) - roi_y0)))
     head_band_y1 = min(roi_mask.shape[0], chin_search_start + 1)
     core_row_widths = roi_mask[head_band_y0:head_band_y1].sum(axis=1)
@@ -498,12 +530,10 @@ def trace_head_alpha_contour(alpha_max_ds: np.ndarray, pose: dict, char_bbox) ->
         if len(row_xs) == 0:
             cutoff_row = ry
             break
-        # Measure contiguous horizontal segment near head center
         rw = float(len(row_xs))
         if rw < neck_min_w:
             neck_min_w = rw
-        # Shoulder flare guard: width expands sharply past neck choke or excessive torso width
-        if ry > chin_search_start + 1 and (rw > max(neck_min_w * 1.85, ref_head_w * 1.55) or rw > ds_r * 4.2):
+        if ry > chin_search_start + 1 and (rw > max(neck_min_w * 1.70, ref_head_w * 1.45) or rw > ds_r * 3.1):
             cutoff_row = ry
             break
     if cutoff_row < roi_mask.shape[0]:
@@ -511,14 +541,14 @@ def trace_head_alpha_contour(alpha_max_ds: np.ndarray, pose: dict, char_bbox) ->
 
     seed_y = int(round(ds_hy - roi_y0))
     seed_x = int(round(ds_hx - roi_x0))
-    head_comp = wavefront_connected(roi_mask, [(seed_y, seed_x)], max_iters=140)
+    head_comp = wavefront_connected(roi_mask, [(seed_y, seed_x)], max_iters=110)
     if not head_comp.any():
         return {
             "box": (
-                int(max(0, round(hx - r * 1.4))),
-                int(max(0, round(hy - r * 1.5))),
-                int(min(CANVAS_SIZE, round(hx + r * 1.4))),
-                int(min(CANVAS_SIZE, round(hy + r * 1.3))),
+                int(max(0, round(hx - r * 1.24))),
+                int(max(0, round(hy - r * 1.20))),
+                int(min(CANVAS_SIZE, round(hx + r * 1.24))),
+                int(min(CANVAS_SIZE, round(hy + r * 1.28))),
             ),
             "cohesion": 0.2,
             "contour_yaw": pose["yaw_bias"],
@@ -526,28 +556,25 @@ def trace_head_alpha_contour(alpha_max_ds: np.ndarray, pose: dict, char_bbox) ->
         }
 
     ys, xs = np.where(head_comp)
-    # Trim ultra-sparse long ribbon/hair filaments at extreme horizontal or bottom fringes
+    # Trim sparse flowing hair/ribbon filaments so core face & hairline determine portrait box
     col_counts = head_comp.sum(axis=0)
     max_col = max(1, int(col_counts.max()))
-    core_cols = np.where(col_counts >= max(2, max_col * 0.14))[0]
+    core_cols = np.where(col_counts >= max(2, max_col * 0.24))[0]
     row_counts = head_comp.sum(axis=1)
     max_row = max(1, int(row_counts.max()))
-    core_rows = np.where(row_counts >= max(2, max_row * 0.14))[0]
+    core_rows = np.where(row_counts >= max(2, max_row * 0.20))[0]
 
     bx0 = int(core_cols.min() if len(core_cols) > 0 else xs.min()) + roi_x0
     bx1 = int((core_cols.max() if len(core_cols) > 0 else xs.max()) + 1) + roi_x0
-    by0 = int(ys.min()) + roi_y0  # preserve full top crown / ears / ahoge / hat tip!
+    by0 = int(core_rows.min() if len(core_rows) > 0 else ys.min()) + roi_y0
     by1 = int((core_rows.max() if len(core_rows) > 0 else ys.max()) + 1) + roi_y0
 
-    # Map back to 1024-space
     fx0, fy0 = float(bx0 * DS_FACTOR), float(by0 * DS_FACTOR)
     fx1, fy1 = float(bx1 * DS_FACTOR), float(by1 * DS_FACTOR)
 
-    # Cohesion: how well-formed the head component is relative to loose pixels inside tight neighborhood
     tight_alpha = (roi_mask.sum() or 1)
     cohesion = clamp(float(head_comp.sum()) / float(tight_alpha), 0.0, 1.0)
 
-    # Contour yaw asymmetry around anchor (face nearer left hair edge => facing left => negative yaw_bias)
     left_span = max(1.0, hx - fx0)
     right_span = max(1.0, fx1 - hx)
     contour_yaw = clamp((left_span - right_span) / max(24.0, (fx1 - fx0) * 0.65), -0.9, 0.9)
@@ -563,8 +590,8 @@ def trace_head_alpha_contour(alpha_max_ds: np.ndarray, pose: dict, char_bbox) ->
 def compose_adaptive_avatar_box(pose: dict, contour: dict, char_bbox) -> tuple:
     """
     Step 4 & 5 of avatar cropping:
-    Build a square crop around hair/face/headwear contour with balanced headroom,
-    then fine-tune framing using yaw facing lead-room & head tilt compensation.
+    Compose a tight portrait-grade square crop empirically calibrated around face/hairline
+    while anchoring eyes/face height cleanly and applying yaw/tilt framing balance.
     """
     cx0, cy0, cx1, cy1 = char_bbox
     cw = max(1.0, float(cx1 - cx0))
@@ -573,45 +600,36 @@ def compose_adaptive_avatar_box(pose: dict, contour: dict, char_bbox) -> tuple:
     nom_r = float(pose["nom_face_r"])
     fx0, fy0, fx1, fy1 = contour["box"]
 
-    head_w = max(nom_r * 1.85, fx1 - fx0)
-    head_h = max(nom_r * 2.0, fy1 - fy0)
-
-    # Base square size accommodates hair width & crown-to-chin with ~10% headroom + ~14% chin room
+    # Bound contour contribution tightly around nominal face radius (calibrated ~2.5x ratio)
+    contour_w = clamp(fx1 - fx0, nom_r * 1.9, nom_r * 2.75)
+    contour_h = clamp(fy1 - fy0, nom_r * 1.9, nom_r * 2.85)
     tilt_rad = math.radians(abs(pose["tilt_deg"]))
-    tilt_scale = 1.0 + 0.12 * math.sin(tilt_rad)
-    raw_side = max(head_w * 1.18, head_h * 1.16, nom_r * 2.45) * tilt_scale
+    tilt_scale = 1.0 + 0.08 * math.sin(tilt_rad)
 
-    # Guard against runaway headwear/wings blowing up crop vs giant-capes while avoiding cramped mini crops
-    max_reasonable = min(CANVAS_SIZE * 0.85, max(cw, ch) * 0.78, max(nom_r * 4.4, 480.0))
-    side = clamp(raw_side, max(96.0, nom_r * 1.9), max(140.0, max_reasonable))
+    base_side = nom_r * 2.48
+    contour_side = max(contour_w * 1.02, contour_h * 1.00)
+    raw_side = (base_side * 0.68 + contour_side * 0.32) * tilt_scale
 
-    # Effective yaw blends parameter/eye-pair orientation and hair contour asymmetry
-    yaw = pose["yaw_bias"] if abs(pose["yaw_bias"]) >= 0.08 else contour["contour_yaw"] * 0.65
+    min_side = max(96.0, nom_r * 2.0)
+    max_reasonable = min(CANVAS_SIZE * 0.65, max(cw, ch) * 0.55, max(nom_r * 3.05, 290.0))
+    side = clamp(raw_side, min_side, max(min_side, max_reasonable))
 
-    # Vertical framing: anchor eyes around 40-44% of square height, while keeping crown inside top padding
-    crown_target_top = fy0 - side * 0.075
-    if pose["eye_mid"] is not None:
-        eye_y = pose["eye_mid"][1]
-        # Balance eye line at 42% height vs crown top headroom
-        eye_based_top = eye_y - side * 0.42
-        y0_ideal = eye_based_top * 0.60 + crown_target_top * 0.40
-    else:
-        y0_ideal = crown_target_top * 0.55 + (hy - side * 0.43) * 0.45
+    yaw = pose["yaw_bias"] if abs(pose["yaw_bias"]) >= 0.08 else contour["contour_yaw"] * 0.55
 
-    # Keep anchor from dropping below chin zone or rising above top 14%
-    y0_ideal = clamp(y0_ideal, hy - side * 0.80, hy - side * 0.18)
+    # Anchor eye/head reference around upper ~43% of avatar square, mildly guided by tight hairline top
+    anchor_based_top = hy - side * 0.43
+    crown_based_top = fy0 - side * 0.06
+    y0_ideal = anchor_based_top * 0.78 + crown_based_top * 0.22
+    y0_ideal = clamp(y0_ideal, hy - side * 0.70, hy - side * 0.22)
     crop_cy = y0_ideal + side * 0.50
 
-    # Horizontal framing: center between face anchor & hair contour, plus slight gaze lead-room shift
     contour_cx = (fx0 + fx1) * 0.5
-    base_cx = hx * 0.62 + contour_cx * 0.38
-    crop_cx = base_cx + yaw * side * 0.045
-    # Guarantee face anchor stays comfortably inside middle 66% horizontally
-    crop_cx = clamp(crop_cx, hx - side * 0.30, hx + side * 0.30)
+    base_cx = hx * 0.78 + contour_cx * 0.22
+    crop_cx = base_cx + yaw * side * 0.04
+    crop_cx = clamp(crop_cx, hx - side * 0.24, hx + side * 0.24)
 
-    # Tilt compensation: shift slightly toward tilted upper corner
     if abs(pose["tilt_deg"]) > 5.0:
-        crop_cy -= math.sin(tilt_rad) * side * 0.03
+        crop_cy -= math.sin(tilt_rad) * side * 0.025
 
     box = clamp_square_box(crop_cx, crop_cy, side)
     return box, {
@@ -624,9 +642,9 @@ def compose_adaptive_avatar_box(pose: dict, contour: dict, char_bbox) -> tuple:
 
 def compute_subject_focus(entry: dict, raw_bbox, avatar_box, pose: dict, alpha_full: np.ndarray, alpha_mean_ds: np.ndarray):
     """
-    Upgraded full-illustration focus:
-    Alpha-weighted visual center over the main connected body core, filtering out detached props,
-    thin weapon protrusions, and translucent effects/aura.
+    Upgraded full-illustration focus & poster zoom:
+    Combines connected Alpha-weighted upper-torso centroid with empirically calibrated bust-up framing
+    relative to calibrated head position and constant perceptual head-scale coverScale.
     """
     if raw_bbox is None:
         return {"x": 50.0, "y": 25.0}, 1.0, {"subjectRatio": 0.0, "accessoryRatio": 0.0, "mode": "empty"}
@@ -635,6 +653,8 @@ def compute_subject_focus(entry: dict, raw_bbox, avatar_box, pose: dict, alpha_f
     rw = max(1.0, float(rx1 - rx0))
     rh = max(1.0, float(ry1 - ry0))
     ax0, ay0, ax1, ay1 = avatar_box
+    acx = (ax0 + ax1) * 0.5
+    acy = (ay0 + ay1) * 0.5
     hx, hy = pose["anchor"]
     head_s = max(64.0, float(max(ax1 - ax0, ay1 - ay0)))
 
@@ -648,7 +668,6 @@ def compute_subject_focus(entry: dict, raw_bbox, avatar_box, pose: dict, alpha_f
     local_fill = box_mean_filter(dense.astype(np.float32), radius=3)
     core_mask = dense & (local_fill >= 0.28)
 
-    # Collect reliable anatomical seeds (head + torso hitAreas / spine torsoBones)
     seeds_yx = [(hy / DS_FACTOR, hx / DS_FACTOR)]
     meta = entry.get("meta") or {}
     if entry.get("kind") == "live2d":
@@ -662,7 +681,6 @@ def compute_subject_focus(entry: dict, raw_bbox, avatar_box, pose: dict, alpha_f
             if rx0 <= tx <= rx1 and ry0 <= ty <= ry1:
                 seeds_yx.append((ty / DS_FACTOR, tx / DS_FACTOR))
 
-    # Downward torso ray probe directly beneath head center (handles thin waist bridges)
     probe_x = int(clamp(round(hx / DS_FACTOR), 0, DS_SIZE - 1))
     probe_y0 = int(clamp(round(hy / DS_FACTOR), 0, DS_SIZE - 1))
     probe_y1 = int(clamp(round((hy + head_s * 1.45) / DS_FACTOR), probe_y0 + 1, DS_SIZE))
@@ -673,7 +691,6 @@ def compute_subject_focus(entry: dict, raw_bbox, avatar_box, pose: dict, alpha_f
     subject_mask = wavefront_connected(core_mask, seeds_yx, max_iters=280)
     subject_mass = float(alpha_mean_ds[subject_mask].sum())
 
-    # Relax thickness filter once if sprite is heavily stylized/thin so core holds meaningful body mass
     mode = "alpha-core-connected"
     if subject_mass < total_mass * 0.16:
         subject_mask = wavefront_connected(alpha_mean_ds >= 0.12, seeds_yx, max_iters=280)
@@ -689,48 +706,75 @@ def compute_subject_focus(entry: dict, raw_bbox, avatar_box, pose: dict, alpha_f
     subject_ratio = clamp(subject_mass / total_mass, 0.0, 1.0)
     accessory_ratio = clamp(accessory_mass / total_mass, 0.0, 1.0)
 
-    # Weighted visual centroid over connected core subject with subtle upper-torso portrait bias
     sy, sx = np.where(subject_mask)
     px_x = (sx.astype(np.float32) + 0.5) * DS_FACTOR
     px_y = (sy.astype(np.float32) + 0.5) * DS_FACTOR
     alpha_w = alpha_mean_ds[sy, sx]
 
-    # Upper-body visual priority curve: peaks along upper torso/shoulders below head, softly tapers down legs
-    subj_y0 = float(px_y.min())
-    subj_y1 = float(px_y.max())
+    subj_x0, subj_x1 = float(px_x.min()), float(px_x.max())
+    subj_y0, subj_y1 = float(px_y.min()), float(px_y.max())
+    subj_w = max(32.0, subj_x1 - subj_x0)
     subj_h = max(64.0, subj_y1 - subj_y0)
-    torso_target_y = min(subj_y1, hy + head_s * 0.48)
-    dy_norm = (px_y - torso_target_y) / max(80.0, subj_h * 0.48)
-    portrait_prior = 0.42 + 0.58 * np.exp(-0.5 * (dy_norm ** 2))
 
-    # Mild horizontal core concentration around head-torso vertical axis limits long cape asymmetry pull
-    dx_norm = (px_x - hx) / max(96.0, rw * 0.38)
-    horiz_prior = 0.55 + 0.45 * np.exp(-0.5 * (dx_norm ** 2))
+    # Upper-body bust-up target empirically sits ~18% of character height below head center
+    bust_target_y = clamp(acy + rh * 0.18, ry0 + rh * 0.10, ry0 + rh * 0.88)
+    dy_norm = (px_y - bust_target_y) / max(64.0, rh * 0.24)
+    portrait_prior = 0.20 + 0.80 * np.exp(-0.5 * (dy_norm ** 2))
+    dx_norm = (px_x - acx) / max(64.0, rw * 0.28)
+    horiz_prior = 0.30 + 0.70 * np.exp(-0.5 * (dx_norm ** 2))
 
     weights = alpha_w * portrait_prior * horiz_prior
     w_sum = float(weights.sum()) or 1.0
-    focus_x = float((px_x * weights).sum() / w_sum)
-    focus_y = float((px_y * weights).sum() / w_sum)
+    core_fx = float((px_x * weights).sum() / w_sum)
+    core_fy = float((px_y * weights).sum() / w_sum)
 
-    # Stabilize focus near upper torso + head axis
-    focus_x = focus_x * 0.72 + hx * 0.28
-    focus_y = focus_y * 0.75 + min(ry1, hy + head_s * 0.45) * 0.25
+    # Blend connected core centroid tightly with bust-up head axis
+    focus_x = acx * 0.68 + core_fx * 0.32
+    focus_y = bust_target_y * 0.74 + core_fy * 0.26
 
-    fx_pct = round(clamp(((focus_x - rx0) / rw) * 100.0, 0.0, 100.0), 1)
-    fy_pct = round(clamp(((focus_y - ry0) / rh) * 100.0, 0.0, 100.0), 1)
-
-    # Adaptive cover zoom when props/weapons bloat raw_bbox around a small character core
-    subj_x0, subj_x1 = float(px_x.min()), float(px_x.max())
-    subj_w = max(32.0, subj_x1 - subj_x0)
-    head_ratio = head_s / max(1.0, min(rw, rh))
+    # Perceptual constant-head-scale zoom for 132x164 portrait poster cards (~28.5% of character height)
+    head_rh_ratio = clamp(head_s / rh, 0.08, 0.50)
+    base_zoom = 0.285 / head_rh_ratio
     core_area_ratio = (subj_w * subj_h) / max(1.0, rw * rh)
+    if core_area_ratio < 0.30 and accessory_ratio > 0.35:
+        base_zoom = max(base_zoom, 1.45 + accessory_ratio * 0.75)
+    # Snap nicely to 0.05 increments in [1.00 .. 2.35]
+    cover_scale = round(round(clamp(base_zoom, 1.0, 2.35) * 20.0) / 20.0, 2)
 
-    cover_scale = 1.0
-    if head_ratio < 0.145:
-        cover_scale = max(cover_scale, 0.175 / max(0.05, head_ratio))
-    if core_area_ratio < 0.34 and accessory_ratio > 0.30:
-        cover_scale = max(cover_scale, min(2.2, 1.0 + accessory_ratio * 1.1))
-    cover_scale = round(clamp(cover_scale, 1.0, 2.4), 2)
+    # Guard focus (fx, fy) against CSS object-fit: cover + transform: scale() clipping head out of 132x164 card:
+    # Exact mapping: screen_u = u_frac * span_norm * scale - focus_frac * (span_norm * scale - 1.0)
+    card_aspect = 132.0 / 164.0
+    ch_norm = max(1.0, (rh / rw) * card_aspect)
+    cw_norm = max(1.0, (rw / rh) / card_aspect)
+    fy_frac = clamp((focus_y - ry0) / rh, 0.0, 1.0)
+    fx_frac = clamp((focus_x - rx0) / rw, 0.0, 1.0)
+
+    # Vertical safety: keep head crown (ay0) & face anchor inside top margin [3% .. 88%]
+    eff_h = cover_scale * ch_norm
+    if eff_h > 1.01:
+        u_crown = clamp((ay0 - ry0) / rh, 0.0, 0.85)
+        u_chin = clamp((ay1 - ry0) / rh, u_crown + 0.05, 1.0)
+        max_fy = clamp((eff_h * u_crown - 0.03) / (eff_h - 1.0), 0.0, 1.0)
+        min_fy = clamp((eff_h * u_chin - 0.90) / (eff_h - 1.0), 0.0, 1.0)
+        if min_fy <= max_fy:
+            fy_frac = clamp(fy_frac, min_fy, max_fy)
+        else:
+            fy_frac = max_fy
+
+    # Horizontal safety: keep avatar box left/right edges inside [3% .. 97%] for edge scenes like buleisite_3
+    eff_w = cover_scale * cw_norm
+    if eff_w > 1.01:
+        u_left = clamp((ax0 - rx0) / rw, 0.0, 0.95)
+        u_right = clamp((ax1 - rx0) / rw, u_left + 0.04, 1.0)
+        max_fx = clamp((eff_w * u_left - 0.03) / (eff_w - 1.0), 0.0, 1.0)
+        min_fx = clamp((eff_w * u_right - 0.97) / (eff_w - 1.0), 0.0, 1.0)
+        if min_fx <= max_fx:
+            fx_frac = clamp(fx_frac, min_fx, max_fx)
+        else:
+            fx_frac = clamp((min_fx + max_fx) * 0.5, 0.0, 1.0)
+
+    fx_pct = round(fx_frac * 100.0, 1)
+    fy_pct = round(fy_frac * 100.0, 1)
 
     focus_meta = {
         "subjectRatio": round(subject_ratio, 3),
@@ -837,6 +881,13 @@ def load_thresholds(args) -> dict:
     return thresholds
 
 
+def safe_rel_url(target: Path, base: Path) -> str:
+    try:
+        return os.path.relpath(target, base).replace("\\", "/")
+    except ValueError:
+        return target.resolve().as_uri()
+
+
 def build_review_html(
     manifest: list,
     out_pub: Path,
@@ -847,9 +898,9 @@ def build_review_html(
     initial_overrides: dict,
 ):
     html_path.parent.mkdir(parents=True, exist_ok=True)
-    rel_pub = os.path.relpath(out_pub, html_path.parent).replace("\\", "/")
-    rel_raw = os.path.relpath(raw_dir, html_path.parent).replace("\\", "/")
-    rel_drafts = os.path.relpath(drafts_dir, html_path.parent).replace("\\", "/")
+    rel_pub = safe_rel_url(out_pub, html_path.parent)
+    rel_raw = safe_rel_url(raw_dir, html_path.parent)
+    rel_drafts = safe_rel_url(drafts_dir, html_path.parent)
 
     items_payload = []
     for m in manifest:

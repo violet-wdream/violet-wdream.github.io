@@ -337,6 +337,32 @@ const CAPTURE_HTML = `<!doctype html>
       };
     }
 
+    function measureCanvasVisibleBox(canvas) {
+      const dim = 128;
+      const probe = document.createElement('canvas');
+      probe.width = dim;
+      probe.height = dim;
+      const ctx = probe.getContext('2d');
+      if (!ctx) return null;
+      ctx.clearRect(0, 0, dim, dim);
+      ctx.drawImage(canvas, 0, 0, dim, dim);
+      const data = ctx.getImageData(0, 0, dim, dim).data;
+      let x0 = dim, y0 = dim, x1 = -1, y1 = -1;
+      for (let y = 0; y < dim; y++) {
+        for (let x = 0; x < dim; x++) {
+          if (data[(y * dim + x) * 4 + 3] > 10) {
+            if (x < x0) x0 = x;
+            if (y < y0) y0 = y;
+            if (x > x1) x1 = x;
+            if (y > y1) y1 = y;
+          }
+        }
+      }
+      if (x1 < x0 || y1 < y0) return null;
+      const s = 1024 / dim;
+      return { x: x0 * s, y: y0 * s, w: (x1 - x0 + 1) * s, h: (y1 - y0 + 1) * s };
+    }
+
     window.__captureApp = {
       l2dCount: l2dModels.length,
       spineCount: spineModels.length,
@@ -379,10 +405,31 @@ const CAPTURE_HTML = `<!doctype html>
         await sleep(450);
         await nextFrames(5);
         const app = l2dPlayer.app;
-        if (!app || !l2dPlayer.currentModel) {
+        const model = l2dPlayer.currentModel;
+        if (!app || !model) {
           throw new Error('Live2D model failed to mount');
         }
         app.renderer.render(app.stage);
+        // Auto-fit models whose visible rendered pixels clip the 1024x1024 stage edges (ignoring huge invisible meshes)
+        for (let pass = 0; pass < 2; pass++) {
+          const vb = measureCanvasVisibleBox(app.canvas);
+          if (!vb) break;
+          const touchesEdge = vb.x <= 8 || vb.y <= 8 || vb.x + vb.w >= 1016 || vb.y + vb.h >= 1016;
+          if (!touchesEdge) break;
+          if (vb.w > 930 || vb.h > 930 || pass === 1) {
+            const fit = Math.min(0.92, 920 / Math.max(1, vb.w), 920 / Math.max(1, vb.h));
+            model.scale.set(model.scale.x * fit);
+            app.renderer.render(app.stage);
+            const vb2 = measureCanvasVisibleBox(app.canvas) || vb;
+            model.x += 512 - (vb2.x + vb2.w / 2);
+            model.y += 512 - (vb2.y + vb2.h / 2);
+          } else {
+            model.x += 512 - (vb.x + vb.w / 2);
+            model.y += 512 - (vb.y + vb.h / 2);
+          }
+          await nextFrames(2);
+          app.renderer.render(app.stage);
+        }
         const meta = extractLive2DMeta(l2dPlayer);
         const info = l2dPlayer.getModelInfo();
         const dataUrl = app.canvas.toDataURL('image/png');

@@ -24,3 +24,5 @@ dist/
 !.env.example
 /assets/
 /.tmp-model-captures/
+__pycache__/
+*.pyc
