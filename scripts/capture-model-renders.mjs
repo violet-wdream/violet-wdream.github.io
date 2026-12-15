@@ -183,6 +183,9 @@ const CAPTURE_HTML = `<!doctype html>
       const hitAreaBoxes = [];
       const eyeDrawableBoxes = [];
       const faceDrawableBoxes = [];
+      const mouthDrawableBoxes = [];
+      const browDrawableBoxes = [];
+      const headParams = {};
 
       if (lt && typeof internal.getDrawableBounds === 'function') {
         const hitAreas = internal.hitAreas || {};
@@ -199,6 +202,36 @@ const CAPTURE_HTML = `<!doctype html>
         }
 
         const core = internal.coreModel;
+        if (core) {
+          const paramNames = [
+            'ParamAngleX',
+            'ParamAngleY',
+            'ParamAngleZ',
+            'ParamBodyAngleX',
+            'PARAM_ANGLE_X',
+            'PARAM_ANGLE_Y',
+            'PARAM_ANGLE_Z',
+            'PARAM_BODY_ANGLE_X',
+          ];
+          for (const pName of paramNames) {
+            try {
+              if (
+                typeof core.getParameterIndex === 'function' &&
+                typeof core.getParameterValueByIndex === 'function'
+              ) {
+                const pIdx = core.getParameterIndex(pName);
+                if (pIdx >= 0) {
+                  const val = Number(core.getParameterValueByIndex(pIdx));
+                  if (Number.isFinite(val)) headParams[pName] = val;
+                }
+              } else if (typeof core.getParamFloat === 'function') {
+                const val = Number(core.getParamFloat(pName));
+                if (Number.isFinite(val) && val !== 0) headParams[pName] = val;
+              }
+            } catch {}
+          }
+        }
+
         let ids = [];
         if (core?._model?.drawables?.ids) {
           ids = Array.from(core._model.drawables.ids);
@@ -207,19 +240,28 @@ const CAPTURE_HTML = `<!doctype html>
         }
         const excludeRe = /weapon|gun|sword|rig|ship|bg|back|shadow|effect|fx|hand|arm|leg|foot|shoe|thigh|breast|chest|skirt|dress|cape|wing|tail/i;
         const eyeRe = /(?:^|[_-])(eye|iris|pupil|eyeball|eyebrow|brow|lash|sclera)|eye(?:_?[lr])?$/i;
+        const browRe = /eyebrow|brow/i;
+        const mouthRe = /mouth|lip|tongue|teeth/i;
         const faceRe = /face|head(?:_?skin|base)?|mouth|lip|nose|cheek|blush/i;
         for (let i = 0; i < ids.length; i++) {
           const id = String(ids[i] || '');
           if (!id || excludeRe.test(id)) continue;
           const isEye = eyeRe.test(id) || /eye/i.test(id);
+          const isBrow = browRe.test(id);
+          const isMouth = mouthRe.test(id);
           const isFace = faceRe.test(id);
           if (!isEye && !isFace) continue;
           try {
             const b = internal.getDrawableBounds(i);
             const rect = transformBoxToStage(model, lt, b);
             if (!rect || rect.w < 2 || rect.h < 2) continue;
-            if (isEye && !/hair|bang/i.test(id)) {
+            if (isBrow && !/hair|bang/i.test(id)) {
+              browDrawableBoxes.push({ id, ...rect });
+            } else if (isEye && !/hair|bang/i.test(id)) {
               eyeDrawableBoxes.push({ id, ...rect });
+            } else if (isMouth && !/hair|hat/i.test(id)) {
+              mouthDrawableBoxes.push({ id, ...rect });
+              faceDrawableBoxes.push({ id, ...rect });
             } else if (isFace && !/hair|hat|ear|horn|halo|crown/i.test(id)) {
               faceDrawableBoxes.push({ id, ...rect });
             }
@@ -232,7 +274,10 @@ const CAPTURE_HTML = `<!doctype html>
         modelBounds: { x: mb.x, y: mb.y, w: mb.width, h: mb.height },
         hitAreaBoxes,
         eyeDrawableBoxes,
+        browDrawableBoxes: browDrawableBoxes.slice(0, 24),
+        mouthDrawableBoxes: mouthDrawableBoxes.slice(0, 24),
         faceDrawableBoxes: faceDrawableBoxes.slice(0, 60),
+        headParams,
       };
     }
 
@@ -262,20 +307,32 @@ const CAPTURE_HTML = `<!doctype html>
       });
 
       const bones = [];
+      const torsoBones = [];
       const headRe = /head|face|eye|brow|mouth|neck|hair|chin|ear/i;
+      const torsoRe = /torso|chest|spine|body|rib|upper|waist|pelvis/i;
       const excludeRe = /weapon|gun|sword|bg|back|shadow|fx|effect|hand|foot|leg|hip|tail|wing/i;
       for (const bone of skel.bones || []) {
         const name = String(bone?.data?.name || '');
         if (!name || excludeRe.test(name)) continue;
+        const p = toPx(bone.worldX, bone.worldY);
+        const a = Number(bone.a);
+        const c = Number(bone.c);
+        // Spine world Y is up, screen Y is down -> screen-space vector of bone +X axis is (a, -c)
+        const rotationDeg =
+          Number.isFinite(a) && Number.isFinite(c) && (a !== 0 || c !== 0)
+            ? Number(((Math.atan2(-c, a) * 180) / Math.PI).toFixed(2))
+            : null;
         if (headRe.test(name)) {
-          const p = toPx(bone.worldX, bone.worldY);
-          bones.push({ name, x: p.x, y: p.y });
+          bones.push({ name, x: p.x, y: p.y, rotationDeg });
+        } else if (torsoRe.test(name)) {
+          torsoBones.push({ name, x: p.x, y: p.y });
         }
       }
 
       return {
         worldBounds: bounds,
         headBones: bones,
+        torsoBones,
       };
     }
 

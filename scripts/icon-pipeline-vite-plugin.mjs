@@ -1,0 +1,440 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+};
+
+function sendJson(res, statusCode, payload) {
+  res.statusCode = statusCode;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(payload));
+}
+
+function readJsonBody(req, maxBytes = 2 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        reject(new Error('Request payload too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        const raw = Buffer.concat(chunks).toString('utf8').trim();
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function safeReadJson(filePath, fallback = null) {
+  try {
+    if (!fs.existsSync(filePath)) return fallback;
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
+
+export function iconPipelineDevPlugin() {
+  const rootDir = process.cwd();
+  const assetsDir = path.resolve(rootDir, 'assets');
+  const capturesDir = path.resolve(rootDir, '.tmp-model-captures');
+  const rawDir = path.join(capturesDir, 'raw');
+  const capturesJsonPath = path.join(capturesDir, 'captures.json');
+  const queuesJsonPath = path.join(capturesDir, 'review-queues.json');
+  const overridesPath = path.resolve(rootDir, 'scripts', 'model-icon-overrides.json');
+  const l2dModelsPath = path.resolve(rootDir, 'src', 'data', 'live2d-models.json');
+  const spineModelsPath = path.resolve(rootDir, 'src', 'data', 'spine-models.json');
+  const outManifestPath = path.resolve(rootDir, 'src', 'data', 'model-icons.json');
+
+  let activeChild = null;
+  let jobCounter = 0;
+  let finalizedCompleted = false;
+  let lastJob = {
+    id: 0,
+    task: null, // capture | generate | finalize
+    status: 'idle', // idle | running | done | error | killed
+    exitCode: null,
+    startedAt: null,
+    finishedAt: null,
+    progress: { completed: 0, total: 0, percent: 0, label: '' },
+    logs: [],
+  };
+
+  function getExpectedModelCount() {
+    const l2d = safeReadJson(l2dModelsPath, []);
+    const spine = safeReadJson(spineModelsPath, []);
+    return (Array.isArray(l2d) ? l2d.length : 0) + (Array.isArray(spine) ? spine.length : 0);
+  }
+
+  function updateProgressFromLine(part) {
+    if (lastJob.task === 'capture') {
+      const m = part.match(/^\[(l2d|spine)\s+(\d+)\]/i);
+      if (m) {
+        if (part.includes('captured') || part.includes('cached') || part.includes('ERROR')) {
+          lastJob.progress.completed += 1;
+        }
+        lastJob.progress.label = `${m[1].toUpperCase()} #${m[2]}`;
+      }
+      if (fs.existsSync(rawDir)) {
+        const rawFiles = fs.readdirSync(rawDir).filter((f) => f.endsWith('.png')).length;
+        if (rawFiles > lastJob.progress.completed) {
+          lastJob.progress.completed = Math.min(rawFiles, lastJob.progress.total || rawFiles);
+        }
+      }
+    } else if (lastJob.task === 'generate' || lastJob.task === 'finalize') {
+      const m = part.match(/^\[gen\]\s+(\d+)\/(\d+)\s+(\S+)\s+(\S+)/);
+      if (m) {
+        lastJob.progress.completed = Number(m[1]);
+        lastJob.progress.total = Number(m[2]);
+        lastJob.progress.label = `${m[3]} (${m[4]})`;
+      }
+    }
+
+    if (lastJob.progress.total > 0) {
+      lastJob.progress.percent = Math.min(
+        100,
+        Math.round((lastJob.progress.completed / lastJob.progress.total) * 100)
+      );
+    }
+  }
+
+  function appendLog(line) {
+    const text = String(line || '').replace(/\r/g, '');
+    for (const part of text.split('\n')) {
+      if (!part) continue;
+      updateProgressFromLine(part);
+      lastJob.logs.push(part);
+      if (lastJob.logs.length > 500) {
+        lastJob.logs.shift();
+      }
+    }
+  }
+
+  function startProcess(taskName, command, args, targetTotal = 0) {
+    if (activeChild) {
+      return { ok: false, error: `已有任务正在运行 (${lastJob.task})` };
+    }
+    if (taskName === 'capture' || taskName === 'generate') {
+      finalizedCompleted = false;
+    }
+
+    const id = ++jobCounter;
+    lastJob = {
+      id,
+      task: taskName,
+      status: 'running',
+      exitCode: null,
+      startedAt: new Date().toISOString(),
+      finishedAt: null,
+      progress: { completed: 0, total: targetTotal, percent: 0, label: '启动中...' },
+      logs: [`$ ${command} ${args.join(' ')}`],
+    };
+
+    const child = spawn(command, args, {
+      cwd: rootDir,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+    });
+    activeChild = child;
+
+    child.stdout?.on('data', (buf) => appendLog(buf.toString('utf8')));
+    child.stderr?.on('data', (buf) => appendLog(buf.toString('utf8')));
+    child.on('error', (err) => {
+      appendLog(`[error] ${err.message}`);
+      lastJob.status = 'error';
+      lastJob.finishedAt = new Date().toISOString();
+      if (activeChild === child) activeChild = null;
+    });
+    child.on('close', (code, signal) => {
+      lastJob.exitCode = code;
+      lastJob.finishedAt = new Date().toISOString();
+      if (lastJob.status === 'running') {
+        lastJob.status = code === 0 ? 'done' : signal ? 'killed' : 'error';
+      }
+      if (lastJob.status === 'done') {
+        lastJob.progress.percent = 100;
+        if (lastJob.progress.total > 0) {
+          lastJob.progress.completed = lastJob.progress.total;
+        }
+        if (taskName === 'finalize') {
+          finalizedCompleted = true;
+        }
+      }
+      appendLog(`[exit] code=${code ?? 'null'}${signal ? ` signal=${signal}` : ''}`);
+      if (activeChild === child) activeChild = null;
+    });
+
+    return { ok: true, job: lastJob };
+  }
+
+  function buildGenerateArgs(body = {}) {
+    const high = Number(body.highThreshold ?? 0.78);
+    const med = Number(body.mediumThreshold ?? 0.48);
+    if (!Number.isFinite(high) || !Number.isFinite(med) || !(0 < med && med < high && high <= 1)) {
+      throw new Error('阈值无效：需满足 0 < medium < high <= 1.0');
+    }
+    const args = [
+      'scripts/generate-model-icons.py',
+      '--captures-dir',
+      '.tmp-model-captures',
+      '--out-public-dir',
+      'public/model-icons',
+      '--out-manifest',
+      'src/data/model-icons.json',
+      '--overrides',
+      'scripts/model-icon-overrides.json',
+      '--review-html',
+      '.tmp-model-captures/review.html',
+      '--queue-manifest',
+      '.tmp-model-captures/review-queues.json',
+      '--high-threshold',
+      String(high),
+      '--medium-threshold',
+      String(med),
+    ];
+    if (body.pruneLow === false) {
+      args.push('--no-prune-low');
+    }
+    return args;
+  }
+
+  function summarizeCaptures() {
+    const rawCaptures = safeReadJson(capturesJsonPath, []);
+    if (!Array.isArray(rawCaptures)) return [];
+    return rawCaptures.map((c) => {
+      const m = c.meta || {};
+      return {
+        kind: c.kind,
+        index: c.index,
+        name: c.name,
+        id: c.id || null,
+        cubism: c.cubism || null,
+        pngFile: c.pngFile || null,
+        error: c.error || null,
+        stats: {
+          eyes: Array.isArray(m.eyeDrawableBoxes) ? m.eyeDrawableBoxes.length : 0,
+          faces: Array.isArray(m.faceDrawableBoxes) ? m.faceDrawableBoxes.length : 0,
+          hitAreas: Array.isArray(m.hitAreaBoxes) ? m.hitAreaBoxes.length : 0,
+          headBones: Array.isArray(m.headBones) ? m.headBones.length : 0,
+          torsoBones: Array.isArray(m.torsoBones) ? m.torsoBones.length : 0,
+        },
+      };
+    });
+  }
+
+  return {
+    name: 'icon-pipeline-dev-api',
+    configureServer(server) {
+      server.middlewares.use('/__api/icon-pipeline/files', (req, res, next) => {
+        if (req.method !== 'GET') return next();
+        const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+        const target = path.resolve(capturesDir, '.' + urlPath);
+        if (!target.startsWith(capturesDir + path.sep) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
+          res.statusCode = 404;
+          res.end('Not found');
+          return;
+        }
+        const ext = path.extname(target).toLowerCase();
+        res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+        res.setHeader('Cache-Control', 'no-store');
+        fs.createReadStream(target).pipe(res);
+      });
+
+      server.middlewares.use('/__api/icon-pipeline', async (req, res, next) => {
+        const subUrl = (req.url || '/').split('?')[0];
+
+        if (req.method === 'GET' && subUrl === '/status') {
+          let rawCount = 0;
+          if (fs.existsSync(rawDir)) {
+            rawCount = fs.readdirSync(rawDir).filter((f) => f.endsWith('.png')).length;
+          }
+          const capturesSummary = summarizeCaptures();
+          const queues = safeReadJson(queuesJsonPath, null);
+          const overrides = safeReadJson(overridesPath, {});
+          const published = safeReadJson(outManifestPath, []);
+          const publishedItems = Array.isArray(published) ? published : [];
+
+          return sendJson(res, 200, {
+            devApiOnline: true,
+            assetsExists: fs.existsSync(assetsDir),
+            expectedTotal: getExpectedModelCount(),
+            capturesReady: fs.existsSync(capturesJsonPath) && capturesSummary.length > 0,
+            captures: capturesSummary,
+            rawCount,
+            publishedCount: publishedItems.length,
+            publishedItems,
+            overridesCount: overrides && typeof overrides === 'object' ? Object.keys(overrides).length : 0,
+            overrides: overrides || {},
+            queues,
+            finalizedCompleted,
+            job: lastJob,
+          });
+        }
+
+        if (req.method === 'POST' && subUrl === '/capture') {
+          if (!fs.existsSync(assetsDir)) {
+            return sendJson(res, 400, { ok: false, error: '未检测到根目录 assets/ 模型资源目录' });
+          }
+          let body = {};
+          try {
+            body = await readJsonBody(req);
+          } catch (err) {
+            return sendJson(res, 400, { ok: false, error: err.message });
+          }
+          const args = ['scripts/capture-model-renders.mjs'];
+          let targetTotal = getExpectedModelCount();
+          if (body.mode === 'custom') {
+            const l2dStr = String(body.l2d || '').trim();
+            const spineStr = String(body.spine || '').trim();
+            if (!l2dStr && !spineStr) {
+              return sendJson(res, 400, { ok: false, error: '自定义模式下请填写 --l2d 或 --spine 索引' });
+            }
+            const parseCount = (str) =>
+              str
+                .split(',')
+                .map((x) => x.trim())
+                .filter(Boolean).length;
+            targetTotal = (l2dStr ? parseCount(l2dStr) : 0) + (spineStr ? parseCount(spineStr) : 0);
+            if (l2dStr) args.push('--l2d', l2dStr);
+            if (spineStr) args.push('--spine', spineStr);
+          } else {
+            args.push('--all');
+          }
+          if (body.resume) args.push('--resume');
+          const started = startProcess('capture', 'node', args, targetTotal);
+          return sendJson(res, started.ok ? 200 : 409, started);
+        }
+
+        if (req.method === 'POST' && subUrl === '/generate') {
+          if (!fs.existsSync(capturesJsonPath)) {
+            return sendJson(res, 400, { ok: false, error: '未找到 .tmp-model-captures/captures.json，请先执行 Step 01' });
+          }
+          let body = {};
+          try {
+            body = await readJsonBody(req);
+            const args = buildGenerateArgs(body);
+            const caps = safeReadJson(capturesJsonPath, []);
+            const total = Array.isArray(caps) ? caps.length : 0;
+            const taskName = body.stage === 'finalize' ? 'finalize' : 'generate';
+            const pythonBin = process.env.PYTHON_BIN || 'python';
+            const started = startProcess(taskName, pythonBin, args, total);
+            return sendJson(res, started.ok ? 200 : 409, started);
+          } catch (err) {
+            return sendJson(res, 400, { ok: false, error: err.message });
+          }
+        }
+
+        if (req.method === 'POST' && subUrl === '/overrides') {
+          let body = {};
+          try {
+            body = await readJsonBody(req);
+          } catch (err) {
+            return sendJson(res, 400, { ok: false, error: err.message });
+          }
+          const incoming = body.overrides;
+          if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
+            return sendJson(res, 400, { ok: false, error: 'overrides 必须是对象字典' });
+          }
+          const sanitized = {};
+          for (const [key, val] of Object.entries(incoming)) {
+            if (!val || typeof val !== 'object') continue;
+            const entry = {};
+            if (Array.isArray(val.avatarBox) && val.avatarBox.length === 4) {
+              entry.avatarBox = val.avatarBox.map((n) => Math.max(0, Math.min(1024, Math.round(Number(n) || 0))));
+            }
+            if (val.focus && typeof val.focus === 'object') {
+              entry.focus = {
+                x: Number(Math.max(0, Math.min(100, Number(val.focus.x) || 0)).toFixed(1)),
+                y: Number(Math.max(0, Math.min(100, Number(val.focus.y) || 0)).toFixed(1)),
+              };
+            }
+            if (typeof val.coverScale === 'number' && Number.isFinite(val.coverScale)) {
+              entry.coverScale = Number(Math.max(1, Math.min(2.5, val.coverScale)).toFixed(2));
+            }
+            sanitized[key] = entry;
+          }
+
+          fs.mkdirSync(path.dirname(overridesPath), { recursive: true });
+          fs.writeFileSync(overridesPath, JSON.stringify(sanitized, null, 2) + '\n', 'utf8');
+          finalizedCompleted = false;
+
+          if (body.rerunGenerate) {
+            if (!fs.existsSync(capturesJsonPath)) {
+              return sendJson(res, 200, {
+                ok: true,
+                savedCount: Object.keys(sanitized).length,
+                warning: '已保存 overrides.json，但未找到 captures.json，未触发再生',
+              });
+            }
+            try {
+              const args = buildGenerateArgs(body);
+              const caps = safeReadJson(capturesJsonPath, []);
+              const total = Array.isArray(caps) ? caps.length : 0;
+              const taskName = body.stage === 'finalize' ? 'finalize' : 'generate';
+              const pythonBin = process.env.PYTHON_BIN || 'python';
+              const started = startProcess(taskName, pythonBin, args, total);
+              return sendJson(res, started.ok ? 200 : 409, {
+                ok: started.ok,
+                savedCount: Object.keys(sanitized).length,
+                job: started.job,
+                error: started.error,
+              });
+            } catch (err) {
+              return sendJson(res, 400, { ok: false, error: err.message });
+            }
+          }
+
+          return sendJson(res, 200, {
+            ok: true,
+            savedCount: Object.keys(sanitized).length,
+            overrides: sanitized,
+          });
+        }
+
+        if (req.method === 'POST' && subUrl === '/kill') {
+          if (!activeChild) {
+            return sendJson(res, 200, { ok: true, message: '当前无运行中任务' });
+          }
+          lastJob.status = 'killed';
+          try {
+            activeChild.kill('SIGTERM');
+          } catch { }
+          appendLog('[killed by user]');
+          return sendJson(res, 200, { ok: true, job: lastJob });
+        }
+
+        if (req.method === 'POST' && subUrl === '/cleanup') {
+          if (activeChild) {
+            return sendJson(res, 409, { ok: false, error: '请先等待或停止当前运行中的任务' });
+          }
+          if (fs.existsSync(capturesDir)) {
+            fs.rmSync(capturesDir, { recursive: true, force: true });
+          }
+          finalizedCompleted = false;
+          return sendJson(res, 200, { ok: true });
+        }
+
+        return next();
+      });
+    },
+  };
+}

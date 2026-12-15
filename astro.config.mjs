@@ -4,6 +4,7 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import fs from 'node:fs';
 import path from 'node:path';
+import { iconPipelineDevPlugin } from './scripts/icon-pipeline-vite-plugin.mjs';
 
 const MIME_TYPES = {
   '.json': 'application/json; charset=utf-8',
@@ -50,7 +51,11 @@ function serveLocalAssetsInDev() {
 export default defineConfig({
   site: 'https://wdream.site',
   prefetch: true,
-  integrations: [sitemap()],
+  integrations: [
+    sitemap({
+      filter: (page) => !page.endsWith('/icon-pipeline/'),
+    }),
+  ],
   markdown: {
     remarkPlugins: [remarkMath],
     rehypePlugins: [rehypeKatex],
@@ -68,6 +73,6 @@ export default defineConfig({
     },
   },
   vite: {
-    plugins: [serveLocalAssetsInDev()],
+    plugins: [serveLocalAssetsInDev(), iconPipelineDevPlugin()],
   },
 });

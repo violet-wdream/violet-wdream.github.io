@@ -1,12 +1,33 @@
 import argparse
 import html
 import json
+import math
 import os
 import re
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+CANVAS_SIZE = 1024
+DS_FACTOR = 4
+DS_SIZE = CANVAS_SIZE // DS_FACTOR  # 256x256 analysis grid
+
+DEFAULT_THRESHOLDS = {
+    "high": 0.78,
+    "medium": 0.48,
+}
+
+
+def clamp(val: float, lo: float, hi: float) -> float:
+    return max(lo, min(hi, float(val)))
+
+
+def make_base_key(entry: dict) -> str:
+    if entry.get("kind") == "live2d":
+        return f"l2d-{int(entry['index']):03d}-{re.sub(r'[^a-zA-Z0-9_-]+', '_', str(entry['name']))}"
+    slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", str(entry.get("id") or entry["name"]))
+    return f"spine-{int(entry['index']):02d}-{slug}"
 
 
 def alpha_bbox(img: Image.Image, threshold: int = 8):
@@ -32,6 +53,87 @@ def make_full_aspect_thumb(img: Image.Image, bbox, max_side: int = 320) -> Image
     return cropped.resize((nw, nh), Image.Resampling.LANCZOS)
 
 
+def make_avatar(img: Image.Image, box, out_size: int = 128) -> Image.Image:
+    x0, y0, x1, y1 = [int(v) for v in box]
+    w, h = max(1, x1 - x0), max(1, y1 - y0)
+    side = max(w, h)
+    sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    crop = img.crop((x0, y0, x1, y1))
+    sq.paste(crop, ((side - w) // 2, (side - h) // 2), crop)
+    return sq.resize((out_size, out_size), Image.Resampling.LANCZOS)
+
+
+def downsample_alpha(alpha_full: np.ndarray):
+    """Return 256x256 max-pooled alpha (preserves fine hair/strands) and mean alpha (density)."""
+    h, w = alpha_full.shape
+    if h != CANVAS_SIZE or w != CANVAS_SIZE:
+        pil_a = Image.fromarray(alpha_full).resize((CANVAS_SIZE, CANVAS_SIZE), Image.Resampling.BILINEAR)
+        alpha_full = np.asarray(pil_a)
+    reshaped = alpha_full.reshape(DS_SIZE, DS_FACTOR, DS_SIZE, DS_FACTOR)
+    alpha_max = reshaped.max(axis=(1, 3))
+    alpha_mean = reshaped.mean(axis=(1, 3)).astype(np.float32) / 255.0
+    return alpha_max, alpha_mean
+
+
+def box_dilate_3x3(mask: np.ndarray) -> np.ndarray:
+    padded = np.pad(mask, 1, mode="constant", constant_values=False)
+    h, w = mask.shape
+    out = np.zeros_like(mask, dtype=bool)
+    for dy in range(3):
+        for dx in range(3):
+            out |= padded[dy : dy + h, dx : dx + w]
+    return out
+
+
+def box_mean_filter(arr: np.ndarray, radius: int = 3) -> np.ndarray:
+    """Fast box mean filter using 2D integral image (pure NumPy)."""
+    h, w = arr.shape
+    pad = np.pad(arr.astype(np.float64), ((radius, radius), (radius, radius)), mode="constant", constant_values=0.0)
+    cs = np.pad(pad, ((1, 0), (1, 0)), mode="constant", constant_values=0.0)
+    cs = cs.cumsum(axis=0).cumsum(axis=1)
+    win = float((2 * radius + 1) ** 2)
+    y0, y1 = 0, h
+    x0, x1 = 0, w
+    k = 2 * radius + 1
+    total = cs[y0 + k : y1 + k, x0 + k : x1 + k] - cs[y0:y1, x0 + k : x1 + k] - cs[y0 + k : y1 + k, x0:x1] + cs[y0:y1, x0:x1]
+    return (total / win).astype(np.float32)
+
+
+def wavefront_connected(mask: np.ndarray, seeds_yx: list, max_iters: int = 320) -> np.ndarray:
+    """8-connected flood fill from seeds inside boolean mask using vectorized NumPy dilation."""
+    h, w = mask.shape
+    visited = np.zeros((h, w), dtype=bool)
+    frontier = np.zeros((h, w), dtype=bool)
+    for sy, sx in seeds_yx:
+        iy = max(0, min(h - 1, int(sy)))
+        ix = max(0, min(w - 1, int(sx)))
+        if mask[iy, ix]:
+            frontier[iy, ix] = True
+            visited[iy, ix] = True
+        else:
+            # Snap to nearest active pixel within 5x5 neighborhood
+            y0, y1 = max(0, iy - 4), min(h, iy + 5)
+            x0, x1 = max(0, ix - 4), min(w, ix + 5)
+            ys, xs = np.where(mask[y0:y1, x0:x1])
+            if len(xs) > 0:
+                dists = (ys + y0 - iy) ** 2 + (xs + x0 - ix) ** 2
+                bi = int(np.argmin(dists))
+                sy2, sx2 = int(ys[bi] + y0), int(xs[bi] + x0)
+                frontier[sy2, sx2] = True
+                visited[sy2, sx2] = True
+
+    if not frontier.any():
+        return visited
+
+    for _ in range(max_iters):
+        expanded = box_dilate_3x3(frontier) & mask & (~visited)
+        if not expanded.any():
+            break
+        visited |= expanded
+        frontier = expanded
+    return visited
+
+
 def filter_valid_boxes(boxes, char_bbox):
     if not boxes or char_bbox is None:
         return []
@@ -45,7 +147,7 @@ def filter_valid_boxes(boxes, char_bbox):
             continue
         if bw > cw * 0.78 and bh > ch * 0.78:
             continue
-        if bx + bw < 0 or by + bh < 0 or bx > 1024 or by > 1024:
+        if bx + bw < 0 or by + bh < 0 or bx > CANVAS_SIZE or by > CANVAS_SIZE:
             continue
         valid.append(b)
     return valid
@@ -60,266 +162,1556 @@ def union_box(boxes):
 
 
 def clamp_square_box(cx: float, cy: float, size: float):
-    s = max(64, round(size))
+    s = max(64, min(CANVAS_SIZE, round(size)))
     x0 = round(cx - s * 0.5)
     y0 = round(cy - s * 0.5)
     if x0 < 0:
         x0 = 0
     if y0 < 0:
         y0 = 0
-    if x0 + s > 1024:
-        x0 = max(0, 1024 - s)
-    if y0 + s > 1024:
-        y0 = max(0, 1024 - s)
-    return int(x0), int(y0), int(min(1024, x0 + s)), int(min(1024, y0 + s))
+    if x0 + s > CANVAS_SIZE:
+        x0 = max(0, CANVAS_SIZE - s)
+    if y0 + s > CANVAS_SIZE:
+        y0 = max(0, CANVAS_SIZE - s)
+    return int(x0), int(y0), int(min(CANVAS_SIZE, x0 + s)), int(min(CANVAS_SIZE, y0 + s))
 
 
-def estimate_head_box(entry: dict, img: Image.Image, char_bbox):
-    if char_bbox is None:
-        return (0, 0, 128, 128), "empty", "low"
+def normalize_spine_tilt(rot_vals: list) -> float:
+    """Convert Spine head bone rotation degrees into upright deviation [-35, +35]."""
+    deltas = []
+    for deg in rot_vals:
+        if deg is None:
+            continue
+        # Upright Spine bones typically orient +90 (pointing up) or 0 (horizontal)
+        d90 = ((float(deg) - 90.0 + 180.0) % 360.0) - 180.0
+        d0 = ((float(deg) + 180.0) % 360.0) - 180.0
+        cand = d90 if abs(d90) <= abs(d0) else d0
+        if abs(cand) <= 35.0:
+            deltas.append(cand)
+    if not deltas:
+        return 0.0
+    return clamp(sum(deltas) / len(deltas), -35.0, 35.0)
 
+
+def analyze_head_landmarks(entry: dict, char_bbox, alpha_full: np.ndarray) -> dict:
+    """Step 1 of avatar cropping: estimate head anchor, eye pair, yaw facing bias & roll tilt."""
     cx0, cy0, cx1, cy1 = char_bbox
-    cw = max(1, cx1 - cx0)
-    ch = max(1, cy1 - cy0)
+    cw = max(1.0, float(cx1 - cx0))
+    ch = max(1.0, float(cy1 - cy0))
     meta = entry.get("meta") or {}
     kind = entry.get("kind")
 
+    yaw_bias = 0.0
+    tilt_deg = 0.0
+    eye_mid = None
+    iod = 0.0
+    has_eye_pair = False
+    face_box = None
+
     if kind == "live2d":
+        params = meta.get("headParams") or {}
+        ax = params.get("ParamAngleX") if params.get("ParamAngleX") is not None else params.get("PARAM_ANGLE_X")
+        az = params.get("ParamAngleZ") if params.get("ParamAngleZ") is not None else params.get("PARAM_ANGLE_Z")
+        if ax is not None:
+            yaw_bias = clamp(float(ax) / 30.0, -1.0, 1.0)
+        if az is not None:
+            tilt_deg = clamp(-float(az), -35.0, 35.0)
+
         eyes = filter_valid_boxes(meta.get("eyeDrawableBoxes") or [], char_bbox)
+        brows = filter_valid_boxes(meta.get("browDrawableBoxes") or [], char_bbox)
+        mouths = filter_valid_boxes(meta.get("mouthDrawableBoxes") or [], char_bbox)
+        faces = filter_valid_boxes(meta.get("faceDrawableBoxes") or [], char_bbox)
+        hit_boxes = filter_valid_boxes(meta.get("hitAreaBoxes") or [], char_bbox)
+
         if eyes:
             eyes_upper = [b for b in eyes if (b["y"] + b["h"] * 0.5) <= cy0 + ch * 0.72]
             if eyes_upper:
                 eyes = eyes_upper
-        if eyes:
             ys = sorted(b["y"] + b["h"] * 0.5 for b in eyes)
             med_y = ys[len(ys) // 2]
             core_eyes = [b for b in eyes if abs((b["y"] + b["h"] * 0.5) - med_y) <= max(40.0, ch * 0.14)]
-            ex0, ey0, ex1, ey1 = union_box(core_eyes or eyes)
+            core_eyes = core_eyes or eyes
+            ex0, ey0, ex1, ey1 = union_box(core_eyes)
             ew = max(10.0, ex1 - ex0)
             eh = max(8.0, ey1 - ey0)
             ex = (ex0 + ex1) * 0.5
             ey = (ey0 + ey1) * 0.5
-            size = max(ew * 1.95, eh * 3.2, min(cw, ch) * 0.22, 96.0)
-            size = min(size, max(cw, ch) * 0.76, 540.0)
-            cy = ey + size * 0.04
-            return clamp_square_box(ex, cy, size), "l2d-eyes", "high"
+            eye_mid = (ex, ey)
 
-        hit_boxes = filter_valid_boxes(meta.get("hitAreaBoxes") or [], char_bbox)
+            # Separate left/right eye clusters for inter-ocular distance and head tilt
+            xs_centers = [(b["x"] + b["w"] * 0.5, b["y"] + b["h"] * 0.5) for b in core_eyes]
+            min_x = min(p[0] for p in xs_centers)
+            max_x = max(p[0] for p in xs_centers)
+            if max_x - min_x >= 12.0:
+                mid_split = (min_x + max_x) * 0.5
+                left_pts = [p for p in xs_centers if p[0] <= mid_split]
+                right_pts = [p for p in xs_centers if p[0] > mid_split]
+                if left_pts and right_pts:
+                    lx = sum(p[0] for p in left_pts) / len(left_pts)
+                    ly = sum(p[1] for p in left_pts) / len(left_pts)
+                    rx = sum(p[0] for p in right_pts) / len(right_pts)
+                    ry = sum(p[1] for p in right_pts) / len(right_pts)
+                    iod = math.hypot(rx - lx, ry - ly)
+                    if iod >= 12.0:
+                        has_eye_pair = True
+                        tilt_deg = clamp(math.degrees(math.atan2(ry - ly, rx - lx)), -35.0, 35.0)
+                        eye_mid = ((lx + rx) * 0.5, (ly + ry) * 0.5)
+
+            if faces:
+                near_faces = [b for b in faces if abs((b["y"] + b["h"] * 0.5) - eye_mid[1]) <= max(90.0, ch * 0.25)]
+                if near_faces:
+                    face_box = union_box(near_faces)
+                    if abs(yaw_bias) < 0.05:
+                        fcx = (face_box[0] + face_box[2]) * 0.5
+                        fw = max(20.0, face_box[2] - face_box[0])
+                        yaw_bias = clamp((eye_mid[0] - fcx) / (fw * 0.35), -0.85, 0.85)
+            elif mouths and abs(yaw_bias) < 0.05:
+                near_mouths = [b for b in mouths if abs((b["y"] + b["h"] * 0.5) - eye_mid[1]) <= max(90.0, ch * 0.2)]
+                if near_mouths:
+                    mx = sum(b["x"] + b["w"] * 0.5 for b in near_mouths) / len(near_mouths)
+                    yaw_bias = clamp((mx - eye_mid[0]) / max(18.0, ew * 0.35), -0.75, 0.75)
+
+            nom_r = max(iod * 1.12 if has_eye_pair else ew * 0.88, eh * 1.45, min(cw, ch) * 0.095, 38.0)
+            nom_r = min(nom_r, max(cw, ch) * 0.36, 230.0)
+            return {
+                "anchor": eye_mid,
+                "eye_mid": eye_mid,
+                "iod": iod,
+                "has_eye_pair": has_eye_pair,
+                "face_box": face_box,
+                "yaw_bias": yaw_bias,
+                "tilt_deg": tilt_deg,
+                "nom_face_r": nom_r,
+                "source": "l2d-eyes",
+                "landmark_score": 0.42 if has_eye_pair else 0.34,
+                "brows_count": len(brows),
+            }
+
         head_hits = [b for b in hit_boxes if re.search(r"head|face|hair", str(b.get("name", "")), re.I)]
         if head_hits:
             hx0, hy0, hx1, hy1 = union_box(head_hits)
-            hw, hh = hx1 - hx0, hy1 - hy0
-            size = max(hw, hh) * 1.35
-            size = max(96.0, min(size, max(cw, ch) * 0.85))
-            return clamp_square_box((hx0 + hx1) * 0.5, (hy0 + hy1) * 0.5, size), "l2d-hitarea", "medium"
+            hw, hh = max(16.0, hx1 - hx0), max(16.0, hy1 - hy0)
+            nom_r = max(42.0, min(max(hw, hh) * 0.58, max(cw, ch) * 0.36))
+            anchor = ((hx0 + hx1) * 0.5, (hy0 + hy1) * 0.5)
+            return {
+                "anchor": anchor,
+                "eye_mid": None,
+                "iod": 0.0,
+                "has_eye_pair": False,
+                "face_box": (hx0, hy0, hx1, hy1),
+                "yaw_bias": yaw_bias,
+                "tilt_deg": tilt_deg,
+                "nom_face_r": nom_r,
+                "source": "l2d-hitarea",
+                "landmark_score": 0.28,
+            }
 
-        faces = filter_valid_boxes(meta.get("faceDrawableBoxes") or [], char_bbox)
         if faces:
             fx0, fy0, fx1, fy1 = union_box(faces)
-            fw, fh = fx1 - fx0, fy1 - fy0
-            size = max(fw, fh) * 1.45
-            size = max(96.0, min(size, max(cw, ch) * 0.85))
-            return clamp_square_box((fx0 + fx1) * 0.5, (fy0 + fy1) * 0.5, size), "l2d-face", "medium"
+            fw, fh = max(16.0, fx1 - fx0), max(16.0, fy1 - fy0)
+            nom_r = max(42.0, min(max(fw, fh) * 0.62, max(cw, ch) * 0.36))
+            anchor = ((fx0 + fx1) * 0.5, (fy0 + fy1) * 0.5)
+            return {
+                "anchor": anchor,
+                "eye_mid": None,
+                "iod": 0.0,
+                "has_eye_pair": False,
+                "face_box": (fx0, fy0, fx1, fy1),
+                "yaw_bias": yaw_bias,
+                "tilt_deg": tilt_deg,
+                "nom_face_r": nom_r,
+                "source": "l2d-face",
+                "landmark_score": 0.30,
+            }
 
     elif kind == "spine":
         bones = meta.get("headBones") or []
         in_bones = [b for b in bones if cx0 - 40 <= b["x"] <= cx1 + 40 and cy0 - 40 <= b["y"] <= cy1 + 40]
-        eye_bones = [b for b in in_bones if re.search(r"eye", b["name"], re.I)]
-        face_bones = [b for b in in_bones if re.search(r"face", b["name"], re.I)]
+        eye_bones = [b for b in in_bones if re.search(r"eye|brow", b["name"], re.I)]
+        face_bones = [b for b in in_bones if re.search(r"face|mouth|chin|nose", b["name"], re.I)]
         head_bones = [b for b in in_bones if re.search(r"head", b["name"], re.I)]
         neck_bones = [b for b in in_bones if re.search(r"neck", b["name"], re.I)]
+
+        head_rot = normalize_spine_tilt([b.get("rotationDeg") for b in (head_bones or face_bones)])
 
         if eye_bones:
             ex = sum(b["x"] for b in eye_bones) / len(eye_bones)
             ey = sum(b["y"] for b in eye_bones) / len(eye_bones)
             eye_xs = [b["x"] for b in eye_bones]
             eye_span = max(eye_xs) - min(eye_xs) if len(eye_xs) >= 2 else 0.0
-            base_s = eye_span * 6.5 if eye_span >= 14 else min(cw, ch) * 0.22
-            size = max(base_s, min(cw, ch) * 0.17, 132.0)
-            size = min(size, max(cw, ch) * 0.78, 420.0)
-            return clamp_square_box(ex, ey + size * 0.04, size), "spine-eye-bone", "high"
+            if eye_span >= 12.0:
+                has_eye_pair = True
+                mid_x = (max(eye_xs) + min(eye_xs)) * 0.5
+                lpts = [b for b in eye_bones if b["x"] <= mid_x]
+                rpts = [b for b in eye_bones if b["x"] > mid_x]
+                if lpts and rpts:
+                    lx = sum(b["x"] for b in lpts) / len(lpts)
+                    ly = sum(b["y"] for b in lpts) / len(lpts)
+                    rx = sum(b["x"] for b in rpts) / len(rpts)
+                    ry = sum(b["y"] for b in rpts) / len(rpts)
+                    iod = math.hypot(rx - lx, ry - ly)
+                    tilt_deg = clamp(math.degrees(math.atan2(ry - ly, rx - lx)), -35.0, 35.0)
+                    ex, ey = (lx + rx) * 0.5, (ly + ry) * 0.5
+            else:
+                tilt_deg = head_rot
 
-        size = max(min(cw, ch) * 0.21, 128.0)
-        size = min(size, max(cw, ch) * 0.78, 420.0)
+            if face_bones or head_bones:
+                ref_bones = face_bones or head_bones
+                hx_ref = sum(b["x"] for b in ref_bones) / len(ref_bones)
+                yaw_bias = clamp((ex - hx_ref) / max(18.0, min(cw, ch) * 0.08), -0.85, 0.85)
+
+            nom_r = max(iod * 2.1 if has_eye_pair else min(cw, ch) * 0.105, 52.0)
+            nom_r = min(nom_r, max(cw, ch) * 0.34, 210.0)
+            return {
+                "anchor": (ex, ey),
+                "eye_mid": (ex, ey),
+                "iod": iod,
+                "has_eye_pair": has_eye_pair,
+                "face_box": None,
+                "yaw_bias": yaw_bias,
+                "tilt_deg": tilt_deg,
+                "nom_face_r": nom_r,
+                "source": "spine-eye-bone",
+                "landmark_score": 0.40 if has_eye_pair else 0.33,
+            }
+
+        nom_r = clamp(min(cw, ch) * 0.11, 52.0, min(200.0, max(cw, ch) * 0.34))
         if face_bones:
             fx = sum(b["x"] for b in face_bones) / len(face_bones)
             fy = sum(b["y"] for b in face_bones) / len(face_bones)
-            return clamp_square_box(fx, fy, size), "spine-face-bone", "medium"
+            return {
+                "anchor": (fx, fy),
+                "eye_mid": None,
+                "iod": 0.0,
+                "has_eye_pair": False,
+                "face_box": None,
+                "yaw_bias": yaw_bias,
+                "tilt_deg": head_rot,
+                "nom_face_r": nom_r,
+                "source": "spine-face-bone",
+                "landmark_score": 0.30,
+            }
         if head_bones:
             hx = sum(b["x"] for b in head_bones) / len(head_bones)
             hy = sum(b["y"] for b in head_bones) / len(head_bones)
-            return clamp_square_box(hx, hy - size * 0.28, size), "spine-head-bone", "medium"
+            # Spine "head" bone origin sits near skull base/neck joint; shift up slightly toward crown center
+            return {
+                "anchor": (hx, max(cy0 + nom_r * 0.6, hy - nom_r * 0.42)),
+                "eye_mid": None,
+                "iod": 0.0,
+                "has_eye_pair": False,
+                "face_box": None,
+                "yaw_bias": yaw_bias,
+                "tilt_deg": head_rot,
+                "nom_face_r": nom_r,
+                "source": "spine-head-bone",
+                "landmark_score": 0.24,
+            }
         if neck_bones:
             nx = sum(b["x"] for b in neck_bones) / len(neck_bones)
             ny = sum(b["y"] for b in neck_bones) / len(neck_bones)
-            return clamp_square_box(nx, ny - size * 0.45, size), "spine-neck-bone", "low"
+            return {
+                "anchor": (nx, max(cy0 + nom_r * 0.7, ny - nom_r * 0.92)),
+                "eye_mid": None,
+                "iod": 0.0,
+                "has_eye_pair": False,
+                "face_box": None,
+                "yaw_bias": yaw_bias,
+                "tilt_deg": head_rot,
+                "nom_face_r": nom_r,
+                "source": "spine-neck-bone",
+                "landmark_score": 0.16,
+            }
 
-    arr = np.asarray(img)[:, :, 3]
-    top_y0 = cy0
-    top_y1 = min(cy1, int(cy0 + ch * 0.42))
-    band = (arr[top_y0:top_y1, cx0:cx1] > 16).astype(np.float32)
+    # Heuristic fallback from upper silhouette column density
+    top_y0 = int(cy0)
+    top_y1 = min(int(cy1), int(cy0 + ch * 0.38))
+    band = (alpha_full[top_y0:top_y1, int(cx0) : int(cx1)] > 16).astype(np.float32)
     col_sum = band.sum(axis=0)
     if col_sum.max() > 0:
-        win = max(5, cw // 10)
+        win = max(5, int(cw) // 10)
         kernel = np.ones(win, dtype=np.float32) / win
         smoothed = np.convolve(col_sum, kernel, mode="same")
-        peak_x = cx0 + int(np.argmax(smoothed))
+        peak_x = cx0 + float(np.argmax(smoothed))
     else:
         peak_x = (cx0 + cx1) * 0.5
-    size = max(min(cw, ch) * 0.34, 128.0)
-    size = min(size, max(cw, ch) * 0.90)
-    cy = cy0 + size * 0.48
-    return clamp_square_box(peak_x, cy, size), "heuristic-upper", "low"
+    nom_r = clamp(min(cw, ch) * 0.15, 56.0, min(220.0, max(cw, ch) * 0.38))
+    anchor_y = min(cy1 - nom_r * 0.5, cy0 + nom_r * 1.15)
+    return {
+        "anchor": (peak_x, anchor_y),
+        "eye_mid": None,
+        "iod": 0.0,
+        "has_eye_pair": False,
+        "face_box": None,
+        "yaw_bias": 0.0,
+        "tilt_deg": 0.0,
+        "nom_face_r": nom_r,
+        "source": "heuristic-upper",
+        "landmark_score": 0.10,
+    }
 
 
-def compute_subject_focus(entry: dict, raw_bbox, avatar_box):
-    """Compute focal percentage (x%, y%) inside the uncropped alpha_bbox and a CSS cover zoom hint."""
+def trace_head_alpha_contour(alpha_max_ds: np.ndarray, pose: dict, char_bbox) -> dict:
+    """
+    Step 2 & 3 of avatar cropping:
+    Explore surrounding Alpha pixels from head anchor, apply neck-choke & width-jump guards
+    so hair/face/headwear/ears stay connected while torso/weapons/FX remain separated.
+    """
+    hx, hy = pose["anchor"]
+    r = float(pose["nom_face_r"])
+    cx0, cy0, cx1, cy1 = char_bbox
+
+    # Convert to DS_SIZE=256 coordinates
+    ds_hx = hx / DS_FACTOR
+    ds_hy = hy / DS_FACTOR
+    ds_r = max(8.0, r / DS_FACTOR)
+
+    # ROI generous upwards (tall hats/ears/hair), constrained sideways/downwards
+    roi_x0 = max(0, int(math.floor(max(cx0 / DS_FACTOR - 2, ds_hx - ds_r * 3.1))))
+    roi_x1 = min(DS_SIZE, int(math.ceil(min(cx1 / DS_FACTOR + 2, ds_hx + ds_r * 3.1))))
+    roi_y0 = max(0, int(math.floor(max(cy0 / DS_FACTOR - 2, ds_hy - ds_r * 3.4))))
+    roi_y1 = min(DS_SIZE, int(math.ceil(min(cy1 / DS_FACTOR + 1, ds_hy + ds_r * 1.65))))
+
+    if roi_x1 <= roi_x0 + 2 or roi_y1 <= roi_y0 + 2:
+        return {
+            "box": clamp_square_box(hx, hy, r * 2.6),
+            "cohesion": 0.0,
+            "contour_yaw": pose["yaw_bias"],
+            "valid": False,
+        }
+
+    roi_alpha = alpha_max_ds[roi_y0:roi_y1, roi_x0:roi_x1]
+    roi_mask = roi_alpha > 18
+
+    # Neck-choke guard below chin level: prevent shoulders/armor from flooding sideways into head contour
+    chin_search_start = max(0, int(round((ds_hy + ds_r * 0.55) - roi_y0)))
+    anchor_col = int(round(ds_hx - roi_x0))
+    head_band_y0 = max(0, int(round((ds_hy - ds_r * 0.4) - roi_y0)))
+    head_band_y1 = min(roi_mask.shape[0], chin_search_start + 1)
+    core_row_widths = roi_mask[head_band_y0:head_band_y1].sum(axis=1)
+    ref_head_w = float(np.median(core_row_widths[core_row_widths > 0])) if (core_row_widths > 0).any() else ds_r * 2.0
+
+    neck_min_w = ref_head_w
+    cutoff_row = roi_mask.shape[0]
+    for ry in range(chin_search_start, roi_mask.shape[0]):
+        row_xs = np.where(roi_mask[ry])[0]
+        if len(row_xs) == 0:
+            cutoff_row = ry
+            break
+        # Measure contiguous horizontal segment near head center
+        rw = float(len(row_xs))
+        if rw < neck_min_w:
+            neck_min_w = rw
+        # Shoulder flare guard: width expands sharply past neck choke or excessive torso width
+        if ry > chin_search_start + 1 and (rw > max(neck_min_w * 1.85, ref_head_w * 1.55) or rw > ds_r * 4.2):
+            cutoff_row = ry
+            break
+    if cutoff_row < roi_mask.shape[0]:
+        roi_mask[cutoff_row:, :] = False
+
+    seed_y = int(round(ds_hy - roi_y0))
+    seed_x = int(round(ds_hx - roi_x0))
+    head_comp = wavefront_connected(roi_mask, [(seed_y, seed_x)], max_iters=140)
+    if not head_comp.any():
+        return {
+            "box": (
+                int(max(0, round(hx - r * 1.4))),
+                int(max(0, round(hy - r * 1.5))),
+                int(min(CANVAS_SIZE, round(hx + r * 1.4))),
+                int(min(CANVAS_SIZE, round(hy + r * 1.3))),
+            ),
+            "cohesion": 0.2,
+            "contour_yaw": pose["yaw_bias"],
+            "valid": False,
+        }
+
+    ys, xs = np.where(head_comp)
+    # Trim ultra-sparse long ribbon/hair filaments at extreme horizontal or bottom fringes
+    col_counts = head_comp.sum(axis=0)
+    max_col = max(1, int(col_counts.max()))
+    core_cols = np.where(col_counts >= max(2, max_col * 0.14))[0]
+    row_counts = head_comp.sum(axis=1)
+    max_row = max(1, int(row_counts.max()))
+    core_rows = np.where(row_counts >= max(2, max_row * 0.14))[0]
+
+    bx0 = int(core_cols.min() if len(core_cols) > 0 else xs.min()) + roi_x0
+    bx1 = int((core_cols.max() if len(core_cols) > 0 else xs.max()) + 1) + roi_x0
+    by0 = int(ys.min()) + roi_y0  # preserve full top crown / ears / ahoge / hat tip!
+    by1 = int((core_rows.max() if len(core_rows) > 0 else ys.max()) + 1) + roi_y0
+
+    # Map back to 1024-space
+    fx0, fy0 = float(bx0 * DS_FACTOR), float(by0 * DS_FACTOR)
+    fx1, fy1 = float(bx1 * DS_FACTOR), float(by1 * DS_FACTOR)
+
+    # Cohesion: how well-formed the head component is relative to loose pixels inside tight neighborhood
+    tight_alpha = (roi_mask.sum() or 1)
+    cohesion = clamp(float(head_comp.sum()) / float(tight_alpha), 0.0, 1.0)
+
+    # Contour yaw asymmetry around anchor (face nearer left hair edge => facing left => negative yaw_bias)
+    left_span = max(1.0, hx - fx0)
+    right_span = max(1.0, fx1 - hx)
+    contour_yaw = clamp((left_span - right_span) / max(24.0, (fx1 - fx0) * 0.65), -0.9, 0.9)
+
+    return {
+        "box": (fx0, fy0, fx1, fy1),
+        "cohesion": cohesion,
+        "contour_yaw": contour_yaw,
+        "valid": True,
+    }
+
+
+def compose_adaptive_avatar_box(pose: dict, contour: dict, char_bbox) -> tuple:
+    """
+    Step 4 & 5 of avatar cropping:
+    Build a square crop around hair/face/headwear contour with balanced headroom,
+    then fine-tune framing using yaw facing lead-room & head tilt compensation.
+    """
+    cx0, cy0, cx1, cy1 = char_bbox
+    cw = max(1.0, float(cx1 - cx0))
+    ch = max(1.0, float(cy1 - cy0))
+    hx, hy = pose["anchor"]
+    nom_r = float(pose["nom_face_r"])
+    fx0, fy0, fx1, fy1 = contour["box"]
+
+    head_w = max(nom_r * 1.85, fx1 - fx0)
+    head_h = max(nom_r * 2.0, fy1 - fy0)
+
+    # Base square size accommodates hair width & crown-to-chin with ~10% headroom + ~14% chin room
+    tilt_rad = math.radians(abs(pose["tilt_deg"]))
+    tilt_scale = 1.0 + 0.12 * math.sin(tilt_rad)
+    raw_side = max(head_w * 1.18, head_h * 1.16, nom_r * 2.45) * tilt_scale
+
+    # Guard against runaway headwear/wings blowing up crop vs giant-capes while avoiding cramped mini crops
+    max_reasonable = min(CANVAS_SIZE * 0.85, max(cw, ch) * 0.78, max(nom_r * 4.4, 480.0))
+    side = clamp(raw_side, max(96.0, nom_r * 1.9), max(140.0, max_reasonable))
+
+    # Effective yaw blends parameter/eye-pair orientation and hair contour asymmetry
+    yaw = pose["yaw_bias"] if abs(pose["yaw_bias"]) >= 0.08 else contour["contour_yaw"] * 0.65
+
+    # Vertical framing: anchor eyes around 40-44% of square height, while keeping crown inside top padding
+    crown_target_top = fy0 - side * 0.075
+    if pose["eye_mid"] is not None:
+        eye_y = pose["eye_mid"][1]
+        # Balance eye line at 42% height vs crown top headroom
+        eye_based_top = eye_y - side * 0.42
+        y0_ideal = eye_based_top * 0.60 + crown_target_top * 0.40
+    else:
+        y0_ideal = crown_target_top * 0.55 + (hy - side * 0.43) * 0.45
+
+    # Keep anchor from dropping below chin zone or rising above top 14%
+    y0_ideal = clamp(y0_ideal, hy - side * 0.80, hy - side * 0.18)
+    crop_cy = y0_ideal + side * 0.50
+
+    # Horizontal framing: center between face anchor & hair contour, plus slight gaze lead-room shift
+    contour_cx = (fx0 + fx1) * 0.5
+    base_cx = hx * 0.62 + contour_cx * 0.38
+    crop_cx = base_cx + yaw * side * 0.045
+    # Guarantee face anchor stays comfortably inside middle 66% horizontally
+    crop_cx = clamp(crop_cx, hx - side * 0.30, hx + side * 0.30)
+
+    # Tilt compensation: shift slightly toward tilted upper corner
+    if abs(pose["tilt_deg"]) > 5.0:
+        crop_cy -= math.sin(tilt_rad) * side * 0.03
+
+    box = clamp_square_box(crop_cx, crop_cy, side)
+    return box, {
+        "effectiveYaw": round(yaw, 3),
+        "tiltDeg": round(pose["tilt_deg"], 2),
+        "contourBox": [round(fx0, 1), round(fy0, 1), round(fx1, 1), round(fy1, 1)],
+        "contourCohesion": round(contour["cohesion"], 3),
+    }
+
+
+def compute_subject_focus(entry: dict, raw_bbox, avatar_box, pose: dict, alpha_full: np.ndarray, alpha_mean_ds: np.ndarray):
+    """
+    Upgraded full-illustration focus:
+    Alpha-weighted visual center over the main connected body core, filtering out detached props,
+    thin weapon protrusions, and translucent effects/aura.
+    """
     if raw_bbox is None:
-        return {"x": 50.0, "y": 25.0}, 1.0
+        return {"x": 50.0, "y": 25.0}, 1.0, {"subjectRatio": 0.0, "accessoryRatio": 0.0, "mode": "empty"}
 
     rx0, ry0, rx1, ry1 = raw_bbox
     rw = max(1.0, float(rx1 - rx0))
     rh = max(1.0, float(ry1 - ry0))
     ax0, ay0, ax1, ay1 = avatar_box
-    hx = (ax0 + ax1) * 0.5
-    hy = (ay0 + ay1) * 0.5
+    hx, hy = pose["anchor"]
     head_s = max(64.0, float(max(ax1 - ax0, ay1 - ay0)))
 
-    # Default subject anchor sits slightly below head center (head + upper torso)
-    focus_x = hx
-    focus_y = min(ry1, hy + head_s * 0.45)
+    total_alpha = alpha_mean_ds > 0.06
+    total_mass = float(alpha_mean_ds[total_alpha].sum())
+    if total_mass <= 1e-3:
+        return {"x": 50.0, "y": 25.0}, 1.0, {"subjectRatio": 0.0, "accessoryRatio": 0.0, "mode": "empty"}
 
+    # Core structural thickness filter drops faint aura & narrow detached weapon blades
+    dense = alpha_mean_ds >= 0.22
+    local_fill = box_mean_filter(dense.astype(np.float32), radius=3)
+    core_mask = dense & (local_fill >= 0.28)
+
+    # Collect reliable anatomical seeds (head + torso hitAreas / spine torsoBones)
+    seeds_yx = [(hy / DS_FACTOR, hx / DS_FACTOR)]
     meta = entry.get("meta") or {}
     if entry.get("kind") == "live2d":
         hit_boxes = filter_valid_boxes(meta.get("hitAreaBoxes") or [], raw_bbox)
-        if hit_boxes:
-            bx0, by0, bx1, by1 = union_box(hit_boxes)
-            body_cx = (bx0 + bx1) * 0.5
-            body_cy = (by0 + by1) * 0.5
-            focus_x = hx * 0.45 + body_cx * 0.55
-            focus_y = hy * 0.45 + body_cy * 0.55
+        for hb in hit_boxes:
+            if re.search(r"body|torso|chest|head", str(hb.get("name", "")), re.I):
+                seeds_yx.append(((hb["y"] + hb["h"] * 0.5) / DS_FACTOR, (hb["x"] + hb["w"] * 0.5) / DS_FACTOR))
+    elif entry.get("kind") == "spine":
+        for tb in meta.get("torsoBones") or []:
+            tx, ty = float(tb["x"]), float(tb["y"])
+            if rx0 <= tx <= rx1 and ry0 <= ty <= ry1:
+                seeds_yx.append((ty / DS_FACTOR, tx / DS_FACTOR))
 
-    fx_pct = round(max(0.0, min(100.0, ((focus_x - rx0) / rw) * 100.0)), 1)
-    fy_pct = round(max(0.0, min(100.0, ((focus_y - ry0) / rh) * 100.0)), 1)
+    # Downward torso ray probe directly beneath head center (handles thin waist bridges)
+    probe_x = int(clamp(round(hx / DS_FACTOR), 0, DS_SIZE - 1))
+    probe_y0 = int(clamp(round(hy / DS_FACTOR), 0, DS_SIZE - 1))
+    probe_y1 = int(clamp(round((hy + head_s * 1.45) / DS_FACTOR), probe_y0 + 1, DS_SIZE))
+    for py in range(probe_y0, probe_y1):
+        if core_mask[py, probe_x]:
+            seeds_yx.append((py, probe_x))
 
-    # If head occupies < 14% of the smaller thumb dimension (e.g. wide room CGs), hint a gentle CSS cover zoom
-    min_dim = min(rw, rh)
-    head_ratio = head_s / max(1.0, min_dim)
+    subject_mask = wavefront_connected(core_mask, seeds_yx, max_iters=280)
+    subject_mass = float(alpha_mean_ds[subject_mask].sum())
+
+    # Relax thickness filter once if sprite is heavily stylized/thin so core holds meaningful body mass
+    mode = "alpha-core-connected"
+    if subject_mass < total_mass * 0.16:
+        subject_mask = wavefront_connected(alpha_mean_ds >= 0.12, seeds_yx, max_iters=280)
+        subject_mass = float(alpha_mean_ds[subject_mask].sum())
+        mode = "alpha-dense-connected"
+
+    if not subject_mask.any():
+        subject_mask = total_alpha
+        subject_mass = total_mass
+        mode = "alpha-fallback"
+
+    accessory_mass = max(0.0, total_mass - subject_mass)
+    subject_ratio = clamp(subject_mass / total_mass, 0.0, 1.0)
+    accessory_ratio = clamp(accessory_mass / total_mass, 0.0, 1.0)
+
+    # Weighted visual centroid over connected core subject with subtle upper-torso portrait bias
+    sy, sx = np.where(subject_mask)
+    px_x = (sx.astype(np.float32) + 0.5) * DS_FACTOR
+    px_y = (sy.astype(np.float32) + 0.5) * DS_FACTOR
+    alpha_w = alpha_mean_ds[sy, sx]
+
+    # Upper-body visual priority curve: peaks along upper torso/shoulders below head, softly tapers down legs
+    subj_y0 = float(px_y.min())
+    subj_y1 = float(px_y.max())
+    subj_h = max(64.0, subj_y1 - subj_y0)
+    torso_target_y = min(subj_y1, hy + head_s * 0.48)
+    dy_norm = (px_y - torso_target_y) / max(80.0, subj_h * 0.48)
+    portrait_prior = 0.42 + 0.58 * np.exp(-0.5 * (dy_norm ** 2))
+
+    # Mild horizontal core concentration around head-torso vertical axis limits long cape asymmetry pull
+    dx_norm = (px_x - hx) / max(96.0, rw * 0.38)
+    horiz_prior = 0.55 + 0.45 * np.exp(-0.5 * (dx_norm ** 2))
+
+    weights = alpha_w * portrait_prior * horiz_prior
+    w_sum = float(weights.sum()) or 1.0
+    focus_x = float((px_x * weights).sum() / w_sum)
+    focus_y = float((px_y * weights).sum() / w_sum)
+
+    # Stabilize focus near upper torso + head axis
+    focus_x = focus_x * 0.72 + hx * 0.28
+    focus_y = focus_y * 0.75 + min(ry1, hy + head_s * 0.45) * 0.25
+
+    fx_pct = round(clamp(((focus_x - rx0) / rw) * 100.0, 0.0, 100.0), 1)
+    fy_pct = round(clamp(((focus_y - ry0) / rh) * 100.0, 0.0, 100.0), 1)
+
+    # Adaptive cover zoom when props/weapons bloat raw_bbox around a small character core
+    subj_x0, subj_x1 = float(px_x.min()), float(px_x.max())
+    subj_w = max(32.0, subj_x1 - subj_x0)
+    head_ratio = head_s / max(1.0, min(rw, rh))
+    core_area_ratio = (subj_w * subj_h) / max(1.0, rw * rh)
+
     cover_scale = 1.0
-    if head_ratio < 0.14:
-        cover_scale = round(min(2.4, max(1.0, 0.17 / max(0.05, head_ratio))), 2)
+    if head_ratio < 0.145:
+        cover_scale = max(cover_scale, 0.175 / max(0.05, head_ratio))
+    if core_area_ratio < 0.34 and accessory_ratio > 0.30:
+        cover_scale = max(cover_scale, min(2.2, 1.0 + accessory_ratio * 1.1))
+    cover_scale = round(clamp(cover_scale, 1.0, 2.4), 2)
 
-    return {"x": fx_pct, "y": fy_pct}, cover_scale
+    focus_meta = {
+        "subjectRatio": round(subject_ratio, 3),
+        "accessoryRatio": round(accessory_ratio, 3),
+        "coreBBox": [round(subj_x0, 1), round(subj_y0, 1), round(subj_x1, 1), round(subj_y1, 1)],
+        "mode": mode,
+    }
+    return {"x": fx_pct, "y": fy_pct}, cover_scale, focus_meta
 
 
-def make_avatar(img: Image.Image, box, out_size: int = 128) -> Image.Image:
-    x0, y0, x1, y1 = box
-    w, h = max(1, x1 - x0), max(1, y1 - y0)
-    side = max(w, h)
-    sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    crop = img.crop((x0, y0, x1, y1))
-    sq.paste(crop, ((side - w) // 2, (side - h) // 2), crop)
-    return sq.resize((out_size, out_size), Image.Resampling.LANCZOS)
+def compute_confidence_score(
+    pose: dict,
+    contour: dict,
+    avatar_box: tuple,
+    alpha_full: np.ndarray,
+    char_bbox,
+    focus_meta: dict,
+) -> float:
+    """Compute numeric quality confidence score [0.0..1.0] for threshold routing."""
+    if char_bbox is None:
+        return 0.0
+
+    ax0, ay0, ax1, ay1 = avatar_box
+    side = max(1, ax1 - ax0)
+    crop_alpha = alpha_full[ay0:ay1, ax0:ax1]
+    if crop_alpha.size == 0:
+        return 0.0
+
+    source = pose.get("source", "heuristic-upper")
+    has_eye_pair = bool(pose.get("has_eye_pair"))
+
+    # 1. Landmark richness (max 0.42) + reliability ceiling per detection source
+    score_landmark = float(pose.get("landmark_score", 0.10))
+    source_cap = 1.0
+    if source in ("heuristic-upper", "empty"):
+        source_cap = 0.44
+    elif source == "spine-neck-bone":
+        source_cap = 0.46
+    elif source in ("spine-head-bone", "l2d-hitarea"):
+        source_cap = 0.72
+    elif not has_eye_pair:
+        source_cap = 0.82
+
+    # 2. Alpha contour & fill balance inside crop box (max 0.28)
+    fill_ratio = float((crop_alpha > 20).mean())
+    if 0.18 <= fill_ratio <= 0.78:
+        fill_score = 0.20
+    elif fill_ratio < 0.18:
+        fill_score = 0.20 * (fill_ratio / 0.18)
+    else:
+        fill_score = max(0.05, 0.20 * (1.0 - (fill_ratio - 0.78) / 0.22))
+    cohesion_score = 0.08 * float(contour.get("cohesion", 0.0))
+    score_contour = fill_score + cohesion_score
+
+    # 3. Framing & boundary clipping sanity (max 0.20)
+    hx, hy = pose["anchor"]
+    rel_x = (hx - ax0) / side
+    rel_y = (hy - ay0) / side
+    anchor_in_safe = (0.16 <= rel_x <= 0.84) and (0.18 <= rel_y <= 0.74)
+    score_framing = 0.20 if anchor_in_safe else 0.08
+    # Penalize if head silhouette hits extreme canvas edges
+    if (ax0 == 0 and (crop_alpha[:, 0] > 20).mean() > 0.25) or (ax1 == CANVAS_SIZE and (crop_alpha[:, -1] > 20).mean() > 0.25):
+        score_framing -= 0.05
+    if (ay0 == 0 and (crop_alpha[0, :] > 20).mean() > 0.25) or (ay1 == CANVAS_SIZE and (crop_alpha[-1, :] > 20).mean() > 0.25):
+        score_framing -= 0.05
+    if side < 96 or side > 620:
+        score_framing -= 0.06
+    score_framing = max(0.0, score_framing)
+
+    # 4. Subject separation clarity (max 0.10)
+    subj_ratio = float(focus_meta.get("subjectRatio", 0.5))
+    raw_mass = int((alpha_full > 20).sum())
+    if raw_mass < 2500:
+        score_clarity = 0.0
+    else:
+        score_clarity = 0.10 * clamp(subj_ratio / 0.55, 0.2, 1.0)
+
+    total = clamp(score_landmark + score_contour + score_framing + score_clarity, 0.0, source_cap)
+    return round(total, 3)
 
 
-def build_review_html(manifest: list, out_pub: Path, html_path: Path):
-    rel_base = os.path.relpath(out_pub, html_path.parent).replace("\\", "/")
-    cards = []
-    for item in manifest:
-        if item.get("error"):
-            cards.append(
-                f'<div class="card is-err"><div class="meta"><b>{html.escape(str(item.get("name") or item.get("index")))}</b>'
-                f'<span>ERR: {html.escape(item["error"])}</span></div></div>'
-            )
+def classify_confidence(score: float, thresholds: dict) -> tuple:
+    if score >= float(thresholds["high"]):
+        return "high", "auto"
+    if score >= float(thresholds["medium"]):
+        return "medium", "spot-check"
+    return "low", "manual-queue"
+
+
+def load_thresholds(args) -> dict:
+    thresholds = dict(DEFAULT_THRESHOLDS)
+    if args.thresholds_config and Path(args.thresholds_config).exists():
+        cfg = json.loads(Path(args.thresholds_config).read_text(encoding="utf-8"))
+        if "high" in cfg:
+            thresholds["high"] = float(cfg["high"])
+        if "medium" in cfg:
+            thresholds["medium"] = float(cfg["medium"])
+    if args.high_threshold is not None:
+        thresholds["high"] = float(args.high_threshold)
+    if args.medium_threshold is not None:
+        thresholds["medium"] = float(args.medium_threshold)
+    if not (0.0 < thresholds["medium"] < thresholds["high"] <= 1.0):
+        raise ValueError(f"Invalid confidence thresholds: {thresholds} (require 0 < medium < high <= 1)")
+    return thresholds
+
+
+def build_review_html(
+    manifest: list,
+    out_pub: Path,
+    raw_dir: Path,
+    drafts_dir: Path,
+    html_path: Path,
+    thresholds: dict,
+    initial_overrides: dict,
+):
+    html_path.parent.mkdir(parents=True, exist_ok=True)
+    rel_pub = os.path.relpath(out_pub, html_path.parent).replace("\\", "/")
+    rel_raw = os.path.relpath(raw_dir, html_path.parent).replace("\\", "/")
+    rel_drafts = os.path.relpath(drafts_dir, html_path.parent).replace("\\", "/")
+
+    items_payload = []
+    for m in manifest:
+        if m.get("error"):
+            items_payload.append({
+                "baseKey": m.get("baseKey", f"err-{m.get('kind')}-{m.get('index')}"),
+                "kind": m.get("kind", "live2d"),
+                "index": m.get("index", 0),
+                "name": m.get("name") or f"#{m.get('index')}",
+                "error": m["error"],
+                "route": "manual-queue",
+                "confidence": "low",
+                "confidenceScore": 0.0,
+            })
             continue
-        fx = item["focus"]["x"]
-        fy = item["focus"]["y"]
-        scale = item["coverScale"]
-        conf = item["confidence"]
-        thumb_url = f'{rel_base}/thumbs/{html.escape(item["thumb"])}'
-        avatar_url = f'{rel_base}/avatars/{html.escape(item["avatar"])}'
-        cards.append(
-            f'<div class="card" data-conf="{conf}" data-method="{html.escape(item["method"])}" data-kind="{html.escape(item["kind"])}">'
-            f'  <div class="row">'
-            f'    <div class="box box-raw" title="完整缩略图（无裁切）">'
-            f'      <img src="{thumb_url}" loading="lazy" alt="{html.escape(item["name"])}" />'
-            f'      <span class="dot" style="left:{fx}%;top:{fy}%"></span>'
-            f'    </div>'
-            f'    <div class="box box-cover" title="UI CSS object-fit:cover + focus({fx}%,{fy}%) scale({scale})">'
-            f'      <img src="{thumb_url}" loading="lazy" alt="{html.escape(item["name"])}" '
-            f'           style="object-position:{fx}% {fy}%;transform-origin:{fx}% {fy}%;transform:scale({scale})" />'
-            f'    </div>'
-            f'    <div class="box box-avatar" title="128x128 头像">'
-            f'      <img src="{avatar_url}" loading="lazy" alt="{html.escape(item["name"])}" />'
-            f'    </div>'
-            f'  </div>'
-            f'  <div class="meta">'
-            f'    <b>[{html.escape(item["kind"].upper())} #{item["index"]}] {html.escape(item["name"])}</b>'
-            f'    <span>{html.escape(item["method"])} · <em class="c-{conf}">{conf}</em> · focus {fx}%,{fy}% · scale {scale}x</span>'
-            f'    <span>thumb {item["thumbWidth"]}×{item["thumbHeight"]} ({item["thumbSizeKb"]}KB) · avatar ({item["avatarSizeKb"]}KB)</span>'
-            f'  </div>'
-            f'</div>'
+
+        is_low_unoverridden = m["route"] == "manual-queue"
+        thumb_url = (
+            f"{rel_drafts}/thumbs/{m['thumb']}"
+            if is_low_unoverridden
+            else f"{rel_pub}/thumbs/{m['thumb']}"
         )
+        avatar_url = (
+            f"{rel_drafts}/avatars/{m['avatar']}"
+            if is_low_unoverridden
+            else f"{rel_pub}/avatars/{m['avatar']}"
+        )
+        raw_url = f"{rel_raw}/{m['pngFile']}" if m.get("pngFile") else thumb_url
+        items_payload.append({
+            "baseKey": m["baseKey"],
+            "kind": m["kind"],
+            "index": m["index"],
+            "name": m["name"],
+            "thumbUrl": thumb_url,
+            "avatarUrl": avatar_url,
+            "rawUrl": raw_url,
+            "rawBBox": m["rawBBox"],
+            "avatarBox": m["avatarBox"],
+            "focus": m["focus"],
+            "coverScale": m["coverScale"],
+            "method": m["method"],
+            "confidence": m["confidence"],
+            "confidenceScore": m["confidenceScore"],
+            "route": m["route"],
+            "headPose": m.get("headPose") or {},
+            "focusMeta": m.get("focusMeta") or {},
+        })
+
+    def safe_json(obj) -> str:
+        return json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
+
+    counts = {
+        "total": len(items_payload),
+        "high": sum(1 for x in items_payload if x.get("route") == "auto"),
+        "medium": sum(1 for x in items_payload if x.get("route") == "spot-check"),
+        "low": sum(1 for x in items_payload if x.get("route") == "manual-queue"),
+        "override": sum(1 for x in items_payload if x.get("route") == "override"),
+    }
 
     doc = f"""<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <title>Model Icons Review ({len(manifest)})</title>
+  <title>MODEL ICON CALIBRATION // WORKBENCH ({counts['total']})</title>
   <style>
-    body {{ margin: 0; padding: 20px; background: #121417; color: #e6e8ec; font: 12px/1.5 ui-monospace, monospace; }}
-    .bar {{ position: sticky; top: 0; z-index: 10; background: #121417; padding: 10px 0 14px; border-bottom: 1px solid #2b2f38; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }}
-    button {{ background: #1d2026; color: #e6e8ec; border: 1px solid #39404d; padding: 6px 12px; cursor: pointer; font: inherit; }}
-    button.active {{ background: #ffee00; color: #0a0a0a; border-color: #ffee00; }}
-    .grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 12px; margin-top: 14px; }}
-    .card {{ background: #191c22; border: 1px solid #2b2f38; padding: 10px; }}
-    .card.hidden {{ display: none; }}
-    .row {{ display: flex; gap: 8px; align-items: center; }}
-    .box {{ position: relative; background: repeating-conic-gradient(#232730 0% 25%, #1b1e25 0% 50%) 50% / 16px 16px; border: 1px solid #353a46; overflow: hidden; }}
-    .box-raw {{ width: 132px; height: 132px; display: flex; align-items: center; justify-content: center; }}
-    .box-raw img {{ max-width: 100%; max-height: 100%; display: block; }}
-    .dot {{ position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; background: #ffee00; border: 1px solid #000; pointer-events: none; }}
-    .box-cover {{ width: 132px; height: 132px; }}
-    .box-cover img {{ width: 100%; height: 100%; object-fit: cover; display: block; }}
-    .box-avatar {{ width: 128px; height: 128px; border-color: #ffee00; }}
-    .box-avatar img {{ width: 100%; height: 100%; object-fit: contain; display: block; }}
-    .meta {{ margin-top: 8px; display: flex; flex-direction: column; gap: 2px; color: #a7b0be; }}
-    .meta b {{ color: #f2f4f8; }}
-    .c-high {{ color: #4ade80; font-style: normal; }}
-    .c-medium {{ color: #38bdf8; font-style: normal; }}
-    .c-low {{ color: #facc15; font-style: normal; }}
+    :root {{
+      --bg: #0c0e12;
+      --panel: #13161c;
+      --panel-2: #191d25;
+      --border: #2a303c;
+      --text: #e6e8ec;
+      --muted: #8b94a5;
+      --signal: #ffee00;
+      --cyan: #22bbff;
+      --ok: #4ade80;
+      --warn: #fbbf24;
+      --err: #f87171;
+    }}
+    * {{ box-sizing: border-box; }}
+    html, body {{ margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }}
+    body {{ display: flex; flex-direction: column; overflow: hidden; }}
+    .topbar {{
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+    }}
+    .brand {{ font-weight: 700; letter-spacing: .06em; color: var(--signal); margin-right: 6px; }}
+    .thresh {{ color: var(--muted); font-size: 11px; border: 1px solid var(--border); padding: 3px 8px; }}
+    .filters {{ display: flex; gap: 6px; flex-wrap: wrap; }}
+    .btn {{
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 5px 10px; cursor: pointer; font: inherit; transition: background .1s, color .1s, border-color .1s;
+    }}
+    .btn:hover {{ border-color: var(--signal); color: var(--signal); }}
+    .btn.active {{ background: var(--signal); color: #0a0a0a; border-color: var(--signal); font-weight: 700; }}
+    .btn-cyan {{ border-color: rgba(34,187,255,.5); color: var(--cyan); }}
+    .btn-cyan:hover {{ background: var(--cyan); color: #081018; border-color: var(--cyan); }}
+    .btn-ok {{ border-color: rgba(74,222,128,.5); color: var(--ok); }}
+    .btn-ok:hover {{ background: var(--ok); color: #05150a; border-color: var(--ok); }}
+    .spacer {{ flex: 1; }}
+    input[type="search"], input[type="number"] {{
+      background: #0a0c0f; color: var(--text); border: 1px solid var(--border); padding: 5px 8px; font: inherit;
+    }}
+    .main {{ display: grid; grid-template-columns: 310px 1fr; flex: 1; min-height: 0; }}
+    .sidebar {{
+      border-right: 1px solid var(--border); background: var(--panel); display: flex; flex-direction: column; min-height: 0;
+    }}
+    .queue-head {{ padding: 8px 12px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }}
+    .queue-list {{ overflow-y: auto; flex: 1; padding: 6px; display: flex; flex-direction: column; gap: 4px; }}
+    .q-item {{
+      display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center;
+      padding: 6px 8px; background: var(--panel-2); border: 1px solid var(--border); cursor: pointer; text-align: left; color: inherit; font: inherit;
+    }}
+    .q-item:hover {{ border-color: #4b5568; }}
+    .q-item.selected {{ border-color: var(--signal); background: #222618; }}
+    .q-thumb {{
+      width: 40px; height: 40px; border: 1px solid var(--border);
+      background: repeating-conic-gradient(#232730 0% 25%, #191c22 0% 50%) 50% / 12px 12px;
+      object-fit: contain;
+    }}
+    .q-name {{ font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+    .q-sub {{ color: var(--muted); font-size: 10px; }}
+    .badge {{ padding: 2px 5px; font-size: 10px; border: 1px solid currentColor; text-transform: uppercase; }}
+    .b-high {{ color: var(--ok); }}
+    .b-medium {{ color: var(--cyan); }}
+    .b-low {{ color: var(--err); }}
+    .b-override {{ color: var(--signal); }}
+
+    .workbench {{ overflow-y: auto; padding: 16px; display: grid; grid-template-columns: minmax(440px, 500px) 1fr; gap: 18px; align-content: start; }}
+    .grid-view {{ overflow-y: auto; padding: 14px; display: none; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; align-content: start; }}
+    body.mode-grid .main {{ display: block; }}
+    body.mode-grid .sidebar, body.mode-grid .workbench {{ display: none; }}
+    body.mode-grid .grid-view {{ display: grid; height: calc(100vh - 58px); }}
+
+    .stage-panel, .inspector {{ background: var(--panel); border: 1px solid var(--border); padding: 12px; }}
+    .stage-title {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }}
+    .stage-wrap {{
+      position: relative; width: 460px; height: 460px; max-width: 100%; aspect-ratio: 1 / 1;
+      background: repeating-conic-gradient(#21252e 0% 25%, #171a20 0% 50%) 50% / 16px 16px;
+      border: 1px solid var(--border); user-select: none; touch-action: none; overflow: hidden;
+    }}
+    .stage-wrap img {{ width: 100%; height: 100%; display: block; pointer-events: none; }}
+    .raw-bbox-guide {{
+      position: absolute; border: 1px dashed rgba(255,255,255,.28); pointer-events: none;
+    }}
+    .crop-box {{
+      position: absolute; border: 2px solid var(--cyan); background: rgba(34,187,255,.08);
+      cursor: move; box-shadow: 0 0 0 9999px rgba(0,0,0,.38);
+    }}
+    .crop-box.is-hidden-focus {{ pointer-events: none; opacity: 0.45; }}
+    .crop-handle {{
+      position: absolute; width: 12px; height: 12px; background: var(--cyan); border: 1px solid #04131c;
+    }}
+    .crop-handle[data-corner="nw"] {{ top: -6px; left: -6px; cursor: nwse-resize; }}
+    .crop-handle[data-corner="ne"] {{ top: -6px; right: -6px; cursor: nesw-resize; }}
+    .crop-handle[data-corner="sw"] {{ bottom: -6px; left: -6px; cursor: nesw-resize; }}
+    .crop-handle[data-corner="se"] {{ bottom: -6px; right: -6px; cursor: nwse-resize; }}
+
+    .focus-reticle {{
+      position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px;
+      border: 2px solid var(--signal); border-radius: 50%; background: rgba(255,238,0,.18);
+      cursor: grab; z-index: 4;
+    }}
+    .focus-reticle::before, .focus-reticle::after {{
+      content: ""; position: absolute; background: var(--signal); left: 50%; top: 50%; transform: translate(-50%,-50%);
+    }}
+    .focus-reticle::before {{ width: 14px; height: 2px; }}
+    .focus-reticle::after {{ width: 2px; height: 14px; }}
+    .focus-reticle:active {{ cursor: grabbing; }}
+
+    .stage-modes {{ display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; align-items: center; }}
+    .preview-row {{ display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; margin-top: 8px; }}
+    .avatar-box {{ display: flex; flex-direction: column; gap: 6px; align-items: center; }}
+    .avatar-canvas-lg {{
+      width: 128px; height: 128px; border: 1px solid var(--cyan);
+      background: repeating-conic-gradient(#232730 0% 25%, #191c22 0% 50%) 50% / 12px 12px;
+    }}
+    .avatar-canvas-sm {{
+      width: 48px; height: 48px; border: 1px solid var(--border);
+      background: repeating-conic-gradient(#232730 0% 25%, #191c22 0% 50%) 50% / 8px 8px;
+    }}
+
+    /* Real-time poster card matching showcase UI */
+    .poster-preview-card {{
+      position: relative; width: 100%; height: 92px; border: 1px solid var(--border); overflow: hidden;
+      background: #101319; display: flex; align-items: flex-end; padding: 8px 10px;
+    }}
+    .poster-preview-card img.poster-bg {{
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .92; pointer-events: none;
+    }}
+    .poster-preview-card .poster-shade {{
+      position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,12,16,.88) 0%, rgba(10,12,16,.28) 65%, rgba(10,12,16,.4) 100%);
+    }}
+    .poster-preview-card .poster-meta {{ position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; }}
+    .poster-preview-card .poster-meta canvas {{ width: 32px; height: 32px; border: 1px solid var(--signal); }}
+
+    .controls-grid {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }}
+    .field {{ display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); }}
+    .field input {{ width: 100%; }}
+    .telemetry {{ margin-top: 10px; padding: 8px; background: #0d0f13; border: 1px solid var(--border); font-size: 11px; color: var(--muted); display: grid; gap: 3px; }}
+    .actions-row {{ display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }}
+
+    .grid-card {{ background: var(--panel); border: 1px solid var(--border); padding: 10px; cursor: pointer; }}
+    .grid-card:hover {{ border-color: var(--signal); }}
+    .grid-imgs {{ display: flex; gap: 8px; }}
+    .grid-imgs > img, .grid-imgs .g-cover {{ width: 88px; height: 88px; border: 1px solid var(--border); background: #181b22; overflow: hidden; flex: none; }}
+    .grid-imgs > img {{ object-fit: contain; display: block; }}
+    .grid-imgs .g-cover img {{ width: 100%; height: 100%; object-fit: cover; display: block; border: 0; }}
+    .status-toast {{ color: var(--ok); font-size: 11px; margin-left: 8px; }}
   </style>
 </head>
 <body>
-  <div class="bar">
-    <span>TOTAL: {len(manifest)}</span>
-    <button class="active" data-f="all">ALL</button>
-    <button data-f="low">LOW CONFIDENCE</button>
-    <button data-f="medium">MEDIUM</button>
-    <button data-f="high">HIGH</button>
-    <button data-f="spine">SPINE</button>
-    <span id="stat"></span>
+  <div class="topbar">
+    <span class="brand">CALIBRATION // WORKBENCH</span>
+    <span class="thresh">HIGH &ge; {thresholds['high']:.2f} | MED &ge; {thresholds['medium']:.2f}</span>
+    <div class="filters" id="filter-bar">
+      <button class="btn active" data-f="all">ALL ({counts['total']})</button>
+      <button class="btn" data-f="manual-queue">LOW QUEUE ({counts['low']})</button>
+      <button class="btn" data-f="spot-check">MEDIUM SPOT-CHECK ({counts['medium']})</button>
+      <button class="btn" data-f="auto">HIGH ({counts['high']})</button>
+      <button class="btn" data-f="override">OVERRIDES (<span id="ovr-count">{counts['override']}</span>)</button>
+      <button class="btn" data-f="spine">SPINE</button>
+    </div>
+    <input id="search-input" type="search" placeholder="Search name / key..." />
+    <div class="spacer"></div>
+    <button class="btn" id="toggle-view-btn">GRID VIEW</button>
+    <button class="btn btn-cyan" id="import-btn">IMPORT overrides.json</button>
+    <input id="import-file" type="file" accept="application/json" style="display:none" />
+    <button class="btn btn-ok" id="save-btn">SAVE overrides.json</button>
+    <button class="btn" id="copy-btn">COPY JSON</button>
+    <span class="status-toast" id="toast"></span>
   </div>
-  <div class="grid">{''.join(cards)}</div>
+
+  <div class="main">
+    <aside class="sidebar">
+      <div class="queue-head">
+        <span id="queue-stat">SHOWING 0</span>
+        <div>
+          <button class="btn" id="prev-btn" style="padding:2px 7px">&uarr;</button>
+          <button class="btn" id="next-btn" style="padding:2px 7px">&darr;</button>
+        </div>
+      </div>
+      <div class="queue-list" id="queue-list"></div>
+    </aside>
+
+    <section class="workbench" id="workbench">
+      <div class="stage-panel">
+        <div class="stage-title">
+          <strong id="active-title">Select a model</strong>
+          <span class="badge" id="active-badge">-</span>
+        </div>
+        <div class="stage-wrap" id="stage">
+          <img id="stage-raw-img" alt="raw capture" />
+          <div class="raw-bbox-guide" id="raw-bbox-guide"></div>
+          <div class="crop-box" id="crop-box">
+            <div class="crop-handle" data-corner="nw"></div>
+            <div class="crop-handle" data-corner="ne"></div>
+            <div class="crop-handle" data-corner="sw"></div>
+            <div class="crop-handle" data-corner="se"></div>
+          </div>
+          <div class="focus-reticle" id="focus-reticle" title="Drag to adjust illustration focus point"></div>
+        </div>
+        <div class="stage-modes">
+          <span style="color:var(--muted)">LAYER:</span>
+          <button class="btn active" data-layer="both">BOTH (CROP + FOCUS)</button>
+          <button class="btn" data-layer="crop">CROP BOX ONLY</button>
+          <button class="btn" data-layer="focus">FOCUS POINT ONLY</button>
+        </div>
+      </div>
+
+      <div class="inspector">
+        <div class="stage-title">
+          <strong>LIVE OUTPUT PREVIEW</strong>
+          <span style="color:var(--muted)" id="active-key"></span>
+        </div>
+        <div class="preview-row">
+          <div class="avatar-box">
+            <canvas class="avatar-canvas-lg" id="preview-avatar" width="128" height="128"></canvas>
+            <div style="display:flex;gap:8px;align-items:center">
+              <canvas class="avatar-canvas-sm" id="preview-avatar-sm" width="48" height="48"></canvas>
+              <span style="color:var(--muted)">128px / 48px</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div class="poster-preview-card" id="poster-preview-card">
+              <img class="poster-bg" id="poster-bg-img" alt="poster cover preview" />
+              <div class="poster-shade"></div>
+              <div class="poster-meta">
+                <canvas id="poster-mini-avatar" width="48" height="48"></canvas>
+                <div>
+                  <div id="poster-name" style="font-weight:700;color:#fff">-</div>
+                  <div id="poster-sub" style="font-size:10px;color:#cbd5e1">-</div>
+                </div>
+              </div>
+            </div>
+            <div style="font-size:11px;color:var(--muted)">
+              Drag blue box or 4 corners for 1:1 avatar crop. Drag yellow reticle (or click in FOCUS mode) to tune full illustration focus.
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-grid">
+          <label class="field">CROP X0 <input type="number" id="in-x0" min="0" max="1024" /></label>
+          <label class="field">CROP Y0 <input type="number" id="in-y0" min="0" max="1024" /></label>
+          <label class="field">CROP SIZE <input type="number" id="in-size" min="48" max="1024" /></label>
+          <label class="field">FOCUS X (%) <input type="number" id="in-fx" min="0" max="100" step="0.1" /></label>
+          <label class="field">FOCUS Y (%) <input type="number" id="in-fy" min="0" max="100" step="0.1" /></label>
+          <label class="field">COVER SCALE <input type="number" id="in-scale" min="1" max="2.5" step="0.05" /></label>
+        </div>
+
+        <label class="field" style="margin-top:8px">
+          <span>SCALE SLIDER (<span id="scale-readout">1.00</span>x)</span>
+          <input type="range" id="in-scale-range" min="1" max="2.5" step="0.05" />
+        </label>
+
+        <div class="actions-row">
+          <button class="btn btn-ok" id="approve-btn">MARK OVERRIDDEN / APPROVE</button>
+          <button class="btn" id="reset-item-btn">RESET TO AUTO</button>
+          <button class="btn" id="clear-storage-btn">CLEAR LOCAL DRAFTS</button>
+        </div>
+
+        <div class="telemetry" id="telemetry"></div>
+      </div>
+    </section>
+
+    <section class="grid-view" id="grid-view"></section>
+  </div>
+
   <script>
-    const cards = [...document.querySelectorAll('.card')];
-    const stat = document.getElementById('stat');
-    function apply(f) {{
-      let shown = 0;
-      for (const c of cards) {{
-        const ok = f === 'all' || c.dataset.conf === f || c.dataset.kind === f;
-        c.classList.toggle('hidden', !ok);
-        if (ok) shown++;
-      }}
-      stat.textContent = 'SHOWING ' + shown;
+    const ITEMS = {safe_json(items_payload)};
+    const INITIAL_OVERRIDES = {safe_json(initial_overrides)};
+    const STORAGE_KEY = 'l2d-icon-calibration-overrides-v1';
+
+    let overrides = {{}};
+    try {{
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      overrides = saved && typeof saved === 'object' ? {{ ...INITIAL_OVERRIDES, ...saved }} : {{ ...INITIAL_OVERRIDES }};
+    }} catch {{
+      overrides = {{ ...INITIAL_OVERRIDES }};
     }}
-    document.querySelector('.bar').addEventListener('click', (e) => {{
+
+    let activeFilter = 'all';
+    let searchTerm = '';
+    let selectedKey = ITEMS[0]?.baseKey || '';
+    let activeLayer = 'both';
+    let rawImageCache = new Map();
+
+    const el = {{
+      queueList: document.getElementById('queue-list'),
+      queueStat: document.getElementById('queue-stat'),
+      ovrCount: document.getElementById('ovr-count'),
+      stage: document.getElementById('stage'),
+      stageImg: document.getElementById('stage-raw-img'),
+      rawGuide: document.getElementById('raw-bbox-guide'),
+      cropBox: document.getElementById('crop-box'),
+      reticle: document.getElementById('focus-reticle'),
+      title: document.getElementById('active-title'),
+      key: document.getElementById('active-key'),
+      badge: document.getElementById('active-badge'),
+      avLg: document.getElementById('preview-avatar'),
+      avSm: document.getElementById('preview-avatar-sm'),
+      posterBg: document.getElementById('poster-bg-img'),
+      posterMini: document.getElementById('poster-mini-avatar'),
+      posterName: document.getElementById('poster-name'),
+      posterSub: document.getElementById('poster-sub'),
+      telemetry: document.getElementById('telemetry'),
+      gridView: document.getElementById('grid-view'),
+      toast: document.getElementById('toast'),
+      inX0: document.getElementById('in-x0'),
+      inY0: document.getElementById('in-y0'),
+      inSize: document.getElementById('in-size'),
+      inFx: document.getElementById('in-fx'),
+      inFy: document.getElementById('in-fy'),
+      inScale: document.getElementById('in-scale'),
+      inScaleRange: document.getElementById('in-scale-range'),
+      scaleReadout: document.getElementById('scale-readout'),
+    }};
+
+    function showToast(msg) {{
+      el.toast.textContent = msg;
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {{ el.toast.textContent = ''; }}, 2600);
+    }}
+
+    function persistDrafts() {{
+      try {{ localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides)); }} catch {{}}
+    }}
+
+    function getState(item) {{
+      const ov = overrides[item.baseKey];
+      return {{
+        avatarBox: ov?.avatarBox ? [...ov.avatarBox] : [...(item.avatarBox || [0, 0, 128, 128])],
+        focus: ov?.focus ? {{ ...ov.focus }} : {{ ...(item.focus || {{ x: 50, y: 25 }}) }},
+        coverScale: typeof ov?.coverScale === 'number' ? ov.coverScale : (item.coverScale || 1.0),
+        isOverridden: Boolean(ov),
+      }};
+    }}
+
+    function getFilteredItems() {{
+      const q = searchTerm.trim().toLowerCase();
+      return ITEMS.filter((item) => {{
+        const st = getState(item);
+        const effRoute = st.isOverridden ? 'override' : item.route;
+        const okFilter =
+          activeFilter === 'all' ||
+          effRoute === activeFilter ||
+          item.kind === activeFilter;
+        if (!okFilter) return false;
+        if (!q) return true;
+        return item.name.toLowerCase().includes(q) || item.baseKey.toLowerCase().includes(q);
+      }});
+    }}
+
+    function badgeInfo(item, st) {{
+      if (item.error) return ['ERR', 'b-low'];
+      if (st.isOverridden) return ['OVR 1.00', 'b-override'];
+      const s = Number(item.confidenceScore || 0).toFixed(2);
+      if (item.route === 'manual-queue') return ['LOW ' + s, 'b-low'];
+      if (item.route === 'spot-check') return ['MED ' + s, 'b-medium'];
+      return ['HIGH ' + s, 'b-high'];
+    }}
+
+    function renderQueue() {{
+      const filtered = getFilteredItems();
+      el.queueStat.textContent = `SHOWING ${{filtered.length}} / ${{ITEMS.length}}`;
+      const ovCount = ITEMS.filter((x) => Boolean(overrides[x.baseKey])).length;
+      el.ovrCount.textContent = String(ovCount);
+
+      el.queueList.innerHTML = '';
+      for (const item of filtered) {{
+        const st = getState(item);
+        const [bTxt, bCls] = badgeInfo(item, st);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'q-item' + (item.baseKey === selectedKey ? ' selected' : '');
+        btn.dataset.key = item.baseKey;
+        btn.innerHTML = `
+          <img class="q-thumb" src="${{item.avatarUrl || ''}}" loading="lazy" alt="" />
+          <div style="min-width:0">
+            <div class="q-name">[${{item.kind.toUpperCase()}} #${{item.index}}] ${{item.name}}</div>
+            <div class="q-sub">${{item.method || 'error'}} · focus ${{st.focus.x}}%,${{st.focus.y}}%</div>
+          </div>
+          <span class="badge ${{bCls}}">${{bTxt}}</span>
+        `;
+        btn.addEventListener('click', () => selectItem(item.baseKey));
+        el.queueList.appendChild(btn);
+      }}
+
+      if (document.body.classList.contains('mode-grid')) {{
+        renderGrid(filtered);
+      }}
+    }}
+
+    function renderGrid(filtered) {{
+      el.gridView.innerHTML = '';
+      for (const item of filtered) {{
+        if (item.error) continue;
+        const st = getState(item);
+        const [bTxt, bCls] = badgeInfo(item, st);
+        const card = document.createElement('div');
+        card.className = 'grid-card';
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <strong>[${{item.kind.toUpperCase()}} #${{item.index}}] ${{item.name}}</strong>
+            <span class="badge ${{bCls}}">${{bTxt}}</span>
+          </div>
+          <div class="grid-imgs">
+            <img src="${{item.thumbUrl}}" loading="lazy" alt="thumb" />
+            <div class="g-cover"><img src="${{item.thumbUrl}}" loading="lazy" style="object-position:${{st.focus.x}}% ${{st.focus.y}}%;transform-origin:${{st.focus.x}}% ${{st.focus.y}}%;transform:scale(${{st.coverScale}})" alt="cover" /></div>
+            <img src="${{item.avatarUrl}}" loading="lazy" alt="avatar" />
+          </div>
+          <div style="color:var(--muted);font-size:10px;margin-top:6px">${{item.method}} · crop [${{st.avatarBox.join(',')}}]</div>
+        `;
+        card.addEventListener('click', () => {{
+          document.body.classList.remove('mode-grid');
+          document.getElementById('toggle-view-btn').textContent = 'GRID VIEW';
+          selectItem(item.baseKey);
+        }});
+        el.gridView.appendChild(card);
+      }}
+    }}
+
+    function drawAvatarCanvases(item, box) {{
+      const [x0, y0, x1, y1] = box;
+      const side = Math.max(1, x1 - x0);
+      const targets = [
+        [el.avLg.getContext('2d'), 128],
+        [el.avSm.getContext('2d'), 48],
+        [el.posterMini.getContext('2d'), 48],
+      ];
+      const img = rawImageCache.get(item.rawUrl);
+      for (const [ctx, dim] of targets) {{
+        ctx.clearRect(0, 0, dim, dim);
+        if (img && img.complete && img.naturalWidth > 0) {{
+          ctx.drawImage(img, x0, y0, side, side, 0, 0, dim, dim);
+        }}
+      }}
+    }}
+
+    function syncActiveUI() {{
+      const item = ITEMS.find((x) => x.baseKey === selectedKey);
+      if (!item || item.error) return;
+      const st = getState(item);
+      const [x0, y0, x1, y1] = st.avatarBox;
+      const side = Math.max(48, x1 - x0);
+      const [bTxt, bCls] = badgeInfo(item, st);
+
+      el.title.textContent = `[${{item.kind.toUpperCase()}} #${{item.index}}] ${{item.name}}`;
+      el.key.textContent = item.baseKey;
+      el.badge.textContent = bTxt;
+      el.badge.className = 'badge ' + bCls;
+
+      // Position crop box on stage (% of 1024)
+      el.cropBox.style.left = (x0 / 1024 * 100) + '%';
+      el.cropBox.style.top = (y0 / 1024 * 100) + '%';
+      el.cropBox.style.width = (side / 1024 * 100) + '%';
+      el.cropBox.style.height = (side / 1024 * 100) + '%';
+      el.cropBox.classList.toggle('is-hidden-focus', activeLayer === 'focus');
+
+      const [rx0, ry0, rx1, ry1] = item.rawBBox || [0, 0, 1024, 1024];
+      const rw = Math.max(1, rx1 - rx0);
+      const rh = Math.max(1, ry1 - ry0);
+      el.rawGuide.style.left = (rx0 / 1024 * 100) + '%';
+      el.rawGuide.style.top = (ry0 / 1024 * 100) + '%';
+      el.rawGuide.style.width = (rw / 1024 * 100) + '%';
+      el.rawGuide.style.height = (rh / 1024 * 100) + '%';
+
+      const fxPx = rx0 + (st.focus.x / 100) * rw;
+      const fyPx = ry0 + (st.focus.y / 100) * rh;
+      el.reticle.style.left = (fxPx / 1024 * 100) + '%';
+      el.reticle.style.top = (fyPx / 1024 * 100) + '%';
+
+      el.inX0.value = String(Math.round(x0));
+      el.inY0.value = String(Math.round(y0));
+      el.inSize.value = String(Math.round(side));
+      el.inFx.value = String(st.focus.x);
+      el.inFy.value = String(st.focus.y);
+      el.inScale.value = String(st.coverScale);
+      el.inScaleRange.value = String(st.coverScale);
+      el.scaleReadout.textContent = Number(st.coverScale).toFixed(2);
+
+      el.posterBg.src = item.thumbUrl;
+      el.posterBg.style.objectPosition = `${{st.focus.x}}% ${{st.focus.y}}%`;
+      el.posterBg.style.transformOrigin = `${{st.focus.x}}% ${{st.focus.y}}%`;
+      el.posterBg.style.transform = `scale(${{st.coverScale}})`;
+      el.posterName.textContent = item.name;
+      el.posterSub.textContent = `focus (${{st.focus.x}}%, ${{st.focus.y}}%) · scale ${{st.coverScale}}x`;
+
+      const pose = item.headPose || {{}};
+      const fmeta = item.focusMeta || {{}};
+      el.telemetry.innerHTML = `
+        <div>ROUTE: <b>${{st.isOverridden ? 'override (manual)' : item.route}}</b> · METHOD: <b>${{item.method}}</b> · CONF: <b>${{item.confidenceScore}}</b></div>
+        <div>POSE: yaw=${{pose.effectiveYaw ?? '-'}} · tilt=${{pose.tiltDeg ?? '-'}}° · cohesion=${{pose.contourCohesion ?? '-'}}</div>
+        <div>FOCUS CORE: mode=${{fmeta.mode ?? '-'}} · subject=${{fmeta.subjectRatio ?? '-'}} · accessory=${{fmeta.accessoryRatio ?? '-'}}</div>
+      `;
+
+      drawAvatarCanvases(item, [x0, y0, x1, y1]);
+    }}
+
+    function saveItemOverride(item, nextBox, nextFocus, nextScale) {{
+      overrides[item.baseKey] = {{
+        avatarBox: nextBox.map((v) => Math.round(v)),
+        focus: {{
+          x: Number(Math.max(0, Math.min(100, nextFocus.x)).toFixed(1)),
+          y: Number(Math.max(0, Math.min(100, nextFocus.y)).toFixed(1)),
+        }},
+        coverScale: Number(Math.max(1, Math.min(2.5, nextScale)).toFixed(2)),
+      }};
+      persistDrafts();
+      syncActiveUI();
+      // Update badge & subtitle in sidebar quickly
+      const row = el.queueList.querySelector(`[data-key="${{CSS.escape(item.baseKey)}}"]`);
+      if (row) {{
+        const st = getState(item);
+        const [bTxt, bCls] = badgeInfo(item, st);
+        const badgeEl = row.querySelector('.badge');
+        if (badgeEl) {{ badgeEl.textContent = bTxt; badgeEl.className = 'badge ' + bCls; }}
+      }}
+      el.ovrCount.textContent = String(ITEMS.filter((x) => Boolean(overrides[x.baseKey])).length);
+    }}
+
+    function selectItem(baseKey) {{
+      selectedKey = baseKey;
+      const item = ITEMS.find((x) => x.baseKey === baseKey);
+      if (!item) return;
+
+      document.querySelectorAll('.q-item').forEach((n) => n.classList.toggle('selected', n.dataset.key === baseKey));
+
+      if (item.rawUrl) {{
+        let cached = rawImageCache.get(item.rawUrl);
+        if (!cached) {{
+          cached = new Image();
+          cached.onload = () => syncActiveUI();
+          cached.src = item.rawUrl;
+          rawImageCache.set(item.rawUrl, cached);
+        }}
+        el.stageImg.src = item.rawUrl;
+      }}
+      syncActiveUI();
+    }}
+
+    // Mouse/pointer drag handlers for crop move, corner resize, and focus reticle
+    let dragOp = null;
+
+    function clientToModel(e) {{
+      const r = el.stage.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1024, ((e.clientX - r.left) / r.width) * 1024));
+      const y = Math.max(0, Math.min(1024, ((e.clientY - r.top) / r.height) * 1024));
+      return {{ x, y }};
+    }}
+
+    el.reticle.addEventListener('pointerdown', (e) => {{
+      if (activeLayer === 'crop') return;
+      e.preventDefault();
+      e.stopPropagation();
+      const item = ITEMS.find((x) => x.baseKey === selectedKey);
+      if (!item) return;
+      el.reticle.setPointerCapture(e.pointerId);
+      dragOp = {{ type: 'focus', item, st: getState(item) }};
+    }});
+
+    el.stage.addEventListener('pointerdown', (e) => {{
+      const item = ITEMS.find((x) => x.baseKey === selectedKey);
+      if (!item || item.error) return;
+      const st = getState(item);
+
+      if (activeLayer === 'focus') {{
+        e.preventDefault();
+        const pt = clientToModel(e);
+        const [rx0, ry0, rx1, ry1] = item.rawBBox || [0, 0, 1024, 1024];
+        const fx = ((pt.x - rx0) / Math.max(1, rx1 - rx0)) * 100;
+        const fy = ((pt.y - ry0) / Math.max(1, ry1 - ry0)) * 100;
+        saveItemOverride(item, st.avatarBox, {{ x: fx, y: fy }}, st.coverScale);
+        dragOp = {{ type: 'focus', item, st: getState(item) }};
+        el.stage.setPointerCapture(e.pointerId);
+        return;
+      }}
+
+      const handle = e.target.closest('.crop-handle');
+      if (handle) {{
+        e.preventDefault();
+        el.stage.setPointerCapture(e.pointerId);
+        dragOp = {{
+          type: 'resize',
+          corner: handle.dataset.corner,
+          item,
+          startBox: [...st.avatarBox],
+          st,
+        }};
+        return;
+      }}
+
+      if (e.target.closest('.crop-box')) {{
+        e.preventDefault();
+        el.stage.setPointerCapture(e.pointerId);
+        dragOp = {{
+          type: 'move',
+          item,
+          startPt: clientToModel(e),
+          startBox: [...st.avatarBox],
+          st,
+        }};
+      }}
+    }});
+
+    window.addEventListener('pointermove', (e) => {{
+      if (!dragOp) return;
+      const pt = clientToModel(e);
+      const item = dragOp.item;
+      const st = getState(item);
+
+      if (dragOp.type === 'move') {{
+        const [x0, y0, x1, y1] = dragOp.startBox;
+        const side = x1 - x0;
+        const dx = pt.x - dragOp.startPt.x;
+        const dy = pt.y - dragOp.startPt.y;
+        const nx0 = Math.max(0, Math.min(1024 - side, x0 + dx));
+        const ny0 = Math.max(0, Math.min(1024 - side, y0 + dy));
+        saveItemOverride(item, [nx0, ny0, nx0 + side, ny0 + side], st.focus, st.coverScale);
+      }} else if (dragOp.type === 'resize') {{
+        const [x0, y0, x1, y1] = dragOp.startBox;
+        let ax, ay, side;
+        if (dragOp.corner === 'se') {{
+          ax = x0; ay = y0;
+          side = Math.max(pt.x - ax, pt.y - ay);
+          side = Math.max(48, Math.min(side, 1024 - ax, 1024 - ay));
+          saveItemOverride(item, [ax, ay, ax + side, ay + side], st.focus, st.coverScale);
+        }} else if (dragOp.corner === 'nw') {{
+          ax = x1; ay = y1;
+          side = Math.max(ax - pt.x, ay - pt.y);
+          side = Math.max(48, Math.min(side, ax, ay));
+          saveItemOverride(item, [ax - side, ay - side, ax, ay], st.focus, st.coverScale);
+        }} else if (dragOp.corner === 'ne') {{
+          ax = x0; ay = y1;
+          side = Math.max(pt.x - ax, ay - pt.y);
+          side = Math.max(48, Math.min(side, 1024 - ax, ay));
+          saveItemOverride(item, [ax, ay - side, ax + side, ay], st.focus, st.coverScale);
+        }} else if (dragOp.corner === 'sw') {{
+          ax = x1; ay = y0;
+          side = Math.max(ax - pt.x, pt.y - ay);
+          side = Math.max(48, Math.min(side, ax, 1024 - ay));
+          saveItemOverride(item, [ax - side, ay, ax, ay + side], st.focus, st.coverScale);
+        }}
+      }} else if (dragOp.type === 'focus') {{
+        const [rx0, ry0, rx1, ry1] = item.rawBBox || [0, 0, 1024, 1024];
+        const fx = ((pt.x - rx0) / Math.max(1, rx1 - rx0)) * 100;
+        const fy = ((pt.y - ry0) / Math.max(1, ry1 - ry0)) * 100;
+        saveItemOverride(item, st.avatarBox, {{ x: fx, y: fy }}, st.coverScale);
+      }}
+    }});
+
+    window.addEventListener('pointerup', () => {{ dragOp = null; }});
+
+    function bindNumericInputs() {{
+      const updateCrop = () => {{
+        const item = ITEMS.find((x) => x.baseKey === selectedKey);
+        if (!item) return;
+        const st = getState(item);
+        const side = Math.max(48, Math.min(1024, Number(el.inSize.value) || 128));
+        const x0 = Math.max(0, Math.min(1024 - side, Number(el.inX0.value) || 0));
+        const y0 = Math.max(0, Math.min(1024 - side, Number(el.inY0.value) || 0));
+        saveItemOverride(item, [x0, y0, x0 + side, y0 + side], st.focus, st.coverScale);
+      }};
+      const updateFocus = (fromRange = false) => {{
+        const item = ITEMS.find((x) => x.baseKey === selectedKey);
+        if (!item) return;
+        const st = getState(item);
+        const fx = Number(el.inFx.value);
+        const fy = Number(el.inFy.value);
+        const sc = Number(fromRange ? el.inScaleRange.value : el.inScale.value) || 1;
+        saveItemOverride(item, st.avatarBox, {{ x: isNaN(fx) ? st.focus.x : fx, y: isNaN(fy) ? st.focus.y : fy }}, sc);
+      }};
+      [el.inX0, el.inY0, el.inSize].forEach((n) => n.addEventListener('change', updateCrop));
+      [el.inFx, el.inFy, el.inScale].forEach((n) => n.addEventListener('change', () => updateFocus(false)));
+      el.inScaleRange.addEventListener('input', () => updateFocus(true));
+    }}
+    bindNumericInputs();
+
+    document.getElementById('filter-bar').addEventListener('click', (e) => {{
       const b = e.target.closest('button[data-f]');
       if (!b) return;
-      document.querySelectorAll('button[data-f]').forEach((x) => x.classList.toggle('active', x === b));
-      apply(b.dataset.f);
+      activeFilter = b.dataset.f;
+      document.querySelectorAll('#filter-bar button[data-f]').forEach((x) => x.classList.toggle('active', x === b));
+      renderQueue();
     }});
-    apply('all');
+
+    document.querySelectorAll('.stage-modes button[data-layer]').forEach((b) => {{
+      b.addEventListener('click', () => {{
+        activeLayer = b.dataset.layer;
+        document.querySelectorAll('.stage-modes button[data-layer]').forEach((x) => x.classList.toggle('active', x === b));
+        syncActiveUI();
+      }});
+    }});
+
+    document.getElementById('search-input').addEventListener('input', (e) => {{
+      searchTerm = e.target.value;
+      renderQueue();
+    }});
+
+    document.getElementById('toggle-view-btn').addEventListener('click', (e) => {{
+      const gridOn = document.body.classList.toggle('mode-grid');
+      e.target.textContent = gridOn ? 'WORKBENCH VIEW' : 'GRID VIEW';
+      renderQueue();
+    }});
+
+    function stepQueue(delta) {{
+      const filtered = getFilteredItems();
+      if (!filtered.length) return;
+      const idx = filtered.findIndex((x) => x.baseKey === selectedKey);
+      const next = filtered[(idx + delta + filtered.length) % filtered.length];
+      selectItem(next.baseKey);
+    }}
+    document.getElementById('prev-btn').addEventListener('click', () => stepQueue(-1));
+    document.getElementById('next-btn').addEventListener('click', () => stepQueue(1));
+
+    document.getElementById('approve-btn').addEventListener('click', () => {{
+      const item = ITEMS.find((x) => x.baseKey === selectedKey);
+      if (!item || item.error) return;
+      const st = getState(item);
+      saveItemOverride(item, st.avatarBox, st.focus, st.coverScale);
+      renderQueue();
+      showToast('Marked overridden -> queued for final output');
+    }});
+
+    document.getElementById('reset-item-btn').addEventListener('click', () => {{
+      delete overrides[selectedKey];
+      persistDrafts();
+      renderQueue();
+      syncActiveUI();
+      showToast('Reset item to auto algorithm');
+    }});
+
+    document.getElementById('clear-storage-btn').addEventListener('click', () => {{
+      overrides = {{ ...INITIAL_OVERRIDES }};
+      localStorage.removeItem(STORAGE_KEY);
+      renderQueue();
+      syncActiveUI();
+      showToast('Cleared unsaved local drafts');
+    }});
+
+    function buildExportJson() {{
+      return JSON.stringify(overrides, null, 2) + '\\n';
+    }}
+
+    document.getElementById('save-btn').addEventListener('click', async () => {{
+      const jsonText = buildExportJson();
+      if (typeof window.showSaveFilePicker === 'function') {{
+        try {{
+          const handle = await window.showSaveFilePicker({{
+            suggestedName: 'model-icon-overrides.json',
+            types: [{{ description: 'JSON', accept: {{ 'application/json': ['.json'] }} }}],
+          }});
+          const w = await handle.createWritable();
+          await w.write(jsonText);
+          await w.close();
+          showToast('Saved overrides.json');
+          return;
+        }} catch (err) {{
+          if (err && err.name === 'AbortError') return;
+        }}
+      }}
+      const blob = new Blob([jsonText], {{ type: 'application/json' }});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'model-icon-overrides.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded model-icon-overrides.json');
+    }});
+
+    document.getElementById('copy-btn').addEventListener('click', async () => {{
+      try {{
+        await navigator.clipboard.writeText(buildExportJson());
+        showToast('Copied overrides JSON');
+      }} catch {{
+        showToast('Clipboard blocked; use SAVE');
+      }}
+    }});
+
+    document.getElementById('import-btn').addEventListener('click', () => {{
+      document.getElementById('import-file').click();
+    }});
+    document.getElementById('import-file').addEventListener('change', async (e) => {{
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try {{
+        const data = JSON.parse(await f.text());
+        if (data && typeof data === 'object') {{
+          overrides = {{ ...overrides, ...data }};
+          persistDrafts();
+          renderQueue();
+          syncActiveUI();
+          showToast('Imported overrides');
+        }}
+      }} catch {{
+        showToast('Invalid JSON file');
+      }}
+      e.target.value = '';
+    }});
+
+    renderQueue();
+    if (selectedKey) selectItem(selectedKey);
   </script>
 </body>
 </html>"""
@@ -333,9 +1725,16 @@ def main():
     parser.add_argument("--out-manifest", default="")
     parser.add_argument("--overrides", default="")
     parser.add_argument("--review-html", default="")
+    parser.add_argument("--queue-manifest", default="")
+    parser.add_argument("--drafts-dir", default="")
+    parser.add_argument("--thresholds-config", default="")
+    parser.add_argument("--high-threshold", type=float, default=None)
+    parser.add_argument("--medium-threshold", type=float, default=None)
+    parser.add_argument("--no-prune-low", action="store_true")
     parser.add_argument("--max-thumb-side", type=int, default=320)
     args = parser.parse_args()
 
+    thresholds = load_thresholds(args)
     cap_dir = Path(args.captures_dir)
     raw_dir = cap_dir / "raw"
     captures = json.loads((cap_dir / "captures.json").read_text(encoding="utf-8"))
@@ -350,63 +1749,116 @@ def main():
     thumbs_dir.mkdir(parents=True, exist_ok=True)
     avatars_dir.mkdir(parents=True, exist_ok=True)
 
-    manifest = []
+    drafts_dir = Path(args.drafts_dir) if args.drafts_dir else (cap_dir / "review-drafts")
+    draft_thumbs_dir = drafts_dir / "thumbs"
+    draft_avatars_dir = drafts_dir / "avatars"
+    draft_thumbs_dir.mkdir(parents=True, exist_ok=True)
+    draft_avatars_dir.mkdir(parents=True, exist_ok=True)
 
-    for entry in captures:
+    manifest = []
+    total_caps = len(captures)
+
+    for idx_cap, entry in enumerate(captures, start=1):
+        base_key = make_base_key(entry)
         if entry.get("error") or not entry.get("pngFile"):
-            manifest.append({"kind": entry.get("kind"), "index": entry.get("index"), "error": entry.get("error")})
+            manifest.append({
+                "baseKey": base_key,
+                "kind": entry.get("kind"),
+                "index": entry.get("index"),
+                "name": entry.get("name"),
+                "error": entry.get("error") or "missing pngFile",
+                "confidence": "low",
+                "confidenceScore": 0.0,
+                "route": "manual-queue",
+            })
+            print(f"[gen] {idx_cap}/{total_caps} {base_key} error", flush=True)
             continue
 
         img = Image.open(raw_dir / entry["pngFile"]).convert("RGBA")
+        alpha_full = np.asarray(img)[:, :, 3]
+        alpha_max_ds, alpha_mean_ds = downsample_alpha(alpha_full)
         raw_bbox = alpha_bbox(img)
 
-        base_key = (
-            f"l2d-{entry['index']:03d}-{re.sub(r'[^a-zA-Z0-9_-]+', '_', entry['name'])}"
-            if entry["kind"] == "live2d"
-            else f"spine-{entry['index']:02d}-{re.sub(r'[^a-zA-Z0-9_-]+', '_', entry.get('id') or entry['name'])}"
-        )
-
         ov = overrides.get(base_key) or {}
+        if raw_bbox is None:
+            pose = {"anchor": (512.0, 256.0), "eye_mid": None, "yaw_bias": 0.0, "tilt_deg": 0.0, "nom_face_r": 64.0, "source": "empty", "landmark_score": 0.0}
+            contour = {"box": (448.0, 192.0, 576.0, 320.0), "cohesion": 0.0, "contour_yaw": 0.0, "valid": False}
+            auto_box = (0, 0, 128, 128)
+            head_pose = {"effectiveYaw": 0.0, "tiltDeg": 0.0, "contourCohesion": 0.0}
+        else:
+            pose = analyze_head_landmarks(entry, raw_bbox, alpha_full)
+            contour = trace_head_alpha_contour(alpha_max_ds, pose, raw_bbox)
+            auto_box, head_pose = compose_adaptive_avatar_box(pose, contour, raw_bbox)
+
         if "avatarBox" in ov:
             avatar_box = tuple(int(v) for v in ov["avatarBox"])
-            method, confidence = "manual-override", "high"
+            method = "manual-override"
         else:
-            avatar_box, method, confidence = estimate_head_box(entry, img, raw_bbox)
+            avatar_box = auto_box
+            method = pose["source"]
 
-        if "focus" in ov or "coverScale" in ov:
-            focus, cover_scale = compute_subject_focus(entry, raw_bbox, avatar_box)
-            focus = ov.get("focus", focus)
-            cover_scale = ov.get("coverScale", cover_scale)
+        auto_focus, auto_scale, focus_meta = compute_subject_focus(entry, raw_bbox, avatar_box, pose, alpha_full, alpha_mean_ds)
+        focus = ov.get("focus", auto_focus)
+        cover_scale = float(ov.get("coverScale", auto_scale))
+
+        if base_key in overrides and ("avatarBox" in ov or "focus" in ov or "coverScale" in ov):
+            conf_score = 1.0
+            confidence, route = "high", "override"
         else:
-            focus, cover_scale = compute_subject_focus(entry, raw_bbox, avatar_box)
+            conf_score = compute_confidence_score(pose, contour, avatar_box, alpha_full, raw_bbox, focus_meta)
+            confidence, route = classify_confidence(conf_score, thresholds)
 
         thumb_img = make_full_aspect_thumb(img, raw_bbox, max_side=args.max_thumb_side)
         avatar_img = make_avatar(img, avatar_box, out_size=128)
 
-        thumb_path = thumbs_dir / f"{base_key}.webp"
-        avatar_path = avatars_dir / f"{base_key}.webp"
-        thumb_img.save(thumb_path, "WEBP", quality=88, method=4)
-        avatar_img.save(avatar_path, "WEBP", quality=88, method=4)
+        thumb_name = f"{base_key}.webp"
+        avatar_name = f"{base_key}.webp"
+
+        if route == "manual-queue":
+            # Low confidence goes to manual calibration queue, NOT final production artifacts
+            t_path = draft_thumbs_dir / thumb_name
+            a_path = draft_avatars_dir / avatar_name
+            thumb_img.save(t_path, "WEBP", quality=88, method=4)
+            avatar_img.save(a_path, "WEBP", quality=88, method=4)
+            if not args.no_prune_low:
+                for stale in (thumbs_dir / thumb_name, avatars_dir / avatar_name):
+                    if stale.exists():
+                        stale.unlink()
+        else:
+            t_path = thumbs_dir / thumb_name
+            a_path = avatars_dir / avatar_name
+            thumb_img.save(t_path, "WEBP", quality=88, method=4)
+            avatar_img.save(a_path, "WEBP", quality=88, method=4)
 
         manifest.append({
+            "baseKey": base_key,
             "kind": entry["kind"],
             "index": entry["index"],
             "name": entry["name"],
-            "thumb": thumb_path.name,
+            "pngFile": entry["pngFile"],
+            "rawBBox": list(raw_bbox) if raw_bbox else [0, 0, CANVAS_SIZE, CANVAS_SIZE],
+            "thumb": thumb_name,
             "thumbWidth": thumb_img.width,
             "thumbHeight": thumb_img.height,
-            "avatar": avatar_path.name,
-            "thumbSizeKb": round(thumb_path.stat().st_size / 1024, 2),
-            "avatarSizeKb": round(avatar_path.stat().st_size / 1024, 2),
+            "avatar": avatar_name,
+            "thumbSizeKb": round(t_path.stat().st_size / 1024, 2),
+            "avatarSizeKb": round(a_path.stat().st_size / 1024, 2),
             "focus": focus,
             "coverScale": cover_scale,
             "avatarBox": list(avatar_box),
             "method": method,
             "confidence": confidence,
+            "confidenceScore": conf_score,
+            "route": route,
+            "headPose": head_pose,
+            "focusMeta": focus_meta,
         })
+        print(f"[gen] {idx_cap}/{total_caps} {base_key} {route}", flush=True)
 
+    # Write final production manifest (excluding Low / manual-queue & error items!)
     manifest_path = Path(args.out_manifest) if args.out_manifest else (out_pub / "manifest.json")
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    published = [m for m in manifest if not m.get("error") and m.get("route") != "manual-queue"]
     if args.out_manifest:
         compact = [
             {
@@ -417,20 +1869,46 @@ def main():
                 "focus": m["focus"],
                 "coverScale": m["coverScale"],
             }
-            for m in manifest
-            if not m.get("error")
+            for m in published
         ]
         manifest_path.write_text(json.dumps(compact, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     else:
-        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
-    if args.review_html:
-        build_review_html(manifest, out_pub, Path(args.review_html))
+        manifest_path.write_text(json.dumps(published, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    counts = {}
-    for m in manifest:
-        k = m.get("method", "error")
-        counts[k] = counts.get(k, 0) + 1
-    print(f"[done] processed {len(manifest)} models -> {out_pub} | methods={counts}")
+    # Emit detailed routing queues report (high / medium spot-check / low manual-queue / override)
+    queue_path = (
+        Path(args.queue_manifest)
+        if args.queue_manifest
+        else (Path(args.review_html).with_name(f"{Path(args.review_html).stem}-queues.json") if args.review_html else cap_dir / "queues.json")
+    )
+    queue_path.parent.mkdir(parents=True, exist_ok=True)
+    queue_report = {
+        "thresholds": thresholds,
+        "summary": {
+            "total": len(manifest),
+            "published": len(published),
+            "high": sum(1 for m in manifest if m.get("route") == "auto"),
+            "mediumSpotCheck": sum(1 for m in manifest if m.get("route") == "spot-check"),
+            "lowManualQueue": sum(1 for m in manifest if m.get("route") == "manual-queue"),
+            "override": sum(1 for m in manifest if m.get("route") == "override"),
+        },
+        "queues": {
+            "autoHigh": [m["baseKey"] for m in manifest if m.get("route") == "auto"],
+            "mediumSpotCheck": [m["baseKey"] for m in manifest if m.get("route") == "spot-check"],
+            "lowManualQueue": [m["baseKey"] for m in manifest if m.get("route") == "manual-queue"],
+            "override": [m["baseKey"] for m in manifest if m.get("route") == "override"],
+        },
+        "items": manifest,
+    }
+    queue_path.write_text(json.dumps(queue_report, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    if args.review_html:
+        build_review_html(manifest, out_pub, raw_dir, drafts_dir, Path(args.review_html), thresholds, overrides)
+
+    print(
+        f"[done] processed {len(manifest)} models -> published={len(published)} "
+        f"| summary={queue_report['summary']} | thresholds={thresholds}"
+    )
 
 
 if __name__ == "__main__":

@@ -1,14 +1,85 @@
 {
   "l2d-076-meiyinci_3_error-noHitAreas": {
-    "avatarBox": [375, 365, 495, 485],
+    "avatarBox": [
+      375,
+      365,
+      495,
+      485
+    ],
     "coverScale": 1.6
   },
   "spine-01-yanusi_4": {
-    "avatarBox": [475, 280, 595, 400],
-    "coverScale": 1.45
+    "avatarBox": [
+      475,
+      280,
+      595,
+      400
+    ],
+    "focus": {
+      "x": 38.7,
+      "y": 34.2
+    },
+    "coverScale": 1.8
   },
   "spine-04-aegisthediver": {
-    "avatarBox": [485, 385, 625, 525],
+    "avatarBox": [
+      485,
+      385,
+      625,
+      525
+    ],
     "coverScale": 1.35
+  },
+  "l2d-000-HK416-1-normal": {
+    "avatarBox": [
+      416,
+      76,
+      636,
+      296
+    ],
+    "focus": {
+      "x": 45.8,
+      "y": 3.1
+    },
+    "coverScale": 1.55
+  },
+  "l2d-001-Violet": {
+    "avatarBox": [
+      369,
+      294,
+      555,
+      480
+    ],
+    "focus": {
+      "x": 51.4,
+      "y": 7.7
+    },
+    "coverScale": 1.35
+  },
+  "l2d-002-aerbien_3": {
+    "avatarBox": [
+      268,
+      232,
+      598,
+      562
+    ],
+    "focus": {
+      "x": 39.3,
+      "y": 55.7
+    },
+    "coverScale": 1.7
+  },
+  "spine-00-wisdel": {
+    "avatarBox": [
+      474,
+      360,
+      615,
+      501
+    ],
+    "focus": {
+      "x": 53.5,
+      "y": 51.7
+    },
+    "coverScale": 2.5
   }
 }

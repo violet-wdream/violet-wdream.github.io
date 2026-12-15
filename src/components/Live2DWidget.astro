@@ -987,7 +987,7 @@ import { SITE } from '../config';
     function filterModelList() {
       const inp = document.getElementById('l2d-search') as HTMLInputElement | null;
       const q = (inp?.value || '').trim().toLowerCase();
-      document.querySelectorAll<HTMLElement>('.l2d-item').forEach((row) => {
+      document.getElementById('l2d-list')?.querySelectorAll<HTMLElement>('.l2d-item').forEach((row) => {
         const matchTab = row.dataset.kind === pickerTab;
         const name = row.dataset.search || '';
         const matchSearch = !q || name.includes(q);
@@ -1559,7 +1559,7 @@ import { SITE } from '../config';
         return;
       }
 
-      const itemBtn = target.closest<HTMLElement>('.l2d-item');
+      const itemBtn = target.closest<HTMLElement>('#l2d-list .l2d-item');
       if (itemBtn) {
         const idx = Number(itemBtn.dataset.index);
         const kind = itemBtn.dataset.kind;
@@ -1600,7 +1600,7 @@ import { SITE } from '../config';
         return;
       }
 
-      const motionBtn = target.closest<HTMLElement>('.l2d-motion-item');
+      const motionBtn = target.closest<HTMLElement>('#l2d-motion-list .l2d-motion-item');
       if (motionBtn) {
         const spineAnim = motionBtn.dataset.spineAnim;
         if (spineAnim !== undefined) {
@@ -1615,23 +1615,23 @@ import { SITE } from '../config';
         return;
       }
 
-      const exprBtn = target.closest<HTMLElement>('.l2d-expr-item');
+      const exprBtn = target.closest<HTMLElement>('#l2d-motion-list .l2d-expr-item');
       if (exprBtn && player) {
         const idx = Number(exprBtn.dataset.exprIndex);
         if (Number.isFinite(idx)) {
           void player.setExpression(idx);
-          document.querySelectorAll<HTMLElement>('.l2d-expr-item').forEach((row) => {
+          document.getElementById('l2d-motion-list')?.querySelectorAll<HTMLElement>('.l2d-expr-item').forEach((row) => {
             row.classList.toggle('is-active', Number(row.dataset.exprIndex) === idx);
           });
         }
         return;
       }
 
-      const skinBtn = target.closest<HTMLElement>('.l2d-spine-skin-item');
+      const skinBtn = target.closest<HTMLElement>('#l2d-motion-list .l2d-spine-skin-item');
       if (skinBtn && spinePlayer) {
         const skin = skinBtn.dataset.spineSkin;
         if (skin && spinePlayer.setSkin(skin)) {
-          document.querySelectorAll<HTMLElement>('.l2d-spine-skin-item').forEach((row) => {
+          document.getElementById('l2d-motion-list')?.querySelectorAll<HTMLElement>('.l2d-spine-skin-item').forEach((row) => {
             row.classList.toggle('is-active', row.dataset.spineSkin === skin);
           });
         }
@@ -1752,15 +1752,16 @@ import { SITE } from '../config';
       const presetBtn = target.closest<HTMLElement>('[data-l2d-preset]');
       if (presetBtn && player) {
         const preset = presetBtn.dataset.l2dPreset;
-        if (preset === 'eco') {
-          void updateSharedSettings({ resolutionScale: 1, antialias: false });
-          void player.updateRenderSettings({ textureLod: 'quarter', maxAnisotropy: 1 });
-        } else if (preset === 'balanced') {
-          void updateSharedSettings({ resolutionScale: 1.5, antialias: true });
-          void player.updateRenderSettings({ textureLod: 'half', maxAnisotropy: 2 });
-        } else if (preset === 'high') {
-          void updateSharedSettings({ resolutionScale: 2, antialias: true });
-          void player.updateRenderSettings({ textureLod: 'full', maxAnisotropy: 4 });
+        if (preset === 'eco' || preset === 'balanced' || preset === 'high') {
+          void player.applyPreset(preset).then(() => {
+            if (player && spinePlayer) {
+              const s = player.getRenderSettings();
+              void spinePlayer.updateRenderSettings({
+                resolutionScale: s.resolutionScale,
+                antialias: s.antialias,
+              });
+            }
+          });
         }
         return;
       }

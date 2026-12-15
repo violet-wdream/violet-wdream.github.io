@@ -398,9 +398,9 @@ export class Live2DPlayer {
         src.style.maxAnisotropy = this.settings.maxAnisotropy;
         src.style.update();
       }
-      if (mipChanged) {
+      if (mipChanged && wantMipmaps) {
+        // 仅在开启 Mipmap 时生成多级纹理；禁止调用 src.update() 以免 Pixi 默认未翻转 Y 轴重传破坏模型 UV
         src.updateMipmaps?.();
-        src.update?.();
       }
     }
   }
@@ -744,6 +744,17 @@ export class Live2DPlayer {
 
     this.emitStats();
     return this.getRenderStats();
+  }
+
+  async applyPreset(preset: keyof typeof RENDER_PRESETS): Promise<Live2DRenderStats> {
+    return this.updateRenderSettings(RENDER_PRESETS[preset]);
+  }
+
+  async resetRenderSettings(): Promise<Live2DRenderStats> {
+    return this.updateRenderSettings({
+      ...DEFAULT_RENDER_SETTINGS,
+      stageSize: this.settings.stageSize,
+    });
   }
 
   setActive(visible: boolean): void {

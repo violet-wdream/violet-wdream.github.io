@@ -729,6 +729,15 @@ export class SpinePlayer {
     return this.getRenderStats();
   }
 
+  async resetRenderSettings(): Promise<SpineRenderStats> {
+    const entry = this.models[this.currentIndex];
+    return this.updateRenderSettings({
+      ...DEFAULT_SPINE_SETTINGS,
+      pma: typeof entry?.pma === 'boolean' ? entry.pma : DEFAULT_SPINE_SETTINGS.pma,
+      stageSize: this.settings.stageSize,
+    });
+  }
+
   playAnimation(name: string): boolean {
     if (!this.animState || !this.currentInfo) return false;
     const exists = this.currentInfo.animations.some((a) => a.name === name);
