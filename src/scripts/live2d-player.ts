@@ -6,8 +6,6 @@ type EngineModule = typeof import('untitled-pixi-live2d-engine');
 export interface RawModelEntry {
   name: string;
   path: string | string[];
-  position?: [number, number];
-  scale?: number;
   rotation?: number;
 }
 
