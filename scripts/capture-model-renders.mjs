@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -519,12 +520,15 @@ async function waitForCdpTarget(cdpPort, timeoutMs = 15000) {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const rawDir = path.join(opts.out, 'raw');
-  const userDataDir = path.join(opts.out, 'edge-profile');
+  const userDataDir = path.join(os.tmpdir(), `wdream-model-capture-edge-${opts.cdpPort}`);
   fs.mkdirSync(rawDir, { recursive: true });
+  fs.rmSync(path.join(opts.out, 'edge-profile'), { recursive: true, force: true });
+  fs.rmSync(userDataDir, { recursive: true, force: true });
   fs.mkdirSync(userDataDir, { recursive: true });
 
   const vite = await createViteServer({
     root: ROOT_DIR,
+    cacheDir: path.resolve(ROOT_DIR, 'node_modules', '.vite-capture'),
     server: {
       middlewareMode: true,
       watch: null,
@@ -721,6 +725,11 @@ async function main() {
     console.log(`[done] wrote ${results.length} entries to ${manifestPath}`);
   } finally {
     closeSession(session);
+    try {
+      fs.rmSync(userDataDir, { recursive: true, force: true });
+    } catch {
+      // ignore temp profile cleanup errors while Edge exits
+    }
     await vite.close();
     server.close();
   }

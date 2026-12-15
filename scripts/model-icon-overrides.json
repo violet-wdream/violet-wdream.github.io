@@ -58,10 +58,10 @@
   },
   "l2d-002-aerbien_3": {
     "avatarBox": [
-      268,
-      232,
-      598,
-      562
+      366,
+      356,
+      519,
+      509
     ],
     "focus": {
       "x": 39.3,
@@ -81,5 +81,1825 @@
       "y": 51.7
     },
     "coverScale": 2.5
+  },
+  "l2d-023-bola_2": {
+    "avatarBox": [
+      360,
+      367,
+      564,
+      571
+    ],
+    "focus": {
+      "x": 46.3,
+      "y": 69.6
+    },
+    "coverScale": 1.35
+  },
+  "l2d-028-chicheng_5": {
+    "avatarBox": [
+      489,
+      322,
+      665,
+      498
+    ],
+    "focus": {
+      "x": 59.4,
+      "y": 52.4
+    },
+    "coverScale": 2
+  },
+  "l2d-034-dafeng_7": {
+    "avatarBox": [
+      275,
+      330,
+      491,
+      546
+    ],
+    "focus": {
+      "x": 47.1,
+      "y": 55.6
+    },
+    "coverScale": 1.6
+  },
+  "l2d-038-edu_3": {
+    "avatarBox": [
+      402,
+      351,
+      596,
+      545
+    ],
+    "focus": {
+      "x": 49.7,
+      "y": 54.4
+    },
+    "coverScale": 1.4
+  },
+  "l2d-039-edu_4": {
+    "avatarBox": [
+      404,
+      334,
+      647,
+      577
+    ],
+    "focus": {
+      "x": 50.1,
+      "y": 59.7
+    },
+    "coverScale": 2.1
+  },
+  "l2d-049-guangrong_3": {
+    "avatarBox": [
+      289,
+      162,
+      678,
+      551
+    ],
+    "focus": {
+      "x": 44.7,
+      "y": 55.3
+    },
+    "coverScale": 1.45
+  },
+  "l2d-050-hailunna_4": {
+    "avatarBox": [
+      313,
+      284,
+      483,
+      454
+    ],
+    "focus": {
+      "x": 49.9,
+      "y": 50.1
+    },
+    "coverScale": 1.4
+  },
+  "l2d-062-kewei_4": {
+    "avatarBox": [
+      335,
+      273,
+      545,
+      483
+    ],
+    "focus": {
+      "x": 49.4,
+      "y": 52.8
+    },
+    "coverScale": 1.55
+  },
+  "l2d-064-kuersike_2": {
+    "avatarBox": [
+      453,
+      404,
+      660,
+      611
+    ],
+    "focus": {
+      "x": 49.6,
+      "y": 68
+    },
+    "coverScale": 1.45
+  },
+  "l2d-066-leigensibao_2": {
+    "avatarBox": [
+      458,
+      292,
+      652,
+      486
+    ],
+    "focus": {
+      "x": 47.2,
+      "y": 62.1
+    },
+    "coverScale": 1.55
+  },
+  "l2d-077-mingshi": {
+    "avatarBox": [
+      324,
+      62,
+      702,
+      440
+    ],
+    "focus": {
+      "x": 51.2,
+      "y": 10.9
+    },
+    "coverScale": 1
+  },
+  "l2d-085-pizibao_2": {
+    "avatarBox": [
+      448,
+      382,
+      574,
+      508
+    ],
+    "focus": {
+      "x": 49.7,
+      "y": 58
+    },
+    "coverScale": 1.7
+  },
+  "l2d-107-tierbici_2": {
+    "avatarBox": [
+      424,
+      161,
+      698,
+      435
+    ],
+    "focus": {
+      "x": 73.2,
+      "y": 39.4
+    },
+    "coverScale": 1.35
+  },
+  "l2d-132-yunxian_2": {
+    "avatarBox": [
+      467,
+      270,
+      723,
+      526
+    ],
+    "focus": {
+      "x": 57.3,
+      "y": 63.8
+    },
+    "coverScale": 1.35
+  },
+  "l2d-137-zhaohe_3": {
+    "avatarBox": [
+      326,
+      739,
+      548,
+      961
+    ],
+    "focus": {
+      "x": 43.4,
+      "y": 94.4
+    },
+    "coverScale": 2.2
+  },
+  "l2d-139-Doro": {
+    "avatarBox": [
+      193,
+      190,
+      678,
+      675
+    ],
+    "focus": {
+      "x": 50.7,
+      "y": 50.4
+    },
+    "coverScale": 1
+  },
+  "spine-02-BaiouCar": {
+    "avatarBox": [
+      530,
+      333,
+      726,
+      529
+    ],
+    "focus": {
+      "x": 57.2,
+      "y": 58.7
+    },
+    "coverScale": 1
+  },
+  "spine-03-acpufreeze": {
+    "avatarBox": [
+      240,
+      95,
+      529,
+      384
+    ],
+    "focus": {
+      "x": 41.3,
+      "y": 52.3
+    },
+    "coverScale": 1
+  },
+  "l2d-003-aijier_2": {
+    "avatarBox": [
+      202,
+      259,
+      354,
+      411
+    ],
+    "focus": {
+      "x": 22.9,
+      "y": 31.4
+    },
+    "coverScale": 1.85
+  },
+  "l2d-004-aijier_3": {
+    "avatarBox": [
+      417,
+      445,
+      563,
+      591
+    ],
+    "focus": {
+      "x": 51.4,
+      "y": 80.7
+    },
+    "coverScale": 2
+  },
+  "l2d-005-aijier_4": {
+    "avatarBox": [
+      335,
+      380,
+      477,
+      522
+    ],
+    "focus": {
+      "x": 45,
+      "y": 55.6
+    },
+    "coverScale": 2.4
+  },
+  "l2d-006-aersasi_2": {
+    "avatarBox": [
+      412,
+      329,
+      613,
+      530
+    ],
+    "focus": {
+      "x": 49.8,
+      "y": 65.7
+    },
+    "coverScale": 1.55
+  },
+  "l2d-007-aersasi_3": {
+    "avatarBox": [
+      259,
+      380,
+      458,
+      579
+    ],
+    "focus": {
+      "x": 55.3,
+      "y": 57.5
+    },
+    "coverScale": 1.1
+  },
+  "l2d-008-ailunsamuna_2": {
+    "avatarBox": [
+      429,
+      257,
+      609,
+      437
+    ],
+    "focus": {
+      "x": 51.7,
+      "y": 41.3
+    },
+    "coverScale": 1.65
+  },
+  "l2d-009-aimudeng_2": {
+    "avatarBox": [
+      478,
+      398,
+      573,
+      493
+    ],
+    "focus": {
+      "x": 53.4,
+      "y": 57.6
+    },
+    "coverScale": 2.5
+  },
+  "l2d-010-aisaikesi_4": {
+    "avatarBox": [
+      489,
+      360,
+      640,
+      511
+    ],
+    "focus": {
+      "x": 74.8,
+      "y": 57.5
+    },
+    "coverScale": 1.7
+  },
+  "l2d-011-ankeleiqi_2": {
+    "avatarBox": [
+      369,
+      307,
+      532,
+      470
+    ],
+    "focus": {
+      "x": 56.1,
+      "y": 31.7
+    },
+    "coverScale": 1.7
+  },
+  "l2d-012-ankeleiqi_3": {
+    "avatarBox": [
+      425,
+      389,
+      571,
+      535
+    ],
+    "focus": {
+      "x": 58.8,
+      "y": 65.8
+    },
+    "coverScale": 1.5
+  },
+  "l2d-013-ankeleiqi_4": {
+    "avatarBox": [
+      368,
+      266,
+      503,
+      401
+    ],
+    "focus": {
+      "x": 51.8,
+      "y": 60.7
+    },
+    "coverScale": 1.15
+  },
+  "l2d-014-anninvwang_2": {
+    "avatarBox": [
+      552,
+      403,
+      634,
+      485
+    ],
+    "focus": {
+      "x": 52.7,
+      "y": 56.6
+    },
+    "coverScale": 2.5
+  },
+  "l2d-015-baerdimo_6": {
+    "avatarBox": [
+      458,
+      247,
+      612,
+      401
+    ],
+    "focus": {
+      "x": 54.5,
+      "y": 41
+    },
+    "coverScale": 2.35
+  },
+  "l2d-016-baifeng_2": {
+    "avatarBox": [
+      569,
+      346,
+      722,
+      499
+    ],
+    "focus": {
+      "x": 46.5,
+      "y": 69.5
+    },
+    "coverScale": 1
+  },
+  "l2d-017-bailong_3": {
+    "avatarBox": [
+      477,
+      397,
+      610,
+      530
+    ],
+    "focus": {
+      "x": 48.7,
+      "y": 84.6
+    },
+    "coverScale": 1.6
+  },
+  "l2d-018-banerwei_3": {
+    "avatarBox": [
+      405,
+      262,
+      552,
+      409
+    ],
+    "focus": {
+      "x": 58.6,
+      "y": 54.5
+    },
+    "coverScale": 1.7
+  },
+  "l2d-019-beianpudunii_2": {
+    "avatarBox": [
+      432,
+      176,
+      654,
+      398
+    ],
+    "focus": {
+      "x": 63.4,
+      "y": 39.4
+    },
+    "coverScale": 1.3
+  },
+  "l2d-020-beilaosenlin_2": {
+    "avatarBox": [
+      576,
+      355,
+      689,
+      468
+    ],
+    "focus": {
+      "x": 49.1,
+      "y": 60.5
+    },
+    "coverScale": 1.25
+  },
+  "l2d-021-bisimai_2": {
+    "avatarBox": [
+      463,
+      297,
+      576,
+      410
+    ],
+    "focus": {
+      "x": 42.9,
+      "y": 22.8
+    },
+    "coverScale": 1.6
+  },
+  "l2d-022-bisimai_4": {
+    "avatarBox": [
+      462,
+      380,
+      550,
+      468
+    ],
+    "focus": {
+      "x": 49.7,
+      "y": 52.8
+    },
+    "coverScale": 1.25
+  },
+  "l2d-024-buleisite_2": {
+    "avatarBox": [
+      356,
+      328,
+      463,
+      435
+    ],
+    "focus": {
+      "x": 37.1,
+      "y": 43.8
+    },
+    "coverScale": 2.5
+  },
+  "l2d-025-buleisite_3": {
+    "avatarBox": [
+      867,
+      409,
+      1019,
+      561
+    ],
+    "focus": {
+      "x": 98.2,
+      "y": 54.8
+    },
+    "coverScale": 1.65
+  },
+  "l2d-026-chaijun_4": {
+    "avatarBox": [
+      462,
+      419,
+      539,
+      496
+    ],
+    "focus": {
+      "x": 51.8,
+      "y": 74
+    },
+    "coverScale": 1.8
+  },
+  "l2d-027-chaijun_5": {
+    "avatarBox": [
+      298,
+      391,
+      410,
+      503
+    ],
+    "focus": {
+      "x": 39.3,
+      "y": 55.1
+    },
+    "coverScale": 2.05
+  },
+  "l2d-029-chuyue_2": {
+    "avatarBox": [
+      490,
+      334,
+      709,
+      553
+    ],
+    "focus": {
+      "x": 53.7,
+      "y": 65.3
+    },
+    "coverScale": 1.45
+  },
+  "l2d-030-dafeng_2": {
+    "avatarBox": [
+      422,
+      215,
+      584,
+      377
+    ],
+    "focus": {
+      "x": 67.2,
+      "y": 32.6
+    },
+    "coverScale": 1.1
+  },
+  "l2d-031-dafeng_3": {
+    "avatarBox": [
+      530,
+      245,
+      715,
+      430
+    ],
+    "focus": {
+      "x": 38.3,
+      "y": 57.4
+    },
+    "coverScale": 1.15
+  },
+  "l2d-032-dafeng_4": {
+    "avatarBox": [
+      440,
+      166,
+      585,
+      311
+    ],
+    "focus": {
+      "x": 42.1,
+      "y": 34.2
+    },
+    "coverScale": 1.2
+  },
+  "l2d-033-dafeng_6": {
+    "avatarBox": [
+      239,
+      321,
+      390,
+      472
+    ],
+    "focus": {
+      "x": 34.7,
+      "y": 52.7
+    },
+    "coverScale": 1.35
+  },
+  "l2d-035-dewenjun_2": {
+    "avatarBox": [
+      449,
+      395,
+      592,
+      538
+    ],
+    "focus": {
+      "x": 52,
+      "y": 59.1
+    },
+    "coverScale": 2.1
+  },
+  "l2d-036-dulianglai_2": {
+    "avatarBox": [
+      533,
+      435,
+      623,
+      525
+    ],
+    "focus": {
+      "x": 50.9,
+      "y": 46.1
+    },
+    "coverScale": 2
+  },
+  "l2d-037-dunkeerke_2": {
+    "avatarBox": [
+      452,
+      130,
+      691,
+      369
+    ],
+    "focus": {
+      "x": 57.5,
+      "y": 29
+    },
+    "coverScale": 1.85
+  },
+  "l2d-040-feiteliedadi_3": {
+    "avatarBox": [
+      336,
+      344,
+      485,
+      493
+    ],
+    "focus": {
+      "x": 46.6,
+      "y": 55.4
+    },
+    "coverScale": 1.65
+  },
+  "l2d-041-feiteliedadi_4": {
+    "avatarBox": [
+      455,
+      340,
+      587,
+      472
+    ],
+    "focus": {
+      "x": 51.3,
+      "y": 71
+    },
+    "coverScale": 2.5
+  },
+  "l2d-042-feiteliekaer_3": {
+    "avatarBox": [
+      395,
+      348,
+      474,
+      427
+    ],
+    "focus": {
+      "x": 49,
+      "y": 48.3
+    },
+    "coverScale": 1.6
+  },
+  "l2d-043-fulici_2": {
+    "avatarBox": [
+      558,
+      246,
+      669,
+      357
+    ],
+    "focus": {
+      "x": 62.2,
+      "y": 35.1
+    },
+    "coverScale": 2.25
+  },
+  "l2d-044-gaoxiong_7": {
+    "avatarBox": [
+      473,
+      345,
+      558,
+      430
+    ],
+    "focus": {
+      "x": 51.7,
+      "y": 24
+    },
+    "coverScale": 2.15
+  },
+  "l2d-045-geliqiya_2": {
+    "avatarBox": [
+      449,
+      281,
+      571,
+      403
+    ],
+    "focus": {
+      "x": 44.9,
+      "y": 54.1
+    },
+    "coverScale": 1.3
+  },
+  "l2d-046-guandao_2": {
+    "avatarBox": [
+      474,
+      343,
+      566,
+      435
+    ],
+    "focus": {
+      "x": 50.4,
+      "y": 54
+    },
+    "coverScale": 1.8
+  },
+  "l2d-047-guandao_3": {
+    "avatarBox": [
+      373,
+      540,
+      491,
+      658
+    ],
+    "focus": {
+      "x": 51.9,
+      "y": 87
+    },
+    "coverScale": 1.65
+  },
+  "l2d-048-guanghui_7": {
+    "avatarBox": [
+      393,
+      241,
+      563,
+      411
+    ],
+    "focus": {
+      "x": 43.7,
+      "y": 79.3
+    },
+    "coverScale": 1.35
+  },
+  "l2d-051-haiyinlixi_2": {
+    "avatarBox": [
+      381,
+      135,
+      503,
+      257
+    ],
+    "focus": {
+      "x": 45.1,
+      "y": 33.2
+    },
+    "coverScale": 1.8
+  },
+  "l2d-052-hemin_3": {
+    "avatarBox": [
+      435,
+      221,
+      576,
+      362
+    ],
+    "focus": {
+      "x": 64.7,
+      "y": 53.5
+    },
+    "coverScale": 1.4
+  },
+  "l2d-053-jian_3": {
+    "avatarBox": [
+      435,
+      300,
+      541,
+      406
+    ],
+    "focus": {
+      "x": 48.3,
+      "y": 34.8
+    },
+    "coverScale": 1.45
+  },
+  "l2d-054-jianwu_2": {
+    "avatarBox": [
+      416,
+      310,
+      513,
+      407
+    ],
+    "focus": {
+      "x": 40.9,
+      "y": 66
+    },
+    "coverScale": 1.7
+  },
+  "l2d-055-jinjiang_2": {
+    "avatarBox": [
+      284,
+      443,
+      403,
+      562
+    ],
+    "focus": {
+      "x": 39.6,
+      "y": 48.9
+    },
+    "coverScale": 2.2
+  },
+  "l2d-056-jinluhao_2": {
+    "avatarBox": [
+      439,
+      176,
+      568,
+      305
+    ],
+    "focus": {
+      "x": 47.4,
+      "y": 33.3
+    },
+    "coverScale": 2
+  },
+  "l2d-057-jinshi_2": {
+    "avatarBox": [
+      270,
+      225,
+      402,
+      357
+    ],
+    "focus": {
+      "x": 37.6,
+      "y": 39.5
+    },
+    "coverScale": 2.2
+  },
+  "l2d-058-junzhu_5": {
+    "avatarBox": [
+      288,
+      380,
+      432,
+      524
+    ],
+    "focus": {
+      "x": 48.7,
+      "y": 63.6
+    },
+    "coverScale": 1
+  },
+  "l2d-059-kebensi_2": {
+    "avatarBox": [
+      462,
+      359,
+      569,
+      466
+    ],
+    "focus": {
+      "x": 49.6,
+      "y": 53
+    },
+    "coverScale": 2.5
+  },
+  "l2d-060-kelaimengsuo_2": {
+    "avatarBox": [
+      429,
+      227,
+      555,
+      353
+    ],
+    "focus": {
+      "x": 49,
+      "y": 31.5
+    },
+    "coverScale": 1.8
+  },
+  "l2d-061-kelifulan_8": {
+    "avatarBox": [
+      497,
+      214,
+      639,
+      356
+    ],
+    "focus": {
+      "x": 36.8,
+      "y": 59.3
+    },
+    "coverScale": 1.2
+  },
+  "l2d-063-kewei_6": {
+    "avatarBox": [
+      500,
+      318,
+      593,
+      411
+    ],
+    "focus": {
+      "x": 51.7,
+      "y": 46.1
+    },
+    "coverScale": 1.95
+  },
+  "l2d-065-lafeier_2": {
+    "avatarBox": [
+      401,
+      408,
+      499,
+      506
+    ],
+    "focus": {
+      "x": 49.9,
+      "y": 60.6
+    },
+    "coverScale": 2.05
+  },
+  "l2d-067-liekexingdunII_2": {
+    "avatarBox": [
+      481,
+      350,
+      598,
+      467
+    ],
+    "focus": {
+      "x": 48.8,
+      "y": 57.1
+    },
+    "coverScale": 2.5
+  },
+  "l2d-068-linuo_3": {
+    "avatarBox": [
+      516,
+      183,
+      699,
+      366
+    ],
+    "focus": {
+      "x": 93.6,
+      "y": 27.6
+    },
+    "coverScale": 1.55
+  },
+  "l2d-069-lisailiu_2": {
+    "avatarBox": [
+      464,
+      365,
+      571,
+      472
+    ],
+    "focus": {
+      "x": 59.9,
+      "y": 55.4
+    },
+    "coverScale": 2.35
+  },
+  "l2d-070-lisailiu_3": {
+    "avatarBox": [
+      435,
+      333,
+      564,
+      462
+    ],
+    "focus": {
+      "x": 45.9,
+      "y": 45.7
+    },
+    "coverScale": 2.2
+  },
+  "l2d-071-luoma_2": {
+    "avatarBox": [
+      467,
+      290,
+      573,
+      396
+    ],
+    "focus": {
+      "x": 48.6,
+      "y": 57.8
+    },
+    "coverScale": 1.6
+  },
+  "l2d-072-lvzuofu_2": {
+    "avatarBox": [
+      411,
+      315,
+      579,
+      483
+    ],
+    "focus": {
+      "x": 50.5,
+      "y": 60.6
+    },
+    "coverScale": 1.95
+  },
+  "l2d-073-maliluosi_3_doa": {
+    "avatarBox": [
+      546,
+      322,
+      739,
+      515
+    ],
+    "focus": {
+      "x": 62.3,
+      "y": 59.3
+    },
+    "coverScale": 1.3
+  },
+  "l2d-074-masaina_2": {
+    "avatarBox": [
+      285,
+      404,
+      442,
+      561
+    ],
+    "focus": {
+      "x": 58.3,
+      "y": 52
+    },
+    "coverScale": 1.4
+  },
+  "l2d-075-meikelunbao_2": {
+    "avatarBox": [
+      467,
+      327,
+      585,
+      445
+    ],
+    "focus": {
+      "x": 52,
+      "y": 80.1
+    },
+    "coverScale": 1.6
+  },
+  "l2d-078-mojiaduoer_2": {
+    "avatarBox": [
+      439,
+      284,
+      577,
+      422
+    ],
+    "focus": {
+      "x": 51.9,
+      "y": 45.8
+    },
+    "coverScale": 1.65
+  },
+  "l2d-079-mojiaduoer_3": {
+    "avatarBox": [
+      451,
+      352,
+      600,
+      501
+    ],
+    "focus": {
+      "x": 49.9,
+      "y": 53.9
+    },
+    "coverScale": 1
+  },
+  "l2d-080-nabulesi_2": {
+    "avatarBox": [
+      647,
+      466,
+      773,
+      592
+    ],
+    "focus": {
+      "x": 73.4,
+      "y": 58.4
+    },
+    "coverScale": 1.45
+  },
+  "l2d-081-naximofu_2": {
+    "avatarBox": [
+      475,
+      352,
+      592,
+      469
+    ],
+    "focus": {
+      "x": 53.5,
+      "y": 56.7
+    },
+    "coverScale": 1.6
+  },
+  "l2d-082-ougen_5": {
+    "avatarBox": [
+      467,
+      435,
+      577,
+      545
+    ],
+    "focus": {
+      "x": 44.8,
+      "y": 74.1
+    },
+    "coverScale": 1.8
+  },
+  "l2d-083-ougen_6": {
+    "avatarBox": [
+      467,
+      372,
+      617,
+      522
+    ],
+    "focus": {
+      "x": 49.7,
+      "y": 61.7
+    },
+    "coverScale": 1.5
+  },
+  "l2d-084-ougen_8": {
+    "avatarBox": [
+      495,
+      377,
+      674,
+      556
+    ],
+    "focus": {
+      "x": 46.3,
+      "y": 60.4
+    },
+    "coverScale": 1.7
+  },
+  "l2d-086-qiye_7": {
+    "avatarBox": [
+      378,
+      256,
+      505,
+      383
+    ],
+    "focus": {
+      "x": 45.1,
+      "y": 59.6
+    },
+    "coverScale": 1.8
+  },
+  "l2d-087-qiye_9": {
+    "avatarBox": [
+      408,
+      269,
+      558,
+      419
+    ],
+    "focus": {
+      "x": 43.7,
+      "y": 49.5
+    },
+    "coverScale": 1.3
+  },
+  "l2d-088-qiye_10": {
+    "avatarBox": [
+      152,
+      322,
+      320,
+      490
+    ],
+    "focus": {
+      "x": 32.2,
+      "y": 46.7
+    },
+    "coverScale": 1.05
+  },
+  "l2d-089-qianwei_2": {
+    "avatarBox": [
+      359,
+      289,
+      516,
+      446
+    ],
+    "focus": {
+      "x": 52.7,
+      "y": 65.1
+    },
+    "coverScale": 1.5
+  },
+  "l2d-090-qiershazhi_2": {
+    "avatarBox": [
+      550,
+      454,
+      661,
+      565
+    ],
+    "focus": {
+      "x": 67.1,
+      "y": 73.8
+    },
+    "coverScale": 2
+  },
+  "l2d-091-qisheng_2": {
+    "avatarBox": [
+      269,
+      399,
+      427,
+      557
+    ],
+    "focus": {
+      "x": 43.3,
+      "y": 59.2
+    },
+    "coverScale": 1
+  },
+  "l2d-092-rangbaer_3": {
+    "avatarBox": [
+      417,
+      409,
+      532,
+      524
+    ],
+    "focus": {
+      "x": 58.7,
+      "y": 36.9
+    },
+    "coverScale": 1.5
+  },
+  "l2d-093-rangbaer_4": {
+    "avatarBox": [
+      438,
+      159,
+      622,
+      343
+    ],
+    "focus": {
+      "x": 52.2,
+      "y": 45.3
+    },
+    "coverScale": 1.5
+  },
+  "l2d-094-rangbaer_5": {
+    "avatarBox": [
+      364,
+      293,
+      503,
+      432
+    ],
+    "focus": {
+      "x": 41.7,
+      "y": 57.1
+    },
+    "coverScale": 1.3
+  },
+  "l2d-095-shengluyisi_3": {
+    "avatarBox": [
+      430,
+      302,
+      579,
+      451
+    ],
+    "focus": {
+      "x": 64.3,
+      "y": 67.2
+    },
+    "coverScale": 1.4
+  },
+  "l2d-096-shengluyisi_4": {
+    "avatarBox": [
+      241,
+      374,
+      356,
+      489
+    ],
+    "focus": {
+      "x": 22,
+      "y": 66.9
+    },
+    "coverScale": 1.45
+  },
+  "l2d-097-shengluyisi_5": {
+    "avatarBox": [
+      525,
+      276,
+      679,
+      430
+    ],
+    "focus": {
+      "x": 43.4,
+      "y": 75.6
+    },
+    "coverScale": 1.3
+  },
+  "l2d-098-shi_2": {
+    "avatarBox": [
+      493,
+      413,
+      662,
+      582
+    ],
+    "focus": {
+      "x": 51.4,
+      "y": 55.1
+    },
+    "coverScale": 2.3
+  },
+  "l2d-099-shitelasai_2": {
+    "avatarBox": [
+      496,
+      369,
+      581,
+      454
+    ],
+    "focus": {
+      "x": 50.7,
+      "y": 31
+    },
+    "coverScale": 2.05
+  },
+  "l2d-100-sitelasibao_2": {
+    "avatarBox": [
+      342,
+      420,
+      448,
+      526
+    ],
+    "focus": {
+      "x": 35.3,
+      "y": 57.8
+    },
+    "coverScale": 1.95
+  },
+  "l2d-101-siwanshi_3": {
+    "avatarBox": [
+      509,
+      283,
+      619,
+      393
+    ],
+    "focus": {
+      "x": 55.3,
+      "y": 52.2
+    },
+    "coverScale": 1.6
+  },
+  "l2d-102-suweiaitongmeng_2": {
+    "avatarBox": [
+      429,
+      270,
+      534,
+      375
+    ],
+    "focus": {
+      "x": 48.3,
+      "y": 44.9
+    },
+    "coverScale": 2
+  },
+  "l2d-103-suweiaitongmeng_3": {
+    "avatarBox": [
+      472,
+      449,
+      579,
+      556
+    ],
+    "focus": {
+      "x": 54.2,
+      "y": 55.3
+    },
+    "coverScale": 1.95
+  },
+  "l2d-104-telafaerjia_2": {
+    "avatarBox": [
+      496,
+      420,
+      618,
+      542
+    ],
+    "focus": {
+      "x": 51.3,
+      "y": 61.1
+    },
+    "coverScale": 1.25
+  },
+  "l2d-105-tiancheng_3": {
+    "avatarBox": [
+      314,
+      330,
+      438,
+      454
+    ],
+    "focus": {
+      "x": 38.3,
+      "y": 43.9
+    },
+    "coverScale": 1.45
+  },
+  "l2d-106-tianlangxing_5": {
+    "avatarBox": [
+      448,
+      341,
+      584,
+      477
+    ],
+    "focus": {
+      "x": 30.4,
+      "y": 49.8
+    },
+    "coverScale": 1.6
+  },
+  "l2d-108-weineituo_2": {
+    "avatarBox": [
+      301,
+      537,
+      450,
+      686
+    ],
+    "focus": {
+      "x": 31,
+      "y": 78.1
+    },
+    "coverScale": 1.1
+  },
+  "l2d-109-weixi_2": {
+    "avatarBox": [
+      486,
+      361,
+      579,
+      454
+    ],
+    "focus": {
+      "x": 52.4,
+      "y": 48.7
+    },
+    "coverScale": 2.5
+  },
+  "l2d-110-weizhang_3": {
+    "avatarBox": [
+      463,
+      360,
+      545,
+      442
+    ],
+    "focus": {
+      "x": 47.7,
+      "y": 49.4
+    },
+    "coverScale": 2.15
+  },
+  "l2d-111-huteng_2": {
+    "avatarBox": [
+      381,
+      280,
+      505,
+      404
+    ],
+    "focus": {
+      "x": 35.7,
+      "y": 49.1
+    },
+    "coverScale": 1.8
+  },
+  "l2d-112-huteng_3": {
+    "avatarBox": [
+      428,
+      257,
+      546,
+      375
+    ],
+    "focus": {
+      "x": 49.3,
+      "y": 45.8
+    },
+    "coverScale": 1.25
+  },
+  "l2d-113-wuqi_2": {
+    "avatarBox": [
+      482,
+      291,
+      608,
+      417
+    ],
+    "focus": {
+      "x": 61.7,
+      "y": 59.6
+    },
+    "coverScale": 1.2
+  },
+  "l2d-114-wuqi_3": {
+    "avatarBox": [
+      465,
+      339,
+      580,
+      454
+    ],
+    "focus": {
+      "x": 51.1,
+      "y": 45.1
+    },
+    "coverScale": 1.6
+  },
+  "l2d-115-wuzang_3": {
+    "avatarBox": [
+      360,
+      254,
+      476,
+      370
+    ],
+    "focus": {
+      "x": 35.2,
+      "y": 66.1
+    },
+    "coverScale": 1.7
+  },
+  "l2d-116-xiafei_4": {
+    "avatarBox": [
+      346,
+      325,
+      496,
+      475
+    ],
+    "focus": {
+      "x": 43.5,
+      "y": 58.5
+    },
+    "coverScale": 2
+  },
+  "l2d-117-xianghe_2": {
+    "avatarBox": [
+      393,
+      289,
+      544,
+      440
+    ],
+    "focus": {
+      "x": 54,
+      "y": 64.8
+    },
+    "coverScale": 1.65
+  },
+  "l2d-118-xingdengbao_2": {
+    "avatarBox": [
+      490,
+      276,
+      686,
+      472
+    ],
+    "focus": {
+      "x": 51,
+      "y": 53.4
+    },
+    "coverScale": 1.6
+  },
+  "l2d-119-xingdengbao_3": {
+    "avatarBox": [
+      502,
+      335,
+      618,
+      451
+    ],
+    "focus": {
+      "x": 48.6,
+      "y": 56.6
+    },
+    "coverScale": 2.1
+  },
+  "l2d-120-xinnong_3": {
+    "avatarBox": [
+      545,
+      367,
+      639,
+      461
+    ],
+    "focus": {
+      "x": 42.6,
+      "y": 50.1
+    },
+    "coverScale": 1.95
+  },
+  "l2d-121-xinnong_4": {
+    "avatarBox": [
+      512,
+      282,
+      663,
+      433
+    ],
+    "focus": {
+      "x": 53.7,
+      "y": 51.2
+    },
+    "coverScale": 1.7
+  },
+  "l2d-122-xinnong_5": {
+    "avatarBox": [
+      486,
+      353,
+      587,
+      454
+    ],
+    "focus": {
+      "x": 51.2,
+      "y": 52
+    },
+    "coverScale": 2.5
+  },
+  "l2d-123-xinnong_6": {
+    "avatarBox": [
+      389,
+      367,
+      495,
+      473
+    ],
+    "focus": {
+      "x": 52.5,
+      "y": 55.5
+    },
+    "coverScale": 1.55
+  },
+  "l2d-124-xinzexi_3": {
+    "avatarBox": [
+      519,
+      347,
+      686,
+      514
+    ],
+    "focus": {
+      "x": 55.8,
+      "y": 68.9
+    },
+    "coverScale": 1.9
+  },
+  "l2d-125-xinzexi_5": {
+    "avatarBox": [
+      507,
+      320,
+      612,
+      425
+    ],
+    "focus": {
+      "x": 54.2,
+      "y": 54
+    },
+    "coverScale": 2.35
+  },
+  "l2d-126-xukufu_3": {
+    "avatarBox": [
+      364,
+      271,
+      528,
+      435
+    ],
+    "focus": {
+      "x": 52.9,
+      "y": 32.6
+    },
+    "coverScale": 1.25
+  },
+  "l2d-127-yanusi_3": {
+    "avatarBox": [
+      439,
+      346,
+      589,
+      496
+    ],
+    "focus": {
+      "x": 53.9,
+      "y": 68.4
+    },
+    "coverScale": 1.35
+  },
+  "l2d-128-yibei_3": {
+    "avatarBox": [
+      429,
+      145,
+      621,
+      337
+    ],
+    "focus": {
+      "x": 53,
+      "y": 32.9
+    },
+    "coverScale": 1.55
+  },
+  "l2d-129-yingxianzuo_3": {
+    "avatarBox": [
+      401,
+      325,
+      556,
+      480
+    ],
+    "focus": {
+      "x": 49.8,
+      "y": 64.6
+    },
+    "coverScale": 1.6
+  },
+  "l2d-130-yuanchou_3": {
+    "avatarBox": [
+      458,
+      339,
+      557,
+      438
+    ],
+    "focus": {
+      "x": 50.9,
+      "y": 55.3
+    },
+    "coverScale": 2.2
+  },
+  "l2d-131-yuekechengII_3": {
+    "avatarBox": [
+      480,
+      277,
+      644,
+      441
+    ],
+    "focus": {
+      "x": 40.6,
+      "y": 55.6
+    },
+    "coverScale": 1.6
+  },
+  "l2d-133-yunxian_3": {
+    "avatarBox": [
+      490,
+      365,
+      592,
+      467
+    ],
+    "focus": {
+      "x": 45.4,
+      "y": 70.2
+    },
+    "coverScale": 2.1
+  },
+  "l2d-134-z13_2": {
+    "avatarBox": [
+      561,
+      350,
+      702,
+      491
+    ],
+    "focus": {
+      "x": 49.2,
+      "y": 64.7
+    },
+    "coverScale": 1.15
+  },
+  "l2d-135-zengkehaijunshangjiang_2": {
+    "avatarBox": [
+      474,
+      439,
+      588,
+      553
+    ],
+    "focus": {
+      "x": 50.4,
+      "y": 78
+    },
+    "coverScale": 1.9
+  },
+  "l2d-136-zhangwu_2": {
+    "avatarBox": [
+      354,
+      292,
+      516,
+      454
+    ],
+    "focus": {
+      "x": 44.5,
+      "y": 70.4
+    },
+    "coverScale": 1.45
+  },
+  "l2d-138-zhenzhuhao_2": {
+    "avatarBox": [
+      460,
+      298,
+      610,
+      448
+    ],
+    "focus": {
+      "x": 49.1,
+      "y": 52.7
+    },
+    "coverScale": 1.45
+  },
+  "l2d-140-kurumi": {
+    "avatarBox": [
+      329,
+      127,
+      629,
+      427
+    ],
+    "focus": {
+      "x": 48.7,
+      "y": 55.3
+    },
+    "coverScale": 1
+  },
+  "l2d-141-miku": {
+    "avatarBox": [
+      425,
+      64,
+      623,
+      262
+    ],
+    "focus": {
+      "x": 49.8,
+      "y": 0
+    },
+    "coverScale": 1.4
   }
 }

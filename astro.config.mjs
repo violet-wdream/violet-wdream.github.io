@@ -73,6 +73,20 @@ export default defineConfig({
     },
   },
   vite: {
+    // 隔离 dev 与 build 的 Vite 预打包缓存，避免并发运行或执行 build 后触发 dev 端 504 Outdated Optimize Dep
+    cacheDir: process.argv.includes('build') ? 'node_modules/.vite-build' : 'node_modules/.vite-dev',
     plugins: [serveLocalAssetsInDev(), iconPipelineDevPlugin()],
+    optimizeDeps: {
+      include: ['pixi.js', 'untitled-pixi-live2d-engine'],
+    },
+    server: {
+      watch: {
+        ignored: [
+          /(?:^|[\\/])\.tmp-model-captures(?:[\\/]|$)/,
+          /(?:^|[\\/])assets(?:[\\/]|$)/,
+          /(?:^|[\\/])public[\\/]model-icons(?:[\\/]|$)/,
+        ],
+      },
+    },
   },
 });

@@ -1021,6 +1021,7 @@ import { SITE } from '../config';
     buildModelListItem,
     getLive2DCatalog,
     getModelIconMeta,
+    importWithRetry,
     isGalleryRoute,
     live2dEntries,
     playGalleryPortalTransition,
@@ -1370,7 +1371,9 @@ import { SITE } from '../config';
       if (l2dPlayer) return l2dPlayer;
       if (!l2dInitPromise) {
         l2dInitPromise = (async () => {
-          const { Live2DPlayer: PlayerClass } = await import('../scripts/live2d-player');
+          const { Live2DPlayer: PlayerClass } = await importWithRetry(
+            () => import('../scripts/live2d-player')
+          );
           if (destroyed) return null as unknown as Live2DPlayer;
           const inst = new PlayerClass({
             container: canvasHost!,
@@ -1413,7 +1416,9 @@ import { SITE } from '../config';
         })().catch((err) => {
           l2dInitPromise = null;
           l2dPlayer = null;
-          throw err;
+          console.error('Live2D 模块初始化失败:', err);
+          showError('Live2D 运行时模块加载失败，请刷新页面重试。');
+          return null;
         });
       }
       return l2dInitPromise;
@@ -1424,7 +1429,9 @@ import { SITE } from '../config';
       if (spPlayer) return spPlayer;
       if (!spInitPromise) {
         spInitPromise = (async () => {
-          const { SpinePlayer: SpineClass } = await import('../scripts/spine-player');
+          const { SpinePlayer: SpineClass } = await importWithRetry(
+            () => import('../scripts/spine-player')
+          );
           if (destroyed) return null as unknown as SpinePlayer;
           const shared = l2dPlayer?.getRenderSettings() || readSharedRenderSettings();
           const sp = new SpineClass({
@@ -1463,7 +1470,9 @@ import { SITE } from '../config';
         })().catch((err) => {
           spInitPromise = null;
           spPlayer = null;
-          throw err;
+          console.error('Spine 模块初始化失败:', err);
+          showError('Spine 运行时模块加载失败，请刷新页面重试。');
+          return null;
         });
       }
       return spInitPromise;

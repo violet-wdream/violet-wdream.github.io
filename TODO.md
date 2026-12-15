@@ -7,11 +7,10 @@
 - [x] 首页 HUD 欢迎区与终端细节打磨
 - [x] 大资源迁出至 Cloudflare R2（`cdn.wdream.site`），仓库移除 `assets/` 跟踪并支持 dev 本地代理
 - [x] 新增独立模型展馆 `/gallery`（`LIST / POSTER` 视图、HitArea、画质预设）
-- [x] 新增模型图标自动化裁剪与人工校准流水线 `/icon-pipeline`
+- [x] 新增模型图标自动化裁剪与人工校准流水线 `/icon-pipeline`（147 个模型图标已全量生成）
 - [x] 评论系统迁移为 Giscus（支持明暗主题同步）
 
 ## 待办
-- [ ] 全量跑通 `/icon-pipeline` 147 个模型图标 `APPLY` 生成并核对 `HIGH / MED / LOW` 队列
 - [ ] 3D 模型点阵采样渲染实验
 - [ ] 番剧页 `/anime` 升级为纵轴 Timeline（图标 + 标题 + 链接）
 - [ ] 新增 `/game` 游戏评测页、更新 `/tool` 页

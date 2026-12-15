@@ -89,16 +89,26 @@ export function iconPipelineDevPlugin() {
     if (lastJob.task === 'capture') {
       const m = part.match(/^\[(l2d|spine)\s+(\d+)\]/i);
       if (m) {
-        if (part.includes('captured') || part.includes('cached') || part.includes('ERROR')) {
+        if (
+          part.includes('OK ') ||
+          part.includes('ERR:') ||
+          part.includes('captured') ||
+          part.includes('cached') ||
+          part.includes('ERROR')
+        ) {
           lastJob.progress.completed += 1;
         }
         lastJob.progress.label = `${m[1].toUpperCase()} #${m[2]}`;
       }
-      if (fs.existsSync(rawDir)) {
-        const rawFiles = fs.readdirSync(rawDir).filter((f) => f.endsWith('.png')).length;
-        if (rawFiles > lastJob.progress.completed) {
-          lastJob.progress.completed = Math.min(rawFiles, lastJob.progress.total || rawFiles);
+      try {
+        if (fs.existsSync(rawDir)) {
+          const rawFiles = fs.readdirSync(rawDir).filter((f) => f.endsWith('.png')).length;
+          if (rawFiles > lastJob.progress.completed) {
+            lastJob.progress.completed = Math.min(rawFiles, lastJob.progress.total || rawFiles);
+          }
         }
+      } catch {
+        // ignore transient directory read error
       }
     } else if (lastJob.task === 'generate' || lastJob.task === 'finalize') {
       const m = part.match(/^\[gen\]\s+(\d+)\/(\d+)\s+(\S+)\s+(\S+)/);

@@ -409,3 +409,16 @@ export function playGalleryPortalTransition(options: {
     });
   }
 }
+
+export async function importWithRetry<T>(loader: () => Promise<T>, delayMs = 350): Promise<T> {
+  try {
+    return await loader();
+  } catch (firstErr) {
+    await new Promise((resolve) => window.setTimeout(resolve, delayMs));
+    try {
+      return await loader();
+    } catch {
+      throw firstErr;
+    }
+  }
+}

@@ -901,6 +901,7 @@ import { SITE } from '../config';
     L2D_STORAGE_KEYS,
     buildModelListItem,
     getLive2DCatalog,
+    importWithRetry,
     isGalleryRoute,
     live2dEntries,
     playGalleryPortalTransition,
@@ -1290,7 +1291,9 @@ import { SITE } from '../config';
             throw new Error('Live2D container missing');
           }
 
-          const { Live2DPlayer: PlayerClass } = await import('../scripts/live2d-player');
+          const { Live2DPlayer: PlayerClass } = await importWithRetry(
+            () => import('../scripts/live2d-player')
+          );
           const instance = new PlayerClass({
             container: canvasHost,
             models: live2dEntries,
@@ -1347,7 +1350,9 @@ import { SITE } from '../config';
 
           const shared = player?.getRenderSettings();
           const storedShared = readSharedRenderSettings();
-          const { SpinePlayer: SpinePlayerClass } = await import('../scripts/spine-player');
+          const { SpinePlayer: SpinePlayerClass } = await importWithRetry(
+            () => import('../scripts/spine-player')
+          );
           const sp = new SpinePlayerClass({
             container: spineHost,
             models: spineEntries,
