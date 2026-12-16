@@ -718,6 +718,9 @@ import { SITE } from '../config';
     display: flex;
     align-items: center;
     gap: 8px;
+    /* Reserve the avatar height before the player loads so the stage stays put. */
+    min-height: 36px;
+    flex: 1 1 168px;
     min-width: 0;
   }
 
@@ -733,6 +736,7 @@ import { SITE } from '../config';
   }
 
   .gal-badge {
+    white-space: nowrap;
     padding: 2px 6px;
     border: 1px solid var(--accent-line);
     background-color: var(--accent-soft);
@@ -914,6 +918,7 @@ import { SITE } from '../config';
 
   .gal-stage-foot {
     display: flex;
+    line-height: 16px;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
@@ -1027,7 +1032,6 @@ import { SITE } from '../config';
     importWithRetry,
     isGalleryRoute,
     live2dEntries,
-    playGalleryPortalTransition,
     readSharedRenderSettings,
     readStoredIndex,
     readStoredLive2DIndex,
@@ -1518,20 +1522,12 @@ import { SITE } from '../config';
       if (!target) return;
 
       if (target.closest('#gal-exit-btn')) {
-        const name = document.getElementById('gal-model-name')?.textContent || '';
-        const vpRect = document.getElementById('gal-stage-viewport')?.getBoundingClientRect() || null;
-        playGalleryPortalTransition({
-          rect: vpRect,
-          label: `${activeEngine.toUpperCase()} // ${name}`,
-          direction: 'collapse',
-          onNavigate: () => {
-            if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) {
-              window.history.back();
-            } else {
-              void navigate('/');
-            }
-          },
-        });
+        const steps = history.state?.hudReturnSteps;
+        if (Number.isSafeInteger(steps) && steps > 0 && steps < history.length) {
+          history.go(-steps);
+        } else {
+          void navigate('/', { history: 'replace' });
+        }
         return;
       }
 

@@ -907,13 +907,14 @@ import ModelGroupSelect from './ModelGroupSelect.astro';
     importWithRetry,
     isGalleryRoute,
     live2dEntries,
-    playGalleryPortalTransition,
+    prepareGalleryTransition,
     readLive2DInteractionSettings,
     readSharedRenderSettings,
     readStoredIndex,
     readStoredLive2DIndex,
     renderLive2DMotionsList,
     renderSpineAnimationsList,
+    trackHudReturn,
   } from '../scripts/model-showcase';
   import spineModelsData from '../data/spine-models.json';
 
@@ -949,10 +950,10 @@ import ModelGroupSelect from './ModelGroupSelect.astro';
       window.setTimeout(() => toast.setAttribute('hidden', ''), 4500);
     }
 
-    function syncToggleBtn() {
+    function syncToggleBtn(onGallery = isGalleryRoute()) {
       const btn = document.getElementById('l2d-toggle-btn');
       if (!btn) return;
-      if (isGalleryRoute()) {
+      if (onGallery) {
         btn.setAttribute('hidden', '');
       } else {
         btn.removeAttribute('hidden');
@@ -1491,32 +1492,15 @@ import ModelGroupSelect from './ModelGroupSelect.astro';
       }
 
       if (target.closest('#l2d-fullscreen-btn')) {
-        const stageWrap = document.getElementById('l2d-stage-wrap');
-        const rect = stageWrap?.getBoundingClientRect() || null;
         const engine = activeEngine;
         const modelIndex =
           engine === 'spine'
             ? spinePlayer?.getModelInfo()?.index ?? readStoredSpineIndex()
             : player?.getModelInfo()?.index ?? readStoredLive2DIndex();
-        const modelLabel =
-          engine === 'spine'
-            ? spinePlayer?.getModelInfo()?.name || spineEntries[modelIndex]?.name || 'SPINE'
-            : player?.getModelInfo()?.name || 'LIVE2D';
-
+        const model = engine === 'live2d' ? live2dEntries[modelIndex].id : String(modelIndex);
+        const params = new URLSearchParams({ engine, model });
         closeAllPanels();
-        player?.setActive(false);
-        spinePlayer?.setActive(false);
-
-        playGalleryPortalTransition({
-          rect,
-          label: `${engine.toUpperCase()} // ${modelLabel}`,
-          direction: 'expand',
-          onNavigate: () => {
-            const model = engine === 'live2d' ? live2dEntries[modelIndex].id : String(modelIndex);
-            const params = new URLSearchParams({ engine, model });
-            void navigate(`/gallery?${params.toString()}`);
-          },
-        });
+        void navigate(`/gallery?${params.toString()}`);
         return;
       }
 
@@ -1883,6 +1867,16 @@ import ModelGroupSelect from './ModelGroupSelect.astro';
         await enableL2D();
       }
     }
+
+    document.addEventListener('astro:before-swap', (event) => {
+      trackHudReturn(event);
+      const entering = isGalleryRoute(event.to.pathname);
+      if (entering !== isGalleryRoute(event.from.pathname)) {
+        prepareGalleryTransition(entering, event.signal);
+        // The persistent mobile header changes height when its HUD toggle is hidden.
+        syncToggleBtn(entering);
+      }
+    });
 
     document.addEventListener('astro:page-load', () => {
       void syncWidgetOnRoute();

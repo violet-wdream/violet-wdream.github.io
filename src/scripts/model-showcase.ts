@@ -1,3 +1,5 @@
+/// <reference types="astro/client" />
+
 import type {
   Live2DModelInfo,
   Live2DRenderSettings,
@@ -45,6 +47,22 @@ const cachedLive2DCatalog: ModelListItem[] = live2dEntries.map((entry, index) =>
 
 export function isGalleryRoute(pathname = window.location.pathname): boolean {
   return /^\/gallery(?:\/index\.html)?\/?$/.test(pathname);
+}
+
+function isModelTool(pathname: string) {
+  return isGalleryRoute(pathname) || /^\/icon-pipeline(?:\/index\.html)?\/?$/.test(pathname);
+}
+
+// Keep the distance to the blog on each history entry, including across reloads.
+// Back/forward already restores that entry's state, so only count new entries.
+export function trackHudReturn(event: DocumentEventMap['astro:before-swap']) {
+  if (event.navigationType !== 'push' || !isModelTool(event.to.pathname)) return;
+  const previous = isModelTool(event.from.pathname) ? history.state?.hudReturnSteps : 0;
+  if (!Number.isSafeInteger(previous) || previous < 0) return;
+
+  document.addEventListener('astro:after-swap', () => {
+    history.replaceState({ ...history.state, hudReturnSteps: previous + 1 }, '');
+  }, { once: true, signal: event.signal });
 }
 
 export function readStoredIndex(key: string, maxLen?: number): number {
@@ -322,127 +340,63 @@ export function renderSpineAnimationsList(
   return { heading: 'ANIMATIONS', count: info.animations.length };
 }
 
-export function playGalleryPortalTransition(options: {
-  rect?: DOMRect | null;
-  label: string;
-  direction: 'expand' | 'collapse';
-  onNavigate: () => void;
-}): void {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    options.onNavigate();
-    return;
+// Measure each endpoint in its own page layout. The persistent widget is hidden in the gallery.
+export function prepareGalleryTransition(entering: boolean, signal: AbortSignal) {
+  const widget = document.getElementById('l2d-persist-root');
+  const stage = document.getElementById('l2d-stage-wrap');
+  if (!widget || !stage) return;
+
+  const source = entering ? stage : document.getElementById('gal-stage-viewport');
+  const from = source?.getBoundingClientRect();
+  if (entering) widget.hidden = true;
+  if (!from?.width || !from.height || stage.hidden ||
+      localStorage.getItem(L2D_STORAGE_KEYS.enabled) !== '1' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  document.addEventListener('astro:after-swap', () => {
+    const target = entering ? document.getElementById('gal-stage-viewport') : stage;
+    if (!target) return;
+    // Read the returning HUD at its configured size before asynchronous player startup.
+    const hidden = widget.hidden;
+    if (!entering) {
+      widget.dataset.stageSize = readSharedRenderSettings()?.stageSize ?? 'md';
+      widget.hidden = false;
+    }
+    const to = target.getBoundingClientRect();
+    widget.hidden = hidden;
+    if (!to.width || !to.height) return;
+    animateFocusCorners(from, to);
+  }, { once: true, signal });
+}
+
+function animateFocusCorners(from: DOMRect, to: DOMRect) {
+  const frame = document.createElement('div');
+  frame.className = 'stage-focus';
+  frame.setAttribute('aria-hidden', 'true');
+  Object.assign(frame.style, {
+    left: `${to.left}px`, top: `${to.top}px`,
+    width: `${to.width}px`, height: `${to.height}px`,
+  });
+  document.body.appendChild(frame);
+
+  // Move the four brackets independently so their strokes never stretch.
+  const duration = 260;
+  for (const y of ['top', 'bottom'] as const) {
+    for (const x of ['left', 'right'] as const) {
+      const corner = document.createElement('span');
+      corner.className = `is-${y} is-${x}`;
+      frame.appendChild(corner);
+      corner.animate([
+        { transform: `translate(${from[x] - to[x]}px, ${from[y] - to[y]}px)` },
+        { transform: 'translate(0, 0)' },
+      ], { duration, easing: 'cubic-bezier(0.32, 0, 0.18, 1)' });
+    }
   }
-
-  document.getElementById('l2d-portal-fx')?.remove();
-
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const miniRect = options.rect || {
-    left: Math.max(20, vw - 360),
-    top: Math.max(20, vh - 434),
-    width: Math.min(340, vw - 40),
-    height: Math.min(420, vh - 40),
-  };
-
-  const portal = document.createElement('div');
-  portal.id = 'l2d-portal-fx';
-  portal.className = 'l2d-portal-fx';
-  portal.setAttribute('aria-hidden', 'true');
-  portal.innerHTML =
-    '<span class="l2d-portal-corner is-tl"></span>' +
-    '<span class="l2d-portal-corner is-tr"></span>' +
-    '<span class="l2d-portal-corner is-bl"></span>' +
-    '<span class="l2d-portal-corner is-br"></span>' +
-    '<div class="l2d-portal-hud font-mono">' +
-    `<span class="l2d-portal-tag">${options.direction === 'expand' ? 'EXPAND // GALLERY' : 'RETURN // HUD STAGE'}</span>` +
-    '<span class="l2d-portal-sub"></span>' +
-    '</div>';
-
-  const subEl = portal.querySelector('.l2d-portal-sub');
-  if (subEl) subEl.textContent = options.label;
-
-  const fromBox =
-    options.direction === 'expand'
-      ? {
-          left: `${miniRect.left}px`,
-          top: `${miniRect.top}px`,
-          width: `${miniRect.width}px`,
-          height: `${miniRect.height}px`,
-          opacity: '0.88',
-        }
-      : {
-          left: '0px',
-          top: '0px',
-          width: `${vw}px`,
-          height: `${vh}px`,
-          opacity: '0.96',
-        };
-
-  const toBox =
-    options.direction === 'expand'
-      ? {
-          left: '0px',
-          top: '0px',
-          width: `${vw}px`,
-          height: `${vh}px`,
-          opacity: '1',
-        }
-      : {
-          left: `${miniRect.left}px`,
-          top: `${miniRect.top}px`,
-          width: `${miniRect.width}px`,
-          height: `${miniRect.height}px`,
-          opacity: '0.88',
-        };
-
-  Object.assign(portal.style, fromBox);
-  document.documentElement.appendChild(portal);
-
-  let cleaned = false;
-  let swapped = false;
-
-  const cleanup = () => {
-    if (cleaned) return;
-    cleaned = true;
-    document.removeEventListener('astro:page-load', handleLoaded);
-    window.clearTimeout(fallbackTimer);
-    portal.style.pointerEvents = 'none';
-    const fade = portal.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 180,
-      easing: 'ease-out',
-      fill: 'forwards',
-    });
-    fade.onfinish = () => portal.remove();
-    window.setTimeout(() => portal.remove(), 220);
-  };
-
-  const handleLoaded = () => {
-    if (!swapped) return;
-    window.setTimeout(cleanup, 40);
-  };
-
-  document.addEventListener('astro:page-load', handleLoaded);
-  const fallbackTimer = window.setTimeout(cleanup, 1100);
-
-  if (options.direction === 'expand') {
-    portal.animate([fromBox, toBox], {
-      duration: 280,
-      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      fill: 'forwards',
-    });
-    window.setTimeout(() => {
-      swapped = true;
-      options.onNavigate();
-    }, 200);
-  } else {
-    swapped = true;
-    options.onNavigate();
-    portal.animate([fromBox, toBox], {
-      duration: 260,
-      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      fill: 'forwards',
-    });
-  }
+  const fade = frame.animate([
+    { opacity: 0 }, { opacity: 1, offset: 0.14 },
+    { opacity: 1, offset: 0.74 }, { opacity: 0 },
+  ], { duration, fill: 'forwards' });
+  fade.onfinish = fade.oncancel = () => frame.remove();
 }
 
 export async function importWithRetry<T>(loader: () => Promise<T>, delayMs = 350): Promise<T> {
