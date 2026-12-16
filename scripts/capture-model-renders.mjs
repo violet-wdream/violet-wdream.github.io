@@ -579,7 +579,7 @@ async function waitForCdpTarget(cdpPort, timeoutMs = 15000) {
 
 // Include configuration and local model files, including nested textures and motions.
 // Keep the legacy Live2D fingerprint shape while ignoring display names and groups.
-function resourceFingerprint({ group, ...model }) {
+function resourceFingerprint({ group, resolution, sizeBytes, ...model }) {
   const { id, ...legacy } = model;
   const config = model.path ? { ...legacy, name: id ?? model.name } : model;
   const hash = createHash('sha256').update(JSON.stringify(config));

@@ -5,13 +5,17 @@ interface CatalogItem {
   index: number;
   id?: string;
   group?: string;
+  resolution?: string;
+  sizeBytes?: number;
 }
 
 // Old captures and review queues predate IDs. Use their catalog position as a fallback.
 function withCatalogInfo<T extends CatalogItem>(item: T) {
   const models = modelCatalog[item.kind];
   const model = item.id ? models.find((entry) => entry.id === item.id) : models[item.index];
-  return model ? { ...item, id: model.id, name: model.name, group: model.group } : item;
+  if (!model) return item;
+  const { id, name, group, resolution, sizeBytes } = model;
+  return { ...item, id, name, group, resolution, sizeBytes };
 }
 
 export interface PipelineOverride {
@@ -99,6 +103,7 @@ interface StatusResponse {
 }
 
 let activeCleanup: (() => void) | null = null;
+let activeRoot: HTMLElement | null = null;
 
 function escapeHtml(text: string): string {
   return String(text)
@@ -123,13 +128,11 @@ function setProgressBar(
 }
 
 export function mountIconPipelinePage() {
-  if (activeCleanup) {
-    activeCleanup();
-    activeCleanup = null;
-  }
-
   const root = document.getElementById('icon-pipeline-root');
-  if (!root) return;
+  // The initial script and astro:page-load can both run for the same page.
+  if (!root || root === activeRoot) return;
+  unmountIconPipelinePage();
+  activeRoot = root;
 
   const $ = <T extends Element>(id: string) => document.querySelector<T>(`#${id}`);
 
@@ -242,8 +245,6 @@ export function mountIconPipelinePage() {
 
   const approveBtn = $<HTMLButtonElement>('ip-approve-btn');
   const resetItemBtn = $<HTMLButtonElement>('ip-reset-item-btn');
-  const prevBtn = $<HTMLButtonElement>('ip-prev-btn');
-  const nextBtn = $<HTMLButtonElement>('ip-next-btn');
   const saveOvrBtn = $<HTMLButtonElement>('ip-save-ovr-btn');
   const s3DiffBox = $<HTMLElement>('ip-s3-diff');
 
@@ -281,6 +282,7 @@ export function mountIconPipelinePage() {
   let pollTimer: number | null = null;
   let destroyed = false;
   const rawImageCache = new Map<string, HTMLImageElement>();
+  const queueThumbs = new Map<string, HTMLImageElement>();
   const resetKeys = new Set<string>();
   const dirtyKeysList = () => [...resetKeys, ...Object.keys(draftOverrides)];
 
@@ -342,6 +344,39 @@ export function mountIconPipelinePage() {
   function itemPreviewAvatarUrl(item: PipelineQueueItem, auto = false) {
     const folder = auto && String(item.renderedBox) !== String(item.avatarBox) ? 'auto' : 'avatars';
     return item.avatar ? `/__api/icon-pipeline/files/review-drafts/${folder}/${encodeURIComponent(item.avatar)}?v=${cacheBust}` : '';
+  }
+
+  // Reuse the same decoded image across searches and filter changes.
+  function queueThumb(item: PipelineQueueItem) {
+    const cached = queueThumbs.get(item.baseKey);
+    if (cached) return cached;
+    const published = lastStatus?.publishedItems.find((icon) =>
+      icon.kind === item.kind && (icon.id && item.id ? icon.id === item.id : icon.index === item.index)
+    );
+    const sources = [
+      itemPreviewAvatarUrl(item),
+      published && `/model-icons/avatars/${encodeURIComponent(published.avatar)}?v=${cacheBust}`,
+      itemPreviewThumbUrl(item),
+    ].filter(Boolean);
+    const image = new Image(40, 40);
+    image.className = 'ip-q-thumb';
+    image.decoding = 'async';
+    image.alt = '';
+    const loadNext = () => {
+      const src = sources.shift();
+      if (src) {
+        image.src = src;
+      } else {
+        image.onerror = null;
+        image.removeAttribute('src');
+        image.alt = '—';
+        queueThumbs.delete(item.baseKey);
+      }
+    };
+    image.onerror = loadNext;
+    queueThumbs.set(item.baseKey, image);
+    loadNext();
+    return image;
   }
 
   function getMergedOverrides(): Record<string, PipelineOverride> {
@@ -573,14 +608,15 @@ export function mountIconPipelinePage() {
       btn.type = 'button';
       btn.className = 'ip-q-item' + (item.baseKey === selectedKey ? ' selected' : '');
       btn.dataset.key = item.baseKey;
+      const engine = item.kind === 'live2d' ? 'Live2D' : 'Spine';
+      const resolution = item.resolution?.replace('x', '×') ?? '—';
+      const size = item.sizeBytes == null ? '—' : `${(item.sizeBytes / 1048576).toFixed(2)} MiB`;
       btn.innerHTML = `
-        <img class="ip-q-thumb" src="${itemPreviewAvatarUrl(item)}" loading="lazy" alt="" />
-        <div class="ip-q-meta">
-          <div class="ip-q-name">[${item.kind.toUpperCase()} #${item.index}] ${escapeHtml(item.name)}</div>
-          <div class="ip-q-sub">${escapeHtml(item.method || 'ERR')} · FOCUS ${st.focus.x}%,${st.focus.y}%</div>
-        </div>
+        <span class="ip-q-name">[#${item.index}] ${escapeHtml(item.name)} [${engine}]</span>
+        <span class="ip-q-sub font-mono" title="最大纹理分辨率 · 全部服装引用的本地资源总大小（去重）">${escapeHtml(resolution)} · ${size}</span>
         <span class="ip-badge ${bCls}">${bTxt}</span>
       `;
+      btn.prepend(queueThumb(item));
       btn.addEventListener('click', () => selectItem(item.baseKey));
       queueListEl.appendChild(btn);
     }
@@ -1117,6 +1153,7 @@ export function mountIconPipelinePage() {
     }
 
     if (queueChanged || finishedNow || (data.queues?.items && items.length === 0) || (job?.id !== lastJobId && !isRunning)) {
+      queueThumbs.clear();
       items = data.queues?.items?.map(withCatalogInfo) || [];
       if (!selectedKey || !items.some((x) => x.baseKey === selectedKey)) {
         const firstQueue = items.find((x) => x.route === 'manual-queue') || items[0];
@@ -1494,16 +1531,6 @@ export function mountIconPipelinePage() {
     renderQueue();
   });
 
-  const stepQueue = (delta: number) => {
-    const filtered = getFilteredItems();
-    if (!filtered.length) return;
-    const idx = filtered.findIndex((x) => x.baseKey === selectedKey);
-    const next = filtered[(idx + delta + filtered.length) % filtered.length];
-    selectItem(next.baseKey);
-  };
-  prevBtn?.addEventListener('click', () => stepQueue(-1));
-  nextBtn?.addEventListener('click', () => stepQueue(1));
-
   let approveAnimTimer: number | null = null;
   approveBtn?.addEventListener('click', () => {
     const item = items.find((x) => x.baseKey === selectedKey);
@@ -1591,6 +1618,7 @@ export function mountIconPipelinePage() {
 }
 
 export function unmountIconPipelinePage() {
+  activeRoot = null;
   if (activeCleanup) {
     activeCleanup();
     activeCleanup = null;

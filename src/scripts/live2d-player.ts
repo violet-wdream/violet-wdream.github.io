@@ -26,6 +26,8 @@ export interface RawModelEntry {
   id: string;
   name: string;
   group?: ModelGroup;
+  resolution?: string;
+  sizeBytes?: number;
   path: string | string[];
   rotation?: number;
 }

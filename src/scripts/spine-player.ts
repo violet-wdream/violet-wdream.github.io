@@ -32,6 +32,8 @@ export interface SpineModelEntry {
   id: string;
   name: string;
   group: ModelGroup;
+  resolution?: string;
+  sizeBytes?: number;
   version: string;
   atlas: string;
   skel?: string;

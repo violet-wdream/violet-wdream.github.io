@@ -14,7 +14,9 @@
       "height": 2212
     },
     "defaultAnimation": "Idle",
-    "pma": true
+    "pma": true,
+    "resolution": "2212x2212",
+    "sizeBytes": 6327979
   },
   {
     "id": "yanusi_4",
@@ -23,7 +25,9 @@
     "version": "3.8.99",
     "skel": "/assets/spine/yanusi_4/yanusi_4.skel",
     "atlas": "/assets/spine/yanusi_4/yanusi_4.atlas",
-    "pma": true
+    "pma": true,
+    "resolution": "4096x4096",
+    "sizeBytes": 5826556
   },
   {
     "id": "BaiouCar",
@@ -32,7 +36,9 @@
     "version": "3.8.75",
     "json": "/assets/spine/BaiouCar/BaiouCar.json",
     "atlas": "/assets/spine/BaiouCar/BaiouCar.atlas",
-    "pma": false
+    "pma": false,
+    "resolution": "4942x2196",
+    "sizeBytes": 13541852
   },
   {
     "id": "acpufreeze",
@@ -41,7 +47,9 @@
     "version": "4.1.20",
     "skel": "/assets/spine/Nikke/acpufreeze/acpufreeze_00.skel",
     "atlas": "/assets/spine/Nikke/acpufreeze/acpufreeze_00.atlas",
-    "pma": true
+    "pma": true,
+    "resolution": "2048x2048",
+    "sizeBytes": 3369878
   },
   {
     "id": "aegisthediver",
@@ -50,6 +58,8 @@
     "version": "4.1.20",
     "skel": "/assets/spine/Nikke/aegisthediver/aegisthediver_00.skel",
     "atlas": "/assets/spine/Nikke/aegisthediver/aegisthediver_00.atlas",
-    "pma": true
+    "pma": true,
+    "resolution": "2048x2048",
+    "sizeBytes": 2913676
   }
 ]

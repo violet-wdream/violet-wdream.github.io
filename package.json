@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/sync-model-assets.mjs --dev",
     "dev": "astro dev",
+    "assets:sync": "node scripts/sync-model-assets.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check"

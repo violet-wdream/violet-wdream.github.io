@@ -247,10 +247,6 @@ import { modelGroups } from '../scripts/model-catalog';
           <aside class="ip-sidebar">
             <div class="ip-queue-head font-mono">
               <span id="ip-queue-stat">0 / 0</span>
-              <div class="ip-step-btns">
-                <button type="button" id="ip-prev-btn" class="ip-btn">&uarr;</button>
-                <button type="button" id="ip-next-btn" class="ip-btn">&darr;</button>
-              </div>
             </div>
             <div id="ip-queue-list" class="ip-queue-list"></div>
           </aside>
@@ -1166,7 +1162,7 @@ import { modelGroups } from '../scripts/model-catalog';
 
   .ip-wb-wrap {
     display: grid;
-    grid-template-columns: 256px 1fr;
+    grid-template-columns: 284px minmax(0, 1fr);
     border: 1px solid var(--line);
     min-height: 580px;
   }
@@ -1204,6 +1200,7 @@ import { modelGroups } from '../scripts/model-catalog';
   }
 
   .ip-sidebar {
+    min-width: 0;
     border-right: 1px solid var(--line);
     display: flex;
     flex-direction: column;
@@ -1213,9 +1210,6 @@ import { modelGroups } from '../scripts/model-catalog';
   .ip-queue-head {
     padding: 8px 10px;
     border-bottom: 1px solid var(--line);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
     font-size: 11px;
     color: var(--text-muted);
   }
@@ -1230,8 +1224,9 @@ import { modelGroups } from '../scripts/model-catalog';
 
   .ip-queue-list :global(.ip-q-item) {
     display: grid;
-    grid-template-columns: 40px 1fr auto;
-    gap: 8px;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 2px 8px;
+    flex-shrink: 0;
     align-items: center;
     padding: 6px;
     background-color: var(--bg-code);
@@ -1240,6 +1235,7 @@ import { modelGroups } from '../scripts/model-catalog';
     cursor: pointer;
     text-align: left;
     font: inherit;
+    font-variant-numeric: tabular-nums;
   }
 
   .ip-queue-list :global(.ip-q-item.selected) {
@@ -1248,6 +1244,7 @@ import { modelGroups } from '../scripts/model-catalog';
   }
 
   .ip-queue-list :global(.ip-q-thumb) {
+    grid-row: 1 / 3;
     width: 40px;
     height: 40px;
     border: 1px solid var(--line);
@@ -1255,21 +1252,21 @@ import { modelGroups } from '../scripts/model-catalog';
     background-color: var(--bg-card);
   }
 
-  .ip-queue-list :global(.ip-q-meta) {
-    min-width: 0;
-  }
-
   .ip-queue-list :global(.ip-q-name) {
+    grid-column: 2 / -1;
     font-size: 12px;
     font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
   }
 
   .ip-queue-list :global(.ip-q-sub) {
     font-size: 10px;
     color: var(--text-muted);
+  }
+
+  .ip-queue-list :global(.ip-badge) {
+    white-space: nowrap;
   }
 
   :global(.ip-badge) {
