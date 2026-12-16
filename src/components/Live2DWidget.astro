@@ -1,5 +1,6 @@
 ---
 import { SITE } from '../config';
+import ModelGroupSelect from './ModelGroupSelect.astro';
 ---
 
 <div
@@ -93,11 +94,12 @@ import { SITE } from '../config';
         SPINE // <span id="l2d-count-spine">000</span>
       </button>
     </div>
+    <ModelGroupSelect id="l2d-group" />
     <input
       type="search"
       id="l2d-search"
       class="l2d-search font-mono"
-      placeholder="搜索模型名称 / 版本..."
+      placeholder="搜索名称 / ID / 版本..."
       autocomplete="off"
     />
     <div id="l2d-list" class="l2d-list" role="listbox" aria-label="模型列表"></div>
@@ -900,6 +902,7 @@ import { SITE } from '../config';
   import {
     L2D_STORAGE_KEYS,
     buildModelListItem,
+    filterModelCatalog,
     getLive2DCatalog,
     importWithRetry,
     isGalleryRoute,
@@ -908,6 +911,7 @@ import { SITE } from '../config';
     readLive2DInteractionSettings,
     readSharedRenderSettings,
     readStoredIndex,
+    readStoredLive2DIndex,
     renderLive2DMotionsList,
     renderSpineAnimationsList,
   } from '../scripts/model-showcase';
@@ -929,7 +933,6 @@ import { SITE } from '../config';
     let activeEngine: 'live2d' | 'spine' =
       localStorage.getItem(ENGINE_STORAGE_KEY) === 'spine' ? 'spine' : 'live2d';
     let pickerTab: 'live2d' | 'spine' = activeEngine;
-    let live2dCount = live2dEntries.length;
     let active = false;
     let docked = false;
     let wasOnGallery = isGalleryRoute();
@@ -986,15 +989,7 @@ import { SITE } from '../config';
     }
 
     function filterModelList() {
-      const inp = document.getElementById('l2d-search') as HTMLInputElement | null;
-      const q = (inp?.value || '').trim().toLowerCase();
-      document.getElementById('l2d-list')?.querySelectorAll<HTMLElement>('.l2d-item').forEach((row) => {
-        const matchTab = row.dataset.kind === pickerTab;
-        const name = row.dataset.search || '';
-        const matchSearch = !q || name.includes(q);
-        if (matchTab && matchSearch) row.removeAttribute('hidden');
-        else row.setAttribute('hidden', '');
-      });
+      filterModelCatalog('l2d', pickerTab);
     }
 
     function setPickerTab(tab: 'live2d' | 'spine') {
@@ -1004,13 +999,6 @@ import { SITE } from '../config';
         btn.classList.toggle('is-active', isCurrent);
         btn.setAttribute('aria-selected', String(isCurrent));
       });
-      const totalEl = document.getElementById('l2d-total-count');
-      if (totalEl) {
-        totalEl.textContent =
-          tab === 'live2d'
-            ? String(live2dCount).padStart(3, '0')
-            : String(spineEntries.length).padStart(2, '0');
-      }
       filterModelList();
     }
 
@@ -1228,7 +1216,7 @@ import { SITE } from '../config';
       const frag = document.createDocumentFragment();
       spineEntries.forEach((s, idx) => {
         frag.appendChild(
-          buildModelListItem('spine', idx, s.name, s.version, `${s.name} ${s.id} ${s.version}`)
+          buildModelListItem('spine', idx, s, s.version)
         );
       });
 
@@ -1241,7 +1229,6 @@ import { SITE } from '../config';
       const listEl = document.getElementById('l2d-list');
       const l2dCountEl = document.getElementById('l2d-count-live2d');
       const catalog = getLive2DCatalog();
-      live2dCount = catalog.length;
       if (l2dCountEl) l2dCountEl.textContent = String(catalog.length).padStart(3, '0');
       if (!listEl || live2dListBuilt) return;
       live2dListBuilt = true;
@@ -1249,7 +1236,7 @@ import { SITE } from '../config';
       const frag = document.createDocumentFragment();
       catalog.forEach((m) => {
         frag.appendChild(
-          buildModelListItem('live2d', m.index, m.name, m.cubism, `${m.name} ${m.cubism}`)
+          buildModelListItem('live2d', m.index, m, m.cubism)
         );
       });
 
@@ -1510,7 +1497,7 @@ import { SITE } from '../config';
         const modelIndex =
           engine === 'spine'
             ? spinePlayer?.getModelInfo()?.index ?? readStoredSpineIndex()
-            : player?.getModelInfo()?.index ?? readStoredIndex(L2D_STORAGE_KEYS.live2dIndex);
+            : player?.getModelInfo()?.index ?? readStoredLive2DIndex();
         const modelLabel =
           engine === 'spine'
             ? spinePlayer?.getModelInfo()?.name || spineEntries[modelIndex]?.name || 'SPINE'
@@ -1525,7 +1512,8 @@ import { SITE } from '../config';
           label: `${engine.toUpperCase()} // ${modelLabel}`,
           direction: 'expand',
           onNavigate: () => {
-            const params = new URLSearchParams({ engine, model: String(modelIndex) });
+            const model = engine === 'live2d' ? live2dEntries[modelIndex].id : String(modelIndex);
+            const params = new URLSearchParams({ engine, model });
             void navigate(`/gallery?${params.toString()}`);
           },
         });
@@ -1839,6 +1827,10 @@ import { SITE } from '../config';
       filterModelList();
     });
 
+    document.addEventListener('change', (e) => {
+      if (e.target instanceof HTMLSelectElement && e.target.id === 'l2d-group') filterModelList();
+    });
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeAllPanels();
@@ -1864,7 +1856,7 @@ import { SITE } from '../config';
 
       const storedEngine: 'live2d' | 'spine' =
         localStorage.getItem(ENGINE_STORAGE_KEY) === 'spine' ? 'spine' : 'live2d';
-      const storedL2dIdx = readStoredIndex(L2D_STORAGE_KEYS.live2dIndex);
+      const storedL2dIdx = readStoredLive2DIndex();
       const storedSpineIdx = readStoredSpineIndex();
 
       if (leftGallery) {

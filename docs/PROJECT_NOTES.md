@@ -34,6 +34,9 @@
 
 ## 3. 模型图标流水线（`/icon-pipeline`）
 
+- **模型索引**：`src/data/live2d-models.json` 和 `spine-models.json` 中的 `id` 在各自引擎内唯一。改显示名只改 `name`，分类用 `group`。展馆、浮窗和流水线从索引读取分组。Live2D 展馆链接支持 `?engine=live2d&model=95type_405` 及旧数字编号。
+- **资源关联**：前端按引擎和 `id` 查找图标。截图文件名和校准键仍保留历史编号，新增模型建议追加到索引末尾。按分组截取会合并到已有清单，各步预览筛选只影响展示，不改变发布范围。
+
 - **4 步串行流程**（`STEP 01 CAPTURE` → `02 AUTO CROP & SCORE` → `03 CALIBRATE & INSPECT` → `04 FINALIZE & PUBLISH`）：
   1. **Capture** 在连续帧可见范围稳定后截取 1024×1024 透明原图与元数据。指定编号会合并到已有清单。`--resume` 检查模型配置及文件名、大小、修改时间。旧缓存首次需要重拍，动画姿态可能变化，重拍后请检查已有校准框。
   2. **Auto Crop & Score** 仅写入 `.tmp-model-captures/`。按 PNG 内容、元数据和算法版本复用分析，按图像和裁剪参数复用 WebP。HIGH、MED、LOW 按自动评分统计，OVR 表示其中有人工记录的项目。更改阈值后需重新运行本步。

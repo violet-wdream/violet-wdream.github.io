@@ -1,579 +1,964 @@
 [
   {
+    "id": "HK416-1-normal",
     "name": "HK416-1-normal",
+    "group": "GirlsFrontline",
     "path": [
       "/assets/l2d/GirlsFrontline/HK416-1-normal/model.json",
       "/assets/l2d/GirlsFrontline/HK416-1-destroy/model.json"
     ]
   },
   {
+    "id": "Violet",
     "name": "Violet",
+    "group": "Other",
     "path": "/assets/l2d/Violet/14.json"
   },
   {
+    "id": "aerbien_3",
     "name": "aerbien_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/aerbien_3/aerbien_3.model3.json"
   },
   {
+    "id": "aijier_2",
     "name": "aijier_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/aijier_2/aijier_2.model3.json",
     "rotation": -10
   },
   {
+    "id": "aijier_3",
     "name": "aijier_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/aijier_3/aijier_3.model3.json"
   },
   {
+    "id": "aijier_4",
     "name": "aijier_4",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/aijier_4/aijier_4.model3.json",
     "rotation": -20
   },
   {
+    "id": "aersasi_2",
     "name": "aersasi_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/aersasi_2/aersasi_2.model3.json"
   },
   {
+    "id": "aersasi_3",
     "name": "aersasi_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/aersasi_3/aersasi_3.model3.json"
   },
   {
+    "id": "ailunsamuna_2",
     "name": "ailunsamuna_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/ailunsamuna_2/ailunsamuna_2.model3.json"
   },
   {
+    "id": "aimudeng_2",
     "name": "aimudeng_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/aimudeng_2/aimudeng_2.model3.json"
   },
   {
+    "id": "aisaikesi_4",
     "name": "aisaikesi_4",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/aisaikesi_4/aisaikesi_4.model3.json"
   },
   {
+    "id": "ankeleiqi_2",
     "name": "ankeleiqi_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/ankeleiqi_2/ankeleiqi_2.model3.json"
   },
   {
+    "id": "ankeleiqi_3",
     "name": "ankeleiqi_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/ankeleiqi_3/ankeleiqi_3.model3.json"
   },
   {
+    "id": "ankeleiqi_4",
     "name": "ankeleiqi_4",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/ankeleiqi_4/ankeleiqi_4.model3.json"
   },
   {
+    "id": "anninvwang_2",
     "name": "anninvwang_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/anninvwang_2/anninvwang_2.model3.json"
   },
   {
+    "id": "baerdimo_6",
     "name": "baerdimo_6",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/baerdimo_6/baerdimo_6.model3.json"
   },
   {
+    "id": "baifeng_2",
     "name": "baifeng_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/baifeng_2/baifeng_2.model3.json"
   },
   {
+    "id": "bailong_3",
     "name": "bailong_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/bailong_3/bailong_3.model3.json"
   },
   {
+    "id": "banerwei_3",
     "name": "banerwei_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/banerwei_3/banerwei_3.model3.json"
   },
   {
+    "id": "beianpudunii_2",
     "name": "beianpudunii_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/beianpudunii_2/beianpudunii_2.model3.json"
   },
   {
+    "id": "beilaosenlin_2",
     "name": "beilaosenlin_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/beilaosenlin_2/beilaosenlin_2.model3.json"
   },
   {
+    "id": "bisimai_2",
     "name": "bisimai_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/bisimai_2/bisimai_2.model3.json"
   },
   {
+    "id": "bisimai_4",
     "name": "bisimai_4",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/bisimai_4/bisimai_4.model3.json"
   },
   {
+    "id": "bola_2",
     "name": "bola_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/bola_2/bola_2.model3.json"
   },
   {
+    "id": "buleisite_2",
     "name": "buleisite_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/buleisite_2/buleisite_2.model3.json"
   },
   {
+    "id": "buleisite_3",
     "name": "buleisite_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/buleisite_3/buleisite_3.model3.json"
   },
   {
+    "id": "chaijun_4",
     "name": "chaijun_4",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/chaijun_4/chaijun_4.model3.json"
   },
   {
+    "id": "chaijun_5",
     "name": "chaijun_5",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/chaijun_5/chaijun_5.model3.json"
   },
   {
+    "id": "chicheng_5",
     "name": "chicheng_5",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/chicheng_5/chicheng_5.model3.json"
   },
   {
+    "id": "chuyue_2",
     "name": "chuyue_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/chuyue_2/chuyue_2.model3.json"
   },
   {
+    "id": "dafeng_2",
     "name": "dafeng_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/dafeng_2/dafeng_2.model3.json"
   },
   {
+    "id": "dafeng_3",
     "name": "dafeng_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/dafeng_3/dafeng_3.model3.json"
   },
   {
+    "id": "dafeng_4",
     "name": "dafeng_4",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/dafeng_4/dafeng_4.model3.json"
   },
   {
+    "id": "dafeng_6",
     "name": "dafeng_6",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/dafeng_6/dafeng_6.model3.json"
   },
   {
+    "id": "dafeng_7",
     "name": "dafeng_7",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/dafeng_7/dafeng_7.model3.json"
   },
   {
+    "id": "dewenjun_2",
     "name": "dewenjun_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/dewenjun_2/dewenjun_2.model3.json"
   },
   {
+    "id": "dulianglai_2",
     "name": "dulianglai_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/dulianglai_2/dulianglai_2.model3.json"
   },
   {
+    "id": "dunkeerke_2",
     "name": "dunkeerke_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/dunkeerke_2/dunkeerke_2.model3.json"
   },
   {
+    "id": "edu_3",
     "name": "edu_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/edu_3/edu_3.model3.json"
   },
   {
+    "id": "edu_4",
     "name": "edu_4",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/edu_4/edu_4.model3.json"
   },
   {
+    "id": "feiteliedadi_3",
     "name": "feiteliedadi_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/feiteliedadi_3/feiteliedadi_3.model3.json"
   },
   {
+    "id": "feiteliedadi_4",
     "name": "feiteliedadi_4",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/feiteliedadi_4/feiteliedadi_4.model3.json"
   },
   {
+    "id": "feiteliekaer_3",
     "name": "feiteliekaer_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/feiteliekaer_3/feiteliekaer_3.model3.json"
   },
   {
+    "id": "fulici_2",
     "name": "fulici_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/fulici_2/fulici_2.model3.json"
   },
   {
+    "id": "gaoxiong_7",
     "name": "gaoxiong_7",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/gaoxiong_7/gaoxiong_7.model3.json"
   },
   {
+    "id": "geliqiya_2",
     "name": "geliqiya_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/geliqiya_2/geliqiya_2.model3.json"
   },
   {
+    "id": "guandao_2",
     "name": "guandao_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/guandao_2/guandao_2.model3.json"
   },
   {
+    "id": "guandao_3",
     "name": "guandao_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/guandao_3/guandao_3.model3.json"
   },
   {
+    "id": "guanghui_7",
     "name": "guanghui_7",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/guanghui_7/guanghui_7.model3.json"
   },
   {
+    "id": "guangrong_3",
     "name": "guangrong_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/guangrong_3/guangrong_3.model3.json"
   },
   {
+    "id": "hailunna_4",
     "name": "hailunna_4",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/hailunna_4/hailunna_4.model3.json"
   },
   {
+    "id": "haiyinlixi_2",
     "name": "haiyinlixi_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/haiyinlixi_2/haiyinlixi_2.model3.json"
   },
   {
+    "id": "hemin_3",
     "name": "hemin_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/hemin_3/hemin_3.model3.json"
   },
   {
+    "id": "jian_3",
     "name": "jian_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/jian_3/jian_3.model3.json"
   },
   {
+    "id": "jianwu_2",
     "name": "jianwu_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/jianwu_2/jianwu_2.model3.json"
   },
   {
+    "id": "jinjiang_2",
     "name": "jinjiang_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/jinjiang_2/jinjiang_2.model3.json"
   },
   {
+    "id": "jinluhao_2",
     "name": "jinluhao_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/jinluhao_2/jinluhao_2.model3.json"
   },
   {
+    "id": "jinshi_2",
     "name": "jinshi_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/jinshi_2/jinshi_2.model3.json"
   },
   {
+    "id": "junzhu_5",
     "name": "junzhu_5",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/junzhu_5/junzhu_5.model3.json"
   },
   {
+    "id": "kebensi_2",
     "name": "kebensi_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/kebensi_2/kebensi_2.model3.json"
   },
   {
+    "id": "kelaimengsuo_2",
     "name": "kelaimengsuo_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/kelaimengsuo_2/kelaimengsuo_2.model3.json"
   },
   {
+    "id": "kelifulan_8",
     "name": "kelifulan_8",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/kelifulan_8/kelifulan_8.model3.json"
   },
   {
+    "id": "kewei_4",
     "name": "kewei_4",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/kewei_4/kewei_4.model3.json"
   },
   {
+    "id": "kewei_6",
     "name": "kewei_6",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/kewei_6/kewei_6.model3.json"
   },
   {
+    "id": "kuersike_2",
     "name": "kuersike_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/kuersike_2/kuersike_2.model3.json"
   },
   {
+    "id": "lafeier_2",
     "name": "lafeier_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/lafeier_2/lafeier_2.model3.json"
   },
   {
+    "id": "leigensibao_2",
     "name": "leigensibao_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/leigensibao_2/leigensibao_2.model3.json"
   },
   {
+    "id": "liekexingdunII_2",
     "name": "liekexingdunII_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/liekexingdunII_2/liekexingdunII_2.model3.json"
   },
   {
+    "id": "linuo_3",
     "name": "linuo_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/linuo_3/linuo_3.model3.json"
   },
   {
+    "id": "lisailiu_2",
     "name": "lisailiu_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/lisailiu_2/lisailiu_2.model3.json"
   },
   {
+    "id": "lisailiu_3",
     "name": "lisailiu_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/lisailiu_3/lisailiu_3.model3.json"
   },
   {
+    "id": "luoma_2",
     "name": "luoma_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/luoma_2/luoma_2.model3.json"
   },
   {
+    "id": "lvzuofu_2",
     "name": "lvzuofu_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/lvzuofu_2/lvzuofu_2.model3.json"
   },
   {
+    "id": "maliluosi_3_doa",
     "name": "maliluosi_3_doa",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/maliluosi_3_doa/maliluosi_3_doa.model3.json"
   },
   {
+    "id": "masaina_2",
     "name": "masaina_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/masaina_2/masaina_2.model3.json"
   },
   {
+    "id": "meikelunbao_2",
     "name": "meikelunbao_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/meikelunbao_2/meikelunbao_2.model3.json"
   },
   {
+    "id": "meiyinci_3_error-noHitAreas",
     "name": "meiyinci_3_error-noHitAreas",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/meiyinci_3/meiyinci_3.model3.json"
   },
   {
+    "id": "mingshi",
     "name": "mingshi",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/mingshi/mingshi.model3.json"
   },
   {
+    "id": "mojiaduoer_2",
     "name": "mojiaduoer_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/mojiaduoer_2/mojiaduoer_2.model3.json"
   },
   {
+    "id": "mojiaduoer_3",
     "name": "mojiaduoer_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/mojiaduoer_3/mojiaduoer_3.model3.json"
   },
   {
+    "id": "nabulesi_2",
     "name": "nabulesi_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/nabulesi_2/nabulesi_2.model3.json"
   },
   {
+    "id": "naximofu_2",
     "name": "naximofu_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/naximofu_2/naximofu_2.model3.json"
   },
   {
+    "id": "ougen_5",
     "name": "ougen_5",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/ougen_5/ougen_5.model3.json"
   },
   {
+    "id": "ougen_6",
     "name": "ougen_6",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/ougen_6/ougen_6.model3.json"
   },
   {
+    "id": "ougen_8",
     "name": "ougen_8",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/ougen_8/ougen_8.model3.json"
   },
   {
+    "id": "pizibao_2",
     "name": "pizibao_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/pizibao_2/pizibao_2.model3.json"
   },
   {
+    "id": "qiye_7",
     "name": "qiye_7",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/qiye_7/qiye_7.model3.json"
   },
   {
+    "id": "qiye_9",
     "name": "qiye_9",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/qiye_9/qiye_9.model3.json"
   },
   {
+    "id": "qiye_10",
     "name": "qiye_10",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/qiye_10/qiye_10.model3.json"
   },
   {
+    "id": "qianwei_2",
     "name": "qianwei_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/qianwei_2/qianwei_2.model3.json"
   },
   {
+    "id": "qiershazhi_2",
     "name": "qiershazhi_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/qiershazhi_2/qiershazhi_2.model3.json"
   },
   {
+    "id": "qisheng_2",
     "name": "qisheng_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/qisheng_2/qisheng_2.model3.json"
   },
   {
+    "id": "rangbaer_3",
     "name": "rangbaer_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/rangbaer_3/rangbaer_3.model3.json"
   },
   {
+    "id": "rangbaer_4",
     "name": "rangbaer_4",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/rangbaer_4/rangbaer_4.model3.json"
   },
   {
+    "id": "rangbaer_5",
     "name": "rangbaer_5",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/rangbaer_5/rangbaer_5_1.model3.json"
   },
   {
+    "id": "shengluyisi_3",
     "name": "shengluyisi_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/shengluyisi_3/shengluyisi_3.model3.json"
   },
   {
+    "id": "shengluyisi_4",
     "name": "shengluyisi_4",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/shengluyisi_4/shengluyisi_4.model3.json"
   },
   {
+    "id": "shengluyisi_5",
     "name": "shengluyisi_5",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/shengluyisi_5/shengluyisi_5.model3.json"
   },
   {
+    "id": "shi_2",
     "name": "shi_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/shi_2/shi_2.model3.json"
   },
   {
+    "id": "shitelasai_2",
     "name": "shitelasai_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/shitelasai_2/shitelasai_2.model3.json"
   },
   {
+    "id": "sitelasibao_2",
     "name": "sitelasibao_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/sitelasibao_2/sitelasibao_2.model3.json"
   },
   {
+    "id": "siwanshi_3",
     "name": "siwanshi_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/siwanshi_3/siwanshi_3.model3.json"
   },
   {
+    "id": "suweiaitongmeng_2",
     "name": "suweiaitongmeng_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/suweiaitongmeng_2/suweiaitongmeng_2.model3.json"
   },
   {
+    "id": "suweiaitongmeng_3",
     "name": "suweiaitongmeng_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/suweiaitongmeng_3/suweiaitongmeng_3.model3.json"
   },
   {
+    "id": "telafaerjia_2",
     "name": "telafaerjia_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/telafaerjia_2/telafaerjia_2.model3.json"
   },
   {
+    "id": "tiancheng_3",
     "name": "tiancheng_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/tiancheng_3/tiancheng_3.model3.json"
   },
   {
+    "id": "tianlangxing_5",
     "name": "tianlangxing_5",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/tianlangxing_5/tianlangxing_5.model3.json"
   },
   {
+    "id": "tierbici_2",
     "name": "tierbici_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/tierbici_2/tierbici_2.model3.json"
   },
   {
+    "id": "weineituo_2",
     "name": "weineituo_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/weineituo_2/weineituo_2.model3.json"
   },
   {
+    "id": "weixi_2",
     "name": "weixi_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/weixi_2/weixi_2.model3.json"
   },
   {
+    "id": "weizhang_3",
     "name": "weizhang_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/weizhang_3/weizhang_3.model3.json"
   },
   {
+    "id": "huteng_2",
     "name": "huteng_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/wuerlixi_2/wuerlixi_2.model3.json"
   },
   {
+    "id": "huteng_3",
     "name": "huteng_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/wuerlixi_3/wuerlixi_3.model3.json"
   },
   {
+    "id": "wuqi_2",
     "name": "wuqi_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/wuqi_2/wuqi_2.model3.json"
   },
   {
+    "id": "wuqi_3",
     "name": "wuqi_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/wuqi_3/wuqi_3.model3.json"
   },
   {
+    "id": "wuzang_3",
     "name": "wuzang_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/wuzang_3/wuzang_3.model3.json"
   },
   {
+    "id": "xiafei_4",
     "name": "xiafei_4",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/xiafei_4/xiafei_4.model3.json"
   },
   {
+    "id": "xianghe_2",
     "name": "xianghe_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/xianghe_2/xianghe_2.model3.json"
   },
   {
+    "id": "xingdengbao_2",
     "name": "xingdengbao_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/xingdengbao_2/xingdengbao_2.model3.json"
   },
   {
+    "id": "xingdengbao_3",
     "name": "xingdengbao_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/xingdengbao_3/xingdengbao_3.model3.json"
   },
   {
+    "id": "xinnong_3",
     "name": "xinnong_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/xinnong_3/xinnong_3.model3.json"
   },
   {
+    "id": "xinnong_4",
     "name": "xinnong_4",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/xinnong_4/xinnong_4.model3.json"
   },
   {
+    "id": "xinnong_5",
     "name": "xinnong_5",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/xinnong_5/xinnong_5.model3.json"
   },
   {
+    "id": "xinnong_6",
     "name": "xinnong_6",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/xinnong_6/xinnong_6.model3.json"
   },
   {
+    "id": "xinzexi_3",
     "name": "xinzexi_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/xinzexi_3/xinzexi_3.model3.json"
   },
   {
+    "id": "xinzexi_5",
     "name": "xinzexi_5",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/xinzexi_5/xinzexi_5.model3.json"
   },
   {
+    "id": "xukufu_3",
     "name": "xukufu_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/xukufu_3/xukufu_3.model3.json"
   },
   {
+    "id": "yanusi_3",
     "name": "yanusi_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/yanusi_3/yanusi_3.model3.json"
   },
   {
+    "id": "yibei_3",
     "name": "yibei_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/yibei_3/yibei_3.model3.json"
   },
   {
+    "id": "yingxianzuo_3",
     "name": "yingxianzuo_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/yingxianzuo_3/yingxianzuo_3.model3.json"
   },
   {
+    "id": "yuanchou_3",
     "name": "yuanchou_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/yuanchou_3/yuanchou_3.model3.json"
   },
   {
+    "id": "yuekechengII_3",
     "name": "yuekechengII_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/yuekechengII_3/yuekechengII_3.model3.json"
   },
   {
+    "id": "yunxian_2",
     "name": "yunxian_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/yunxian_2/yunxian_2.model3.json"
   },
   {
+    "id": "yunxian_3",
     "name": "yunxian_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/yunxian_3/yunxian_3.model3.json"
   },
   {
+    "id": "z13_2",
     "name": "z13_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/z13_2/z13_2.model3.json"
   },
   {
+    "id": "zengkehaijunshangjiang_2",
     "name": "zengkehaijunshangjiang_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/zengkehaijunshangjiang_2/zengkehaijunshangjiang_2.model3.json"
   },
   {
+    "id": "zhangwu_2",
     "name": "zhangwu_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/zhangwu_2/zhangwu_2.model3.json"
   },
   {
+    "id": "zhaohe_3",
     "name": "zhaohe_3",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/zhaohe_3/zhaohe_3.model3.json"
   },
   {
+    "id": "zhenzhuhao_2",
     "name": "zhenzhuhao_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/zhenzhuhao_2/zhenzhuhao_2.model3.json"
   },
   {
+    "id": "Doro",
     "name": "Doro",
+    "group": "Other",
     "path": "/assets/l2d/Doro/Doro.model3.json"
   },
   {
+    "id": "kurumi",
     "name": "kurumi",
+    "group": "Other",
     "path": "/assets/l2d/kurumi/model.json"
   },
   {
+    "id": "miku",
     "name": "miku",
+    "group": "Other",
     "path": "/assets/l2d/miku/miku.model.json"
   },
   {
+    "id": "shengluyisi_2",
     "name": "shengluyisi_2",
+    "group": "Azurlane",
     "path": "/assets/l2d/Azurlane/shengluyisi_2/shengluyisi_2.model3.json"
+  },
+  {
+    "id": "95type_405",
+    "name": "95type_405",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/95type_405/normal/model.json",
+      "/assets/l2d/GirlsFrontline/95type_405/destroy/model.json"
+    ]
+  },
+  {
+    "id": "dsr50_1801",
+    "name": "dsr50_1801",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/dsr50_1801/normal/model.json",
+      "/assets/l2d/GirlsFrontline/dsr50_1801/destroy/model.json"
+    ]
+  },
+  {
+    "id": "dsr50_2101",
+    "name": "dsr50_2101",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/dsr50_2101/normal/model.json",
+      "/assets/l2d/GirlsFrontline/dsr50_2101/destroy/model.json"
+    ]
+  },
+  {
+    "id": "g36c_1202",
+    "name": "g36c_1202",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/g36c_1202/normal/model.json",
+      "/assets/l2d/GirlsFrontline/g36c_1202/destroy/model.json"
+    ]
+  },
+  {
+    "id": "grizzly_2102",
+    "name": "grizzly_2102",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/grizzly_2102/normal/model.json",
+      "/assets/l2d/GirlsFrontline/grizzly_2102/destroy/model.json"
+    ]
+  },
+  {
+    "id": "kp31_1103",
+    "name": "kp31_1103",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/kp31_1103/normal/model.json",
+      "/assets/l2d/GirlsFrontline/kp31_1103/destroy/model.json"
+    ]
+  },
+  {
+    "id": "kp31_310",
+    "name": "kp31_310",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/kp31_310/normal/model.json",
+      "/assets/l2d/GirlsFrontline/kp31_310/destroy/model.json"
+    ]
+  },
+  {
+    "id": "kp31_3101",
+    "name": "kp31_3101",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/kp31_3101/normal/model.json",
+      "/assets/l2d/GirlsFrontline/kp31_3101/destroy/model.json"
+    ]
+  },
+  {
+    "id": "mlemk1_604",
+    "name": "mlemk1_604",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/mlemk1_604/normal/model.json",
+      "/assets/l2d/GirlsFrontline/mlemk1_604/destroy/model.json"
+    ]
+  },
+  {
+    "id": "ots14_3001",
+    "name": "ots14_3001",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/ots14_3001/normal/model.json",
+      "/assets/l2d/GirlsFrontline/ots14_3001/destroy/model.json"
+    ]
+  },
+  {
+    "id": "rfb_1601",
+    "name": "rfb_1601",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/rfb_1601/normal/model.json",
+      "/assets/l2d/GirlsFrontline/rfb_1601/destroy/model.json"
+    ]
   }
 ]

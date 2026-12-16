@@ -59,7 +59,22 @@ class PipelineTests(unittest.TestCase):
         with patch.object(sys, "argv", args), patch.dict(gen["main"].__globals__, model_catalog=lambda: catalog):
             with contextlib.redirect_stdout(io.StringIO()):
                 gen["main"]()
-        return json.loads(self.queue.read_text())
+        return json.loads(self.queue.read_bytes())
+
+    def test_renaming_live2d_keeps_override_cache_and_icon_id(self):
+        self.model["id"] = self.model["name"]
+        self.captures.write_text(json.dumps([self.model]))
+        self.run_stage()
+        self.model["name"] = "新的显示名称"
+        self.captures.write_text(json.dumps([self.model]))
+        report = self.run_stage()
+        item = report["items"][0]
+        self.assertEqual(item["name"], self.model["name"])
+        self.assertEqual(item["baseKey"], self.key)
+        self.assertEqual(item["reviewStatus"], "override")
+        self.assertFalse(any(report["stats"].values()))
+        self.run_stage("finalize")
+        self.assertEqual(json.loads(self.manifest.read_text())[0]["id"], "test")
 
     def test_preview_cache_and_publish(self):
         report = self.run_stage()

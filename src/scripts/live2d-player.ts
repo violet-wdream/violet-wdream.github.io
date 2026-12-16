@@ -1,17 +1,40 @@
 import { Application, extensions, Graphics, Rectangle, Text } from 'pixi.js';
 import type { Live2DModel as Live2DModelType } from 'untitled-pixi-live2d-engine';
+import { L2D_STORAGE_KEYS, readStoredLive2DIndex, type ModelGroup } from './model-showcase';
 
 type EngineModule = typeof import('untitled-pixi-live2d-engine');
 
+// These Cubism 2 exports use an empty motion group, which the UI treats as no selection.
+async function modelSource(url: string) {
+  if (!/\/GirlsFrontline\/[^/]+\/(normal|destroy)\/model\.json$/.test(url)) return url;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status} (${url})`);
+  const settings = await response.json();
+  const motions = settings.motions;
+  if (Array.isArray(motions?.[''])) {
+    // The damaged costume references a login motion supplied only for the normal costume.
+    const actions = url.endsWith('/kp31_1103/destroy/model.json')
+      ? motions[''].filter((motion: { file: string }) => motion.file !== 'motions/login.mtn')
+      : motions[''];
+    motions.Action = [...(motions.Action ?? []), ...actions];
+    delete motions[''];
+  }
+  return { ...settings, url };
+}
+
 export interface RawModelEntry {
+  id: string;
   name: string;
+  group?: ModelGroup;
   path: string | string[];
   rotation?: number;
 }
 
 export interface ModelListItem {
   index: number;
+  id: string;
   name: string;
+  group: ModelGroup;
   costumes: string[];
   cubism: 'C2' | 'C3+';
   rotation: number;
@@ -31,7 +54,9 @@ export interface Live2DMotionGroup {
 
 export interface Live2DModelInfo {
   index: number;
+  id: string;
   name: string;
+  group: ModelGroup;
   costumeIndex: number;
   costumeCount: number;
   cubism: 'C2' | 'C3+';
@@ -533,7 +558,9 @@ export class Live2DPlayer {
       const isModern = paths[0]?.toLowerCase().includes('.model3.json');
       return {
         index: idx,
+        id: entry.id ?? entry.name,
         name: entry.name,
+        group: entry.group ?? 'Other',
         costumes,
         cubism: isModern ? 'C3+' : 'C2',
         rotation: typeof entry.rotation === 'number' ? entry.rotation : 0,
@@ -544,15 +571,7 @@ export class Live2DPlayer {
       throw new Error('No Live2D models configured in models.json');
     }
 
-    const savedIdx = Number(localStorage.getItem('l2d-model-index'));
-    const targetIdx =
-      typeof initialIndex === 'number'
-        ? initialIndex
-        : Number.isFinite(savedIdx) && savedIdx >= 0 && savedIdx < this.models.length
-          ? savedIdx
-          : 0;
-
-    await this.loadModel(targetIdx, 0);
+    await this.loadModel(initialIndex ?? readStoredLive2DIndex(this.models), 0);
   }
 
   getModels(): ModelListItem[] {
@@ -832,7 +851,9 @@ export class Live2DPlayer {
 
     try {
       const engine = engineMod ?? (await ensureRuntimesLoaded());
-      const model = await engine.Live2DModel.from(url, {
+      const source = await modelSource(url);
+      if (seq !== this.loadSeq || this.destroyed || !this.app) return null;
+      const model = await engine.Live2DModel.from(source, {
         textureOptions: this.getTextureOptions(),
         ticker: this.app.ticker,
         autoUpdate: true,
@@ -873,7 +894,8 @@ export class Live2DPlayer {
       this.applyTransform();
       this.syncHitAreaFrames();
 
-      localStorage.setItem('l2d-model-index', String(safeIndex));
+      localStorage.setItem(L2D_STORAGE_KEYS.live2dId, entry.id);
+      localStorage.setItem(L2D_STORAGE_KEYS.live2dIndex, String(safeIndex));
       this.currentInfo = this.extractModelInfo(model, entry, safeCostume);
       this.onModelChange?.(this.currentInfo);
       this.emitStats();
@@ -976,7 +998,9 @@ export class Live2DPlayer {
 
     return {
       index: entry.index,
+      id: entry.id,
       name: entry.name,
+      group: entry.group,
       costumeIndex,
       costumeCount: entry.costumes.length,
       cubism: entry.cubism,

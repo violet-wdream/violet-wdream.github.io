@@ -1,0 +1,57 @@
+---
+import { modelCatalog, modelGroups } from '../scripts/model-catalog';
+
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<label class="model-group font-mono">
+  <span aria-hidden="true">GROUP //</span>
+  <select id={id} aria-label="模型分组">
+    <option value="">全部分组</option>
+    {modelGroups.map((group) => {
+      const engines = Object.entries(modelCatalog)
+        .filter(([, models]) => models.some((model) => model.group === group))
+        .map(([kind]) => kind);
+      return <option value={group} data-engines={engines.join(' ')}>{group}</option>;
+    })}
+  </select>
+</label>
+
+<style>
+  .model-group {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    height: 30px;
+    padding: 0 6px 0 9px;
+    gap: 6px;
+    border: 1px solid var(--line);
+    background-color: var(--bg-code);
+    color: var(--text-muted);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
+
+  .model-group:focus-within,
+  .model-group:hover {
+    border-color: var(--accent-line);
+    color: var(--accent-text);
+  }
+
+  select {
+    flex: 1;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    background-color: var(--bg-code);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+</style>

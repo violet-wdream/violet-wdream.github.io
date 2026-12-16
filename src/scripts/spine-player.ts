@@ -1,3 +1,5 @@
+import type { ModelGroup } from './model-showcase';
+
 export type SpineRuntimeFamily = 'v3' | 'v4';
 export type SpineStageSize = 'sm' | 'md' | 'lg';
 
@@ -29,6 +31,7 @@ export interface SpineBackgroundRect {
 export interface SpineModelEntry {
   id: string;
   name: string;
+  group: ModelGroup;
   version: string;
   atlas: string;
   skel?: string;
@@ -73,6 +76,7 @@ export interface SpineModelInfo {
   index: number;
   id: string;
   name: string;
+  group: ModelGroup;
   version: string;
   majorMinor: string;
   animations: SpineAnimationItem[];
@@ -635,6 +639,7 @@ export class SpinePlayer {
         index: safeIndex,
         id: entry.id,
         name: entry.name,
+        group: entry.group,
         version: entry.version,
         majorMinor: rt.majorMinor,
         animations,

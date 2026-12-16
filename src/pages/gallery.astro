@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import ModelGroupSelect from '../components/ModelGroupSelect.astro';
 import { SITE } from '../config';
 ---
 
@@ -71,11 +72,12 @@ import { SITE } from '../config';
           </button>
         </div>
 
+        <ModelGroupSelect id="gal-group" />
         <input
           type="search"
           id="gal-search"
           class="gal-search font-mono"
-          placeholder="搜索模型名称 / 版本..."
+          placeholder="搜索名称 / ID / 版本..."
           autocomplete="off"
         />
 
@@ -1019,6 +1021,7 @@ import { SITE } from '../config';
   import {
     L2D_STORAGE_KEYS,
     buildModelListItem,
+    filterModelCatalog,
     getLive2DCatalog,
     getModelIconMeta,
     importWithRetry,
@@ -1027,6 +1030,7 @@ import { SITE } from '../config';
     playGalleryPortalTransition,
     readSharedRenderSettings,
     readStoredIndex,
+    readStoredLive2DIndex,
     renderLive2DMotionsList,
     renderSpineAnimationsList,
   } from '../scripts/model-showcase';
@@ -1053,11 +1057,12 @@ import { SITE } from '../config';
     const listEl = document.getElementById('gal-list');
     const motionListEl = document.getElementById('gal-motion-list');
     const searchEl = document.getElementById('gal-search') as HTMLInputElement | null;
+    const groupEl = document.getElementById('gal-group');
 
     const params = new URLSearchParams(window.location.search);
     const paramEngine = params.get('engine');
     const paramModel = params.get('model');
-    const parsedModel = paramModel !== null ? Number.parseInt(paramModel, 10) : NaN;
+    const parsedModel = paramModel && /^\d+$/.test(paramModel) ? Number(paramModel) : NaN;
 
     let activeEngine: 'live2d' | 'spine' =
       paramEngine === 'spine' || paramEngine === 'live2d'
@@ -1068,7 +1073,6 @@ import { SITE } from '../config';
     let catalogTab: 'live2d' | 'spine' = activeEngine;
     let catalogView: 'list' | 'poster' =
       localStorage.getItem('gal-catalog-view') === 'poster' ? 'poster' : 'list';
-    let live2dCount = 0;
     let live2dListBuilt = false;
     let spineListBuilt = false;
     let destroyed = false;
@@ -1088,10 +1092,10 @@ import { SITE } from '../config';
       errorEl?.setAttribute('hidden', '');
     }
 
-    function updateUrlParams(engine: 'live2d' | 'spine', index: number) {
+    function updateUrlParams(engine: 'live2d' | 'spine', model: string | number) {
       const next = new URLSearchParams(window.location.search);
       next.set('engine', engine);
-      next.set('model', String(index));
+      next.set('model', String(model));
       const nextUrl = `${window.location.pathname}?${next.toString()}`;
       window.history.replaceState(window.history.state, '', nextUrl);
     }
@@ -1124,24 +1128,7 @@ import { SITE } from '../config';
     }
 
     function filterList() {
-      if (!listEl) return;
-      const q = (searchEl?.value || '').trim().toLowerCase();
-      let visible = 0;
-      listEl.querySelectorAll<HTMLElement>('.l2d-item').forEach((row) => {
-        const sameKind = row.dataset.kind === catalogTab;
-        const hit = !q || (row.dataset.search || '').includes(q);
-        if (sameKind && hit) {
-          row.removeAttribute('hidden');
-          visible += 1;
-        } else {
-          row.setAttribute('hidden', '');
-        }
-      });
-      const totalEl = document.getElementById('gal-total-count');
-      if (totalEl) {
-        const fallback = catalogTab === 'spine' ? spineEntries.length : live2dCount;
-        totalEl.textContent = String(q ? visible : fallback).padStart(catalogTab === 'spine' ? 2 : 3, '0');
-      }
+      filterModelCatalog('gal', catalogTab);
     }
 
     function setCatalogView(view: 'list' | 'poster') {
@@ -1153,10 +1140,10 @@ import { SITE } from '../config';
       });
     }
 
-    function syncStageAvatar(kind: 'live2d' | 'spine', index: number) {
+    function syncStageAvatar(kind: 'live2d' | 'spine', id: string) {
       const avatarEl = document.getElementById('gal-model-avatar') as HTMLImageElement | null;
       if (!avatarEl) return;
-      const meta = getModelIconMeta(kind, index);
+      const meta = getModelIconMeta(kind, id);
       if (meta) {
         avatarEl.src = `/model-icons/avatars/${meta.avatar}`;
         avatarEl.removeAttribute('hidden');
@@ -1193,7 +1180,7 @@ import { SITE } from '../config';
       const frag = document.createDocumentFragment();
       spineEntries.forEach((s, idx) => {
         frag.appendChild(
-          buildModelListItem('spine', idx, s.name, s.version, `${s.name} ${s.id} ${s.version}`, {
+          buildModelListItem('spine', idx, s, s.version, {
             includePoster: true,
           })
         );
@@ -1205,14 +1192,13 @@ import { SITE } from '../config';
     function appendLive2DCatalog(models: ModelListItem[]) {
       if (!listEl || live2dListBuilt) return;
       live2dListBuilt = true;
-      live2dCount = models.length;
       const l2dCountEl = document.getElementById('gal-count-live2d');
       if (l2dCountEl) l2dCountEl.textContent = String(models.length).padStart(3, '0');
 
       const frag = document.createDocumentFragment();
       models.forEach((m) => {
         frag.appendChild(
-          buildModelListItem('live2d', m.index, m.name, m.cubism, `${m.name} ${m.cubism}`, {
+          buildModelListItem('live2d', m.index, m, m.cubism, {
             includePoster: true,
           })
         );
@@ -1312,13 +1298,13 @@ import { SITE } from '../config';
       const costumeBtn = document.getElementById('gal-costume-btn');
       if (nameEl) nameEl.textContent = info.name;
       if (badgeEl) badgeEl.textContent = `${info.cubism} · ${String(info.index + 1).padStart(3, '0')}`;
-      syncStageAvatar('live2d', info.index);
+      syncStageAvatar('live2d', info.id);
       if (costumeBtn) {
         if (info.costumeCount > 1) costumeBtn.removeAttribute('hidden');
         else costumeBtn.setAttribute('hidden', '');
       }
       markActiveCatalogItem('live2d', info.index);
-      updateUrlParams('live2d', info.index);
+      updateUrlParams('live2d', info.id);
 
       if (motionListEl) {
         const meta = renderLive2DMotionsList(info, motionListEl);
@@ -1336,7 +1322,7 @@ import { SITE } from '../config';
       const costumeBtn = document.getElementById('gal-costume-btn');
       if (nameEl) nameEl.textContent = info.name;
       if (badgeEl) badgeEl.textContent = `SPINE ${info.version}`;
-      syncStageAvatar('spine', info.index);
+      syncStageAvatar('spine', info.id);
       if (costumeBtn) {
         if (info.skins.length > 1) costumeBtn.removeAttribute('hidden');
         else costumeBtn.setAttribute('hidden', '');
@@ -1482,7 +1468,6 @@ import { SITE } from '../config';
       clearError();
       activeEngine = 'live2d';
       localStorage.setItem(L2D_STORAGE_KEYS.engine, 'live2d');
-      localStorage.setItem(L2D_STORAGE_KEYS.live2dIndex, String(index));
       spPlayer?.setActive(false);
       updateHostsVisibility();
       syncSettingsScope();
@@ -1793,15 +1778,12 @@ import { SITE } from '../config';
       }
     }
 
-    function handleInput() {
-      filterList();
-    }
-
     if (listEl) listEl.textContent = '';
     if (motionListEl) motionListEl.textContent = '';
 
     root.addEventListener('click', handleClick);
-    searchEl?.addEventListener('input', handleInput);
+    searchEl?.addEventListener('input', filterList);
+    groupEl?.addEventListener('change', filterList);
 
     ensureSpineCatalogBuilt();
     setCatalogView(catalogView);
@@ -1811,9 +1793,11 @@ import { SITE } from '../config';
     const initialSpineIdx = Number.isInteger(parsedModel)
       ? parsedModel
       : readStoredIndex(L2D_STORAGE_KEYS.spineIndex, spineEntries.length);
-    const initialL2dIdx = Number.isInteger(parsedModel)
-      ? parsedModel
-      : readStoredIndex(L2D_STORAGE_KEYS.live2dIndex, live2dEntries.length);
+    // Legacy shared links used numeric positions in the catalog.
+    const byId = live2dEntries.findIndex((entry) => entry.id === paramModel);
+    const initialL2dIdx = byId >= 0 ? byId
+      : Number.isInteger(parsedModel) && parsedModel < live2dEntries.length ? parsedModel
+      : readStoredLive2DIndex();
 
     if (activeEngine === 'spine') {
       void switchToSpine(initialSpineIdx);
@@ -1826,7 +1810,8 @@ import { SITE } from '../config';
         if (destroyed) return;
         destroyed = true;
         root.removeEventListener('click', handleClick);
-        searchEl?.removeEventListener('input', handleInput);
+        searchEl?.removeEventListener('input', filterList);
+        groupEl?.removeEventListener('change', filterList);
         l2dPlayer?.destroy();
         l2dPlayer = null;
         spPlayer?.destroy();

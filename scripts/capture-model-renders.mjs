@@ -578,8 +578,11 @@ async function waitForCdpTarget(cdpPort, timeoutMs = 15000) {
 }
 
 // Include configuration and local model files, including nested textures and motions.
-function resourceFingerprint(model) {
-  const hash = createHash('sha256').update(JSON.stringify(model));
+// Keep the legacy Live2D fingerprint shape while ignoring display names and groups.
+function resourceFingerprint({ group, ...model }) {
+  const { id, ...legacy } = model;
+  const config = model.path ? { ...legacy, name: id ?? model.name } : model;
+  const hash = createHash('sha256').update(JSON.stringify(config));
   const src = model.path ?? model.skel ?? model.json;
   const folder = path.dirname(path.join(ROOT_DIR, Array.isArray(src) ? src[0] : src));
   for (const file of fs.readdirSync(folder, { recursive: true }).sort()) {
@@ -705,8 +708,8 @@ async function main() {
     const results = new Map();
     for (const row of previous) {
       const model = models[row.kind]?.[row.index];
-      if (model && (row.kind === 'live2d' ? row.name === model.name : row.id === model.id)) {
-        results.set(row.kind + ':' + row.index, row);
+      if (model && (row.id ?? row.name) === model.id) {
+        results.set(row.kind + ':' + row.index, { ...row, id: model.id, name: model.name });
       }
     }
     const flushManifest = () => {
@@ -740,7 +743,7 @@ async function main() {
       const label = live ? 'l2d' : 'spine';
       const log = msg => console.log('[' + label + ' ' + idx + '] ' + msg + ' (' + (i + 1) + '/' + requests.length + ')');
       const cached = results.get(key);
-      const info = { kind, index: idx, name: model.name, ...(live ? {} : { id: model.id, version: model.version }) };
+      const info = { kind, index: idx, id: model.id, name: model.name, ...(live ? {} : { version: model.version }) };
       try {
         const fingerprint = resourceFingerprint(model);
         if (opts.resume && cached?.fingerprint === fingerprint && cached.pngFile &&
@@ -751,7 +754,7 @@ async function main() {
         await ensureHealthySession(false);
         const method = live ? 'captureLive2D' : 'captureSpine';
         const res = await cdp.eval('window.__captureApp.' + method + '(' + idx + ')', 45000);
-        const slug = (live ? model.name : model.id).replace(/[^a-zA-Z0-9_-]+/g, '_');
+        const slug = model.id.replace(/[^a-zA-Z0-9_-]+/g, '_');
         const pngFile = label + '_' + index.padStart(live ? 3 : 2, '0') + '_' + slug + '.png';
         const target = path.join(rawDir, pngFile);
         fs.writeFileSync(target + '.tmp', Buffer.from(res.dataUrl.split(',')[1], 'base64'));

@@ -1,13 +1,27 @@
+import { modelCatalog } from './model-catalog';
+
+interface CatalogItem {
+  kind: 'live2d' | 'spine';
+  index: number;
+  id?: string;
+  group?: string;
+}
+
+// Old captures and review queues predate IDs. Use their catalog position as a fallback.
+function withCatalogInfo<T extends CatalogItem>(item: T) {
+  const models = modelCatalog[item.kind];
+  const model = item.id ? models.find((entry) => entry.id === item.id) : models[item.index];
+  return model ? { ...item, id: model.id, name: model.name, group: model.group } : item;
+}
+
 export interface PipelineOverride {
   avatarBox?: [number, number, number, number];
   focus?: { x: number; y: number };
   coverScale?: number;
 }
 
-export interface PipelineQueueItem {
+export interface PipelineQueueItem extends CatalogItem {
   baseKey: string;
-  kind: 'live2d' | 'spine';
-  index: number;
   name: string;
   pngFile?: string;
   rawBBox?: [number, number, number, number];
@@ -27,9 +41,7 @@ export interface PipelineQueueItem {
   error?: string;
 }
 
-interface CaptureSummaryItem {
-  kind: 'live2d' | 'spine';
-  index: number;
+interface CaptureSummaryItem extends CatalogItem {
   name: string;
   cubism?: string | null;
   pngFile?: string | null;
@@ -43,9 +55,8 @@ interface CaptureSummaryItem {
   };
 }
 
-interface PublishedIconItem {
-  kind: 'live2d' | 'spine';
-  index: number;
+interface PublishedIconItem extends CatalogItem {
+  name?: string;
   thumb: string;
   avatar: string;
   focus: { x: number; y: number };
@@ -190,6 +201,10 @@ export function mountIconPipelinePage() {
   const s3ConfirmBtn = $<HTMLButtonElement>('ip-s3-confirm-btn');
   const filterBar = $<HTMLElement>('ip-filter-bar');
   const searchInput = $<HTMLInputElement>('ip-search');
+  const s1Group = $<HTMLSelectElement>('ip-s1-group');
+  const s2Group = $<HTMLSelectElement>('ip-s2-group');
+  const queueGroup = $<HTMLSelectElement>('ip-group');
+  const s4Group = $<HTMLSelectElement>('ip-s4-group');
   const queueStatEl = $<HTMLElement>('ip-queue-stat');
   const queueListEl = $<HTMLElement>('ip-queue-list');
   const gridViewEl = $<HTMLElement>('ip-grid-view');
@@ -366,6 +381,7 @@ export function mountIconPipelinePage() {
   function renderStep1Preview() {
     if (!s1PreviewGrid || !s1PreviewStat) return;
     const filtered = captures.filter((c) => {
+      if (s1Group?.value && c.group !== s1Group.value) return false;
       if (s1Filter === 'error') return Boolean(c.error);
       if (s1Filter === 'all') return true;
       return c.kind === s1Filter;
@@ -408,7 +424,8 @@ export function mountIconPipelinePage() {
   // ------- Step 2 Preview Renderer -------
   function renderStep2Preview() {
     if (!s2PreviewGrid) return;
-    const filtered = items.filter((m) => !m.error && (s2Filter === 'all' || m.route === s2Filter ||
+    const filtered = items.filter((m) => !m.error && (!s2Group?.value || m.group === s2Group.value)
+      && (s2Filter === 'all' || m.route === s2Filter ||
       (s2Filter === 'override' && serverOverrides[m.baseKey])));
     s2PreviewGrid.innerHTML = '';
     if (!items.length) {
@@ -446,6 +463,13 @@ export function mountIconPipelinePage() {
       `;
       card.addEventListener('click', () => {
         if (stepEls[3]?.classList.contains('is-locked')) return;
+        if (!getFilteredItems().includes(m)) {
+          if (queueGroup) queueGroup.value = s2Group?.value || '';
+          if (searchInput) searchInput.value = '';
+          searchTerm = '';
+          setQueueFilter('all');
+        }
+        setViewMode(false);
         selectItem(m.baseKey);
         stepEls[3]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
@@ -481,9 +505,14 @@ export function mountIconPipelinePage() {
     s3DiffBox.textContent = `有 ${dirtyKeys.length} 项修改尚未保存: ${dirtyKeys.join(', ')}`;
   }
 
+  function inQueueGroup(item: PipelineQueueItem) {
+    return !queueGroup?.value || item.group === queueGroup.value;
+  }
+
   function getFilteredItems() {
     const q = searchTerm.trim().toLowerCase();
     return items.filter((item) => {
+      if (!inQueueGroup(item)) return false;
       const st = getState(item);
       const effRoute = st.isOverridden ? 'override' : item.route;
       const okFilter =
@@ -506,18 +535,25 @@ export function mountIconPipelinePage() {
     }
   }
 
-  function renderQueue() {
+  function renderQueue(syncSelection = false) {
     if (!queueListEl || !queueStatEl) return;
     const filtered = getFilteredItems();
+    const noMatches = items.length > 0 && filtered.length === 0;
+    workbenchEl?.classList.toggle('is-empty', noMatches);
+    if (noMatches) selectedKey = '';
+    else if (filtered.length && (!selectedKey || (syncSelection && !filtered.some((m) => m.baseKey === selectedKey)))) {
+      selectItem(filtered[0].baseKey);
+    }
     queueStatEl.textContent = `${filtered.length} / ${items.length}`;
 
     const merged = getMergedOverrides();
+    const groupItems = items.filter(inQueueGroup);
     const counts = {
-      all: items.length,
-      low: items.filter((x) => !merged[x.baseKey] && x.route === 'manual-queue').length,
-      med: items.filter((x) => !merged[x.baseKey] && x.route === 'spot-check').length,
-      high: items.filter((x) => !merged[x.baseKey] && x.route === 'auto').length,
-      ovr: items.filter((x) => Boolean(merged[x.baseKey])).length,
+      all: groupItems.length,
+      low: groupItems.filter((x) => !merged[x.baseKey] && x.route === 'manual-queue').length,
+      med: groupItems.filter((x) => !merged[x.baseKey] && x.route === 'spot-check').length,
+      high: groupItems.filter((x) => !merged[x.baseKey] && x.route === 'auto').length,
+      ovr: groupItems.filter((x) => Boolean(merged[x.baseKey])).length,
     };
     const updateChip = (f: string, label: string) => {
       const btn = filterBar?.querySelector<HTMLButtonElement>(`button[data-f="${f}"]`);
@@ -679,9 +715,7 @@ export function mountIconPipelinePage() {
     const q = s4Search.trim().toLowerCase();
     const isFinalized = Boolean(lastStatus?.finalizedCompleted);
 
-    interface Step4PreviewEntry {
-      kind: 'live2d' | 'spine';
-      index: number;
+    interface Step4PreviewEntry extends CatalogItem {
       baseKey: string;
       displayTitle: string;
       thumbName: string;
@@ -699,7 +733,7 @@ export function mountIconPipelinePage() {
       entries = items
         .filter((m) => !m.error && (m.route !== 'manual-queue' || Boolean(serverOverrides[m.baseKey]?.avatarBox)))
         .map((m) => {
-          const p = publishedItems.find((x) => x.kind === m.kind && x.index === m.index);
+          const p = publishedItems.find((x) => x.kind === m.kind && (m.id ? x.id === m.id : x.index === m.index));
           const ov = serverOverrides[m.baseKey];
           const defaults = ov?.avatarBox ? m.cropDefaults : undefined;
           const focus = ov?.focus ?? defaults?.focus ?? m.focus ?? p?.focus ?? { x: 50, y: 50 };
@@ -710,6 +744,8 @@ export function mountIconPipelinePage() {
           return {
             kind: m.kind,
             index: m.index,
+            id: m.id,
+            group: m.group,
             baseKey: m.baseKey,
             displayTitle: m.name,
             thumbName: p?.thumb || m.thumb || '',
@@ -723,14 +759,15 @@ export function mountIconPipelinePage() {
           };
         });
     }
-    const included = new Set(entries.map((e) => `${e.kind}:${e.index}`));
+    const included = new Set(entries.map((e) => `${e.kind}:${e.id ?? e.index}`));
     for (const p of publishedItems) {
-      if (included.has(`${p.kind}:${p.index}`)) continue;
+      if (included.has(`${p.kind}:${p.id ?? p.index}`)) continue;
       entries.push({
         kind: p.kind,
         index: p.index,
+        group: p.group,
         baseKey: `${p.kind}-${p.index}`,
-        displayTitle: `[${p.kind.toUpperCase()} #${p.index}]`,
+        displayTitle: p.name ?? `[${p.kind.toUpperCase()} #${p.index}]`,
         thumbName: p.thumb,
         thumbUrl: `/model-icons/thumbs/${encodeURIComponent(p.thumb)}?v=${cacheBust}`,
         avatarUrl: `/model-icons/avatars/${encodeURIComponent(p.avatar)}?v=${cacheBust}`,
@@ -743,6 +780,7 @@ export function mountIconPipelinePage() {
     }
 
     const filtered = entries.filter((e) => {
+      if (s4Group?.value && e.group !== s4Group.value) return false;
       if (!q) return true;
       return (
         e.displayTitle.toLowerCase().includes(q) ||
@@ -1071,15 +1109,15 @@ export function mountIconPipelinePage() {
     if (finishedNow || captures.length !== data.captures.length || (job?.id !== lastJobId && !isRunning)) {
       cacheBust = Date.now();
       rawImageCache.clear();
-      captures = data.captures || [];
+      captures = data.captures.map(withCatalogInfo);
       renderStep1Preview();
     } else if (!isRunning && data.captures.length > 0 && captures.length === 0) {
-      captures = data.captures;
+      captures = data.captures.map(withCatalogInfo);
       renderStep1Preview();
     }
 
     if (queueChanged || finishedNow || (data.queues?.items && items.length === 0) || (job?.id !== lastJobId && !isRunning)) {
-      items = data.queues?.items || [];
+      items = data.queues?.items?.map(withCatalogInfo) || [];
       if (!selectedKey || !items.some((x) => x.baseKey === selectedKey)) {
         const firstQueue = items.find((x) => x.route === 'manual-queue') || items[0];
         selectedKey = firstQueue?.baseKey || '';
@@ -1100,7 +1138,7 @@ export function mountIconPipelinePage() {
     }
     if (queueChanged || finishedNow || publishedChanged || overridesChanged) {
       lastPublishedSig = nextPublishedSig;
-      publishedItems = data.publishedItems || [];
+      publishedItems = data.publishedItems.map(withCatalogInfo);
       renderStep4Preview();
     }
 
@@ -1274,14 +1312,18 @@ export function mountIconPipelinePage() {
   // Step 1 Actions
   capRunBtn?.addEventListener('click', async () => {
     step3Confirmed = false;
+    const mode = capModeEl?.value || 'all';
+    const group = mode.startsWith('group:') ? mode.slice(6) : '';
+    const indices = (kind: CatalogItem['kind']) => modelCatalog[kind]
+      .flatMap((model, index) => model.group === group ? [index] : []).join(',');
     const res = await fetch('/__api/icon-pipeline/capture', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        mode: capModeEl?.value || 'all',
+        mode: group ? 'custom' : mode,
         resume: Boolean(capResumeEl?.checked),
-        l2d: capL2dEl?.value || '',
-        spine: capSpineEl?.value || '',
+        l2d: group ? indices('live2d') : capL2dEl?.value || '',
+        spine: group ? indices('spine') : capSpineEl?.value || '',
       }),
     });
     const data = await res.json();
@@ -1317,6 +1359,10 @@ export function mountIconPipelinePage() {
   genKillBtn?.addEventListener('click', killActiveJob);
 
   // Step 1 & 2 & 4 Preview filters
+  s1Group?.addEventListener('change', renderStep1Preview);
+  s2Group?.addEventListener('change', renderStep2Preview);
+  queueGroup?.addEventListener('change', () => renderQueue(true));
+  s4Group?.addEventListener('change', renderStep4Preview);
   s1PreviewFilterBar?.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-s1f]');
     if (!btn || !btn.dataset.s1f) return;
@@ -1414,12 +1460,17 @@ export function mountIconPipelinePage() {
     refreshStatus();
   });
 
+  function setQueueFilter(filter: string) {
+    activeFilter = filter;
+    filterBar?.querySelectorAll<HTMLButtonElement>('button[data-f]').forEach((button) => {
+      button.classList.toggle('active', button.dataset.f === filter);
+    });
+    renderQueue(true);
+  }
+
   filterBar?.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-f]');
-    if (!btn || !btn.dataset.f) return;
-    activeFilter = btn.dataset.f;
-    filterBar.querySelectorAll('button[data-f]').forEach((b) => b.classList.toggle('active', b === btn));
-    renderQueue();
+    if (btn?.dataset.f) setQueueFilter(btn.dataset.f);
   });
 
   root.querySelectorAll<HTMLButtonElement>('.ip-layer-bar button[data-layer]').forEach((btn) => {
@@ -1434,7 +1485,7 @@ export function mountIconPipelinePage() {
 
   searchInput?.addEventListener('input', () => {
     searchTerm = searchInput.value;
-    renderQueue();
+    renderQueue(true);
   });
 
   toggleViewBtn?.addEventListener('click', () => {

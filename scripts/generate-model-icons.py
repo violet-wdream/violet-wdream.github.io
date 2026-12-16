@@ -33,9 +33,10 @@ def clamp(val: float, lo: float, hi: float) -> float:
 
 
 def make_base_key(entry: dict) -> str:
-    if entry.get("kind") == "live2d":
-        return f"l2d-{int(entry['index']):03d}-{re.sub(r'[^a-zA-Z0-9_-]+', '_', str(entry['name']))}"
+    # Captures from before the Live2D ID migration only have the original name.
     slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", str(entry.get("id") or entry["name"]))
+    if entry.get("kind") == "live2d":
+        return f"l2d-{int(entry['index']):03d}-{slug}"
     return f"spine-{int(entry['index']):02d}-{slug}"
 
 
@@ -1884,7 +1885,7 @@ def process_item(entry, raw_dir, drafts, ov, thresholds, max_side, cache, versio
     validate_override(ov)
     raw = (raw_dir / entry["pngFile"]).read_bytes()
     image_id = digest(raw)
-    source_id = digest(json_bytes([version, image_id, entry]))
+    source_id = digest(json_bytes([version, image_id, {**entry, "name": entry.get("id") or entry["name"]}]))
     img = None
 
     def image():
@@ -1957,7 +1958,7 @@ def publish(items, overrides, drafts, public, manifest_path, catalog):
         identity = (item["kind"], item["index"])
         if catalog.get(identity) != key:
             raise ValueError(f"{key}: stale model index, recapture before publishing")
-        result = {k: item[k] for k in ("kind", "index", "thumb", "avatar", "focus", "coverScale")}
+        result = {k: item[k] for k in ("kind", "index", "id", "thumb", "avatar", "focus", "coverScale")}
         result.update(item.get("cropDefaults", {}))
         for k in ("focus", "coverScale"):
             if k in ov:
@@ -2055,6 +2056,7 @@ def main():
         except (OSError, ValueError, KeyError, TypeError) as exc:
             item = {"baseKey": key, "kind": entry["kind"], "index": entry["index"], "name": name,
                     "error": str(exc), "confidenceScore": 0, "confidence": "low", "route": "manual-queue"}
+        item["id"] = entry.get("id") or name
         items.append(item)
         print(f"[gen] {i}/{len(captures)} {key} {item.get('error') or item['route']}", flush=True)
 

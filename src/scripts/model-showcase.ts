@@ -8,9 +8,12 @@ import type { SpineModelInfo } from './spine-player';
 import live2dModelsData from '../data/live2d-models.json';
 import modelIconsData from '../data/model-icons.json';
 
+export type ModelGroup = 'Azurlane' | 'GirlsFrontline' | 'Arknights' | 'Other';
+
 export const L2D_STORAGE_KEYS = {
   enabled: 'l2d-enabled',
   engine: 'l2d-active-engine',
+  live2dId: 'l2d-model-id',
   live2dIndex: 'l2d-model-index',
   spineIndex: 'l2d-spine-index',
   renderSettings: 'l2d-render-settings',
@@ -31,7 +34,9 @@ const cachedLive2DCatalog: ModelListItem[] = live2dEntries.map((entry, index) =>
     : 'C2';
   return {
     index,
+    id: entry.id,
     name: entry.name,
+    group: entry.group ?? 'Other',
     costumes,
     cubism,
     rotation: typeof entry.rotation === 'number' ? entry.rotation : 0,
@@ -47,6 +52,12 @@ export function readStoredIndex(key: string, maxLen?: number): number {
   if (!Number.isInteger(raw) || raw < 0) return 0;
   if (typeof maxLen === 'number' && maxLen > 0 && raw >= maxLen) return 0;
   return raw;
+}
+
+export function readStoredLive2DIndex(models: readonly { id: string }[] = live2dEntries): number {
+  const id = localStorage.getItem(L2D_STORAGE_KEYS.live2dId);
+  if (id) return Math.max(0, models.findIndex((model) => model.id === id));
+  return readStoredIndex(L2D_STORAGE_KEYS.live2dIndex, models.length);
 }
 
 export function readSharedRenderSettings(): SharedRenderSettings | undefined {
@@ -92,6 +103,7 @@ export function getLive2DCatalog(): ModelListItem[] {
 export interface ModelIconMeta {
   kind: 'live2d' | 'spine';
   index: number;
+  id: string;
   thumb: string;
   avatar: string;
   focus: { x: number; y: number };
@@ -99,19 +111,39 @@ export interface ModelIconMeta {
 }
 
 const modelIconMap = new Map<string, ModelIconMeta>(
-  (modelIconsData as ModelIconMeta[]).map((item) => [`${item.kind}:${item.index}`, item])
+  (modelIconsData as ModelIconMeta[]).map((item) => [`${item.kind}:${item.id}`, item])
 );
 
-export function getModelIconMeta(kind: 'live2d' | 'spine', index: number): ModelIconMeta | null {
-  return modelIconMap.get(`${kind}:${index}`) ?? null;
+export function getModelIconMeta(kind: 'live2d' | 'spine', id: string): ModelIconMeta | null {
+  return modelIconMap.get(`${kind}:${id}`) ?? null;
+}
+
+export function filterModelCatalog(prefix: 'gal' | 'l2d', kind: 'live2d' | 'spine') {
+  const select = document.querySelector<HTMLSelectElement>(`#${prefix}-group`);
+  if (select) {
+    for (const option of Array.from(select.options)) {
+      const unavailable = !!option.value && !option.dataset.engines?.split(' ').includes(kind);
+      option.hidden = option.disabled = unavailable;
+      if (unavailable && option.selected) select.value = '';
+    }
+  }
+  const group = select?.value;
+  const query = document.querySelector<HTMLInputElement>(`#${prefix}-search`)?.value.trim().toLowerCase();
+  let visible = 0;
+  document.querySelectorAll<HTMLElement>(`#${prefix}-list .l2d-item`).forEach((row) => {
+    row.hidden = row.dataset.kind !== kind || (!!group && row.dataset.group !== group)
+      || (!!query && !row.dataset.search?.includes(query));
+    if (!row.hidden) visible++;
+  });
+  const total = document.getElementById(`${prefix}-total-count`);
+  if (total) total.textContent = String(visible).padStart(kind === 'spine' ? 2 : 3, '0');
 }
 
 export function buildModelListItem(
   kind: 'live2d' | 'spine',
   index: number,
-  name: string,
+  { name, group, id }: { name: string; group: ModelGroup; id: string },
   ver: string,
-  searchText: string,
   options?: { includePoster?: boolean }
 ): HTMLButtonElement {
   const item = document.createElement('button');
@@ -119,9 +151,12 @@ export function buildModelListItem(
   item.className = 'l2d-item font-mono';
   item.dataset.kind = kind;
   item.dataset.index = String(index);
-  item.dataset.search = searchText.toLowerCase();
+  item.dataset.modelId = id;
+  item.dataset.group = group;
+  item.dataset.search = [name, id, ver, group].join(' ').toLowerCase();
+  item.title = `${name} // ${group}`;
 
-  const iconMeta = getModelIconMeta(kind, index);
+  const iconMeta = getModelIconMeta(kind, id);
   const pad = kind === 'live2d' ? 3 : 2;
 
   if (options?.includePoster && iconMeta) {
