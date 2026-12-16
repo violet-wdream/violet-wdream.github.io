@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -52,6 +52,68 @@ function safeReadJson(filePath, fallback = null) {
   } catch {
     return fallback;
   }
+}
+
+function buildPythonEnv(exePath, baseEnv = process.env) {
+  const env = { ...baseEnv };
+  if (process.platform !== 'win32' || !path.isAbsolute(exePath)) {
+    return env;
+  }
+  const exeDir = path.dirname(exePath);
+  const extraDirs = [
+    exeDir,
+    path.join(exeDir, 'Library', 'mingw-w64', 'bin'),
+    path.join(exeDir, 'Library', 'usr', 'bin'),
+    path.join(exeDir, 'Library', 'bin'),
+    path.join(exeDir, 'Scripts'),
+    path.join(exeDir, 'DLLs'),
+  ].filter((dir) => fs.existsSync(dir));
+
+  const rawPath = baseEnv.Path || baseEnv.PATH || '';
+  const seen = new Set();
+  const merged = [];
+  for (const dir of [...extraDirs, ...rawPath.split(';')]) {
+    const trimmed = dir.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(trimmed);
+  }
+  delete env.PATH;
+  delete env.Path;
+  env.Path = merged.join(';');
+  return env;
+}
+
+function resolvePythonRuntime(preferredBin = process.env.PYTHON_BIN) {
+  const candidates = [];
+  if (preferredBin) {
+    candidates.push(preferredBin);
+  } else if (process.platform === 'win32') {
+    const res = spawnSync('where.exe', ['python'], { encoding: 'utf8', windowsHide: true });
+    if (res.status === 0 && res.stdout) {
+      for (const line of res.stdout.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed || /\\WindowsApps\\python\.exe$/i.test(trimmed)) continue;
+        candidates.push(trimmed);
+      }
+    }
+  }
+  if (!candidates.length) candidates.push('python');
+
+  for (const cand of candidates) {
+    const env = buildPythonEnv(cand);
+    const probe = spawnSync(cand, ['-c', 'import numpy, PIL.Image'], {
+      env,
+      encoding: 'utf8',
+      windowsHide: true,
+    });
+    if (probe.status === 0) {
+      return { command: cand, env };
+    }
+  }
+  return { command: candidates[0], env: buildPythonEnv(candidates[0]) };
 }
 
 export function iconPipelineDevPlugin() {
@@ -123,7 +185,7 @@ export function iconPipelineDevPlugin() {
     }
   }
 
-  function startProcess(taskName, command, args, targetTotal = 0) {
+  function startProcess(taskName, command, args, targetTotal = 0, env = process.env) {
     if (activeChild) {
       return { ok: false, error: `已有任务正在运行 (${lastJob.task})` };
     }
@@ -143,6 +205,7 @@ export function iconPipelineDevPlugin() {
 
     const child = spawn(command, args, {
       cwd: rootDir,
+      env,
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
     });
@@ -172,6 +235,9 @@ export function iconPipelineDevPlugin() {
         }
       }
       appendLog(`[exit] code=${code ?? 'null'}${signal ? ` signal=${signal}` : ''}`);
+      if (code === 3228369023) {
+        appendLog('[hint] Windows 0xC06D007F：Python 扩展 DLL 加载失败，请确认环境 Library\\bin 或设置 PYTHON_BIN');
+      }
       if (activeChild === child) activeChild = null;
     });
 
@@ -329,8 +395,8 @@ export function iconPipelineDevPlugin() {
             const caps = safeReadJson(capturesJsonPath, []);
             const total = Array.isArray(caps) ? caps.length : 0;
             const taskName = body.stage === 'finalize' ? 'finalize' : 'generate';
-            const pythonBin = process.env.PYTHON_BIN || 'python';
-            const started = startProcess(taskName, pythonBin, args, total);
+            const pyRuntime = resolvePythonRuntime();
+            const started = startProcess(taskName, pyRuntime.command, args, total, pyRuntime.env);
             return sendJson(res, started.ok ? 200 : 409, started);
           } catch (err) {
             return sendJson(res, 400, { ok: false, error: err.message });
@@ -392,8 +458,8 @@ export function iconPipelineDevPlugin() {
               const caps = safeReadJson(capturesJsonPath, []);
               const total = Array.isArray(caps) ? caps.length : 0;
               const taskName = body.stage === 'finalize' ? 'finalize' : 'generate';
-              const pythonBin = process.env.PYTHON_BIN || 'python';
-              const started = startProcess(taskName, pythonBin, args, total);
+              const pyRuntime = resolvePythonRuntime();
+              const started = startProcess(taskName, pyRuntime.command, args, total, pyRuntime.env);
               return sendJson(res, started.ok ? 200 : 409, {
                 ok: started.ok,
                 savedCount: Object.keys(sanitized).length,

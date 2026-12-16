@@ -1268,5 +1268,71 @@
     ],
     "resolution": "1024x1024",
     "sizeBytes": 4179118
+  },
+  {
+    "id": "4type_5305",
+    "name": "4type_5305",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/4type_5305/normal/model_moc/model.model3.json",
+      "/assets/l2d/GirlsFrontline/4type_5305/destroy/model_moc/model.model3.json"
+    ],
+    "resolution": "2048x2048",
+    "sizeBytes": 3131949
+  },
+  {
+    "id": "56-1type_7706",
+    "name": "56-1type_7706",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/56-1type_7706/normal/model_moc/model.model3.json",
+      "/assets/l2d/GirlsFrontline/56-1type_7706/destroy/model_moc/model.model3.json"
+    ],
+    "resolution": "2048x2048",
+    "sizeBytes": 10068113
+  },
+  {
+    "id": "6p62_8610",
+    "name": "6p62_8610",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/6p62_8610/normal/model_moc/model.model3.json",
+      "/assets/l2d/GirlsFrontline/6p62_8610/destroy/model_moc/model.model3.json"
+    ],
+    "resolution": "2048x2048",
+    "sizeBytes": 19733578
+  },
+  {
+    "id": "79type_1402",
+    "name": "79type_1402",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/79type_1402/normal/model_moc/model.model3.json",
+      "/assets/l2d/GirlsFrontline/79type_1402/destroy/model_moc/model.model3.json"
+    ],
+    "resolution": "2048x2048",
+    "sizeBytes": 5383039
+  },
+  {
+    "id": "88type_1809",
+    "name": "88type_1809",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/88type_1809/normal/model_moc/model.model3.json",
+      "/assets/l2d/GirlsFrontline/88type_1809/destroy/model_moc/model.model3.json"
+    ],
+    "resolution": "2048x2048",
+    "sizeBytes": 6235711
+  },
+  {
+    "id": "88type_5308",
+    "name": "88type_5308",
+    "group": "GirlsFrontline",
+    "path": [
+      "/assets/l2d/GirlsFrontline/88type_5308/normal/model_moc/model.model3.json",
+      "/assets/l2d/GirlsFrontline/88type_5308/destroy/model_moc/model.model3.json"
+    ],
+    "resolution": "2048x2048",
+    "sizeBytes": 8866298
   }
 ]

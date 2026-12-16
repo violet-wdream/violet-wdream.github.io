@@ -6,9 +6,16 @@ import json
 import math
 import os
 import re
+import sys
 import tempfile
 import time
 from pathlib import Path
+
+if os.name == "nt" and hasattr(os, "add_dll_directory"):
+    _py_prefix = Path(sys.executable).resolve().parent
+    for _dll_dir in (_py_prefix, _py_prefix / "Library" / "bin", _py_prefix / "Library" / "mingw-w64" / "bin"):
+        if _dll_dir.is_dir():
+            os.add_dll_directory(str(_dll_dir))
 
 import numpy as np
 from PIL import Image
