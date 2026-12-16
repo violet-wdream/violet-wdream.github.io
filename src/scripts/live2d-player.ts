@@ -157,6 +157,7 @@ const RUNTIME_SCRIPTS = [
 
 let sdkRegistered = false;
 let motionCreatePatched = false;
+let globalGlIdPatched = false;
 let runtimePromise: Promise<EngineModule> | null = null;
 let engineMod: EngineModule | null = null;
 
@@ -289,6 +290,18 @@ async function ensureRuntimesLoaded(): Promise<EngineModule> {
           return origCreateMotion.call(this, normalizeMotion3Buffer(data), group, definition);
         };
         motionCreatePatched = true;
+      }
+      // 修复 Cubism 2 多个 Live2DModel 共用全局 Live2D.frameBuffers[glno=1] 导致跨画布遮罩绘制到主屏幕的异常
+      const modelProto = engine.Live2DModel?.prototype as unknown as {
+        generateUID?: () => number;
+      };
+      if (!globalGlIdPatched && modelProto) {
+        const win = window as unknown as { __l2dGlobalGlId?: number };
+        modelProto.generateUID = function generateUniqueGlId(): number {
+          win.__l2dGlobalGlId = (win.__l2dGlobalGlId ?? 0) + 1;
+          return win.__l2dGlobalGlId;
+        };
+        globalGlIdPatched = true;
       }
       await engine.cubismReady();
       return engine;
@@ -440,6 +453,45 @@ export class Live2DPlayer {
 
   private emitStats(): void {
     this.onSettingsChange?.(this.getRenderSettings(), this.getRenderStats());
+  }
+
+  private disposeModel(model: Live2DModelType | null): void {
+    if (!model) return;
+    try {
+      const internal = model.internalModel as unknown as {
+        coreModel?: {
+          drawParamWebGL?: { gl?: WebGLRenderingContext; glno?: number };
+          getModelContext?: () => { clipManager?: { curFrameNo?: number } };
+        };
+      };
+      const frameNo =
+        internal?.coreModel?.getModelContext?.()?.clipManager?.curFrameNo ??
+        internal?.coreModel?.drawParamWebGL?.glno;
+      const gl = internal?.coreModel?.drawParamWebGL?.gl;
+      const live2dGlobal = (window as unknown as {
+        Live2D?: {
+          frameBuffers?: Record<number, { framebuffer?: WebGLFramebuffer; colorBuffer?: WebGLTexture } | undefined>;
+          glContext?: Record<number, unknown>;
+        };
+      }).Live2D;
+      if (typeof frameNo === 'number' && frameNo > 0 && live2dGlobal?.frameBuffers) {
+        const entry = live2dGlobal.frameBuffers[frameNo];
+        if (entry && gl && !gl.isContextLost?.()) {
+          if (entry.framebuffer) gl.deleteFramebuffer(entry.framebuffer);
+          if (entry.colorBuffer) gl.deleteTexture(entry.colorBuffer);
+        }
+        delete live2dGlobal.frameBuffers[frameNo];
+        if (live2dGlobal.glContext) delete live2dGlobal.glContext[frameNo];
+      }
+    } catch {
+      // 忽略清理异常
+    }
+    try {
+      model.parent?.removeChild(model);
+      model.destroy({ children: true });
+    } catch {
+      // 忽略销毁异常
+    }
   }
 
   private resolveUrl(path: string): string {
@@ -705,11 +757,8 @@ export class Live2DPlayer {
 
     if (aaChanged) {
       this.clearHitAreaFrames();
-      if (this.currentModel) {
-        this.app.stage.removeChild(this.currentModel);
-        this.currentModel.destroy({ children: true });
-        this.currentModel = null;
-      }
+      this.disposeModel(this.currentModel);
+      this.currentModel = null;
       this.app.destroy(true);
       this.app = null;
       const recreatedApp = await this.createApplication();
@@ -797,11 +846,8 @@ export class Live2DPlayer {
       }
 
       this.clearHitAreaFrames();
-      if (this.currentModel) {
-        this.app.stage.removeChild(this.currentModel);
-        this.currentModel.destroy({ children: true });
-        this.currentModel = null;
-      }
+      this.disposeModel(this.currentModel);
+      this.currentModel = null;
 
       this.applyTextureSettings(model);
 
@@ -1058,10 +1104,8 @@ export class Live2DPlayer {
     }
 
     this.clearHitAreaFrames();
-    if (this.currentModel) {
-      this.currentModel.destroy({ children: true });
-      this.currentModel = null;
-    }
+    this.disposeModel(this.currentModel);
+    this.currentModel = null;
     if (this.app) {
       this.app.destroy(true);
       this.app = null;
