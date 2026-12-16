@@ -58,7 +58,12 @@ export default defineConfig({
   ],
   markdown: {
     remarkPlugins: [remarkMath],
-    rehypePlugins: [rehypeKatex],
+    rehypePlugins: [
+      [rehypeKatex, {
+        // Preserve existing display-math line breaks and report other KaTeX warnings.
+        strict: (code) => code === 'newLineInDisplayMode' ? 'ignore' : 'warn',
+      }],
+    ],
     shikiConfig: {
       themes: {
         light: 'github-light',
