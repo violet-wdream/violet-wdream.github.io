@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -105,7 +106,7 @@ const CAPTURE_HTML = `<!doctype html>
     import { Live2DPlayer } from '/src/scripts/live2d-player.ts';
     import { SpinePlayer } from '/src/scripts/spine-player.ts';
 
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
     const nextFrames = async (count = 4) => {
       for (let i = 0; i < count; i++) {
         await new Promise((r) => requestAnimationFrame(() => r()));
@@ -363,6 +364,24 @@ const CAPTURE_HTML = `<!doctype html>
       return { x: x0 * s, y: y0 * s, w: (x1 - x0 + 1) * s, h: (y1 - y0 + 1) * s };
     }
 
+    async function waitForFrame(canvas, render) {
+      const deadline = performance.now() + 750;
+      let prev = null;
+      let stable = 0;
+      do {
+        await nextFrames(2);
+        render();
+        const box = measureCanvasVisibleBox(canvas);
+        if (box && prev && ['x', 'y', 'w', 'h'].every(k => Math.abs(prev[k] - box[k]) <= 8)) {
+          if (++stable >= 2) return;
+        } else {
+          stable = 0;
+        }
+        prev = box;
+      } while (performance.now() < deadline);
+      if (!prev) throw new Error('No visible pixels in capture');
+    }
+
     window.__captureApp = {
       l2dCount: l2dModels.length,
       spineCount: spineModels.length,
@@ -402,14 +421,12 @@ const CAPTURE_HTML = `<!doctype html>
         }
         l2dSinceReset++;
 
-        await sleep(450);
-        await nextFrames(5);
         const app = l2dPlayer.app;
         const model = l2dPlayer.currentModel;
         if (!app || !model) {
           throw new Error('Live2D model failed to mount');
         }
-        app.renderer.render(app.stage);
+        await waitForFrame(app.canvas, () => app.renderer.render(app.stage));
         // Auto-fit models whose visible rendered pixels clip the 1024x1024 stage edges (ignoring huge invisible meshes)
         for (let pass = 0; pass < 2; pass++) {
           const vb = measureCanvasVisibleBox(app.canvas);
@@ -455,11 +472,7 @@ const CAPTURE_HTML = `<!doctype html>
           resolutionScale: 1,
           antialias: true,
         });
-        await sleep(450);
-        await nextFrames(6);
-        if (typeof spinePlayer.renderFrame === 'function') {
-          spinePlayer.renderFrame(0);
-        }
+        await waitForFrame(spinePlayer.canvas, () => spinePlayer.renderFrame?.(0));
         const meta = extractSpineMeta(spinePlayer);
         const dataUrl = spinePlayer.canvas.toDataURL('image/png');
         return { kind: 'spine', index, info, meta, dataUrl };
@@ -521,7 +534,7 @@ class CdpClient {
 
   async eval(expression, timeoutMs = 30000) {
     const timer = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error(`CDP eval timeout after ${timeoutMs}ms`)), timeoutMs)
+      setTimeout(() => reject(new Error(`CDP eval timeout after ${timeoutMs}ms`)), timeoutMs).unref()
     );
     const res = await Promise.race([
       this.send('Runtime.evaluate', {
@@ -562,6 +575,18 @@ async function waitForCdpTarget(cdpPort, timeoutMs = 15000) {
     await new Promise((r) => setTimeout(r, 250));
   }
   throw new Error(`Timed out waiting for Edge CDP on port ${cdpPort}`);
+}
+
+// Include configuration and local model files, including nested textures and motions.
+function resourceFingerprint(model) {
+  const hash = createHash('sha256').update(JSON.stringify(model));
+  const src = model.path ?? model.skel ?? model.json;
+  const folder = path.dirname(path.join(ROOT_DIR, Array.isArray(src) ? src[0] : src));
+  for (const file of fs.readdirSync(folder, { recursive: true }).sort()) {
+    const stat = fs.statSync(path.join(folder, file));
+    if (stat.isFile()) hash.update(JSON.stringify([file, stat.size, stat.mtimeMs]));
+  }
+  return hash.digest('hex');
 }
 
 async function main() {
@@ -672,21 +697,23 @@ async function main() {
       : opts.spine;
 
     const manifestPath = path.join(opts.out, 'captures.json');
-    const existingMap = new Map();
-    if (opts.resume && fs.existsSync(manifestPath)) {
-      try {
-        const prev = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-        for (const item of prev) {
-          if (!item.error && item.pngFile && fs.existsSync(path.join(rawDir, item.pngFile))) {
-            existingMap.set(`${item.kind}:${item.index}`, item);
-          }
-        }
-      } catch {}
+    const models = {
+      live2d: JSON.parse(fs.readFileSync('src/data/live2d-models.json', 'utf8')),
+      spine: JSON.parse(fs.readFileSync('src/data/spine-models.json', 'utf8')),
+    };
+    const previous = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : [];
+    const results = new Map();
+    for (const row of previous) {
+      const model = models[row.kind]?.[row.index];
+      if (model && (row.kind === 'live2d' ? row.name === model.name : row.id === model.id)) {
+        results.set(row.kind + ':' + row.index, row);
+      }
     }
-
-    const results = [];
     const flushManifest = () => {
-      fs.writeFileSync(manifestPath, JSON.stringify(results, null, 2));
+      const rows = [...results.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.index - b.index);
+      const tmp = manifestPath + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify(rows, null, 2));
+      fs.renameSync(tmp, manifestPath);
     };
 
     let capturedSinceRestart = 0;
@@ -699,77 +726,49 @@ async function main() {
       capturedSinceRestart = 0;
     };
 
-    for (const idx of l2dIndices) {
-      const cached = existingMap.get(`live2d:${idx}`);
-      if (cached) {
-        results.push(cached);
-        continue;
-      }
-      await ensureHealthySession(false);
-      process.stdout.write(`[l2d ${idx}] capturing... `);
+    const requests = [
+      ...new Set(l2dIndices.map(i => 'live2d:' + i)),
+      ...new Set(spineIndices.map(i => 'spine:' + i)),
+    ];
+    if (!requests.length) throw new Error('No valid capture indices');
+    for (const [i, key] of requests.entries()) {
+      const [kind, index] = key.split(':');
+      const idx = Number(index);
+      const model = models[kind][idx];
+      if (!model) throw new Error('Unknown model ' + key);
+      const live = kind === 'live2d';
+      const label = live ? 'l2d' : 'spine';
+      const log = msg => console.log('[' + label + ' ' + idx + '] ' + msg + ' (' + (i + 1) + '/' + requests.length + ')');
+      const cached = results.get(key);
+      const info = { kind, index: idx, name: model.name, ...(live ? {} : { id: model.id, version: model.version }) };
       try {
-        const res = await cdp.eval(`window.__captureApp.captureLive2D(${idx})`, 45000);
-        const name = res.info?.name || `l2d_${idx}`;
-        const slug = `${String(idx).padStart(3, '0')}_${name.replace(/[^a-zA-Z0-9_-]+/g, '_')}`;
-        const pngFile = `l2d_${slug}.png`;
-        const b64 = res.dataUrl.split(',')[1];
-        fs.writeFileSync(path.join(rawDir, pngFile), Buffer.from(b64, 'base64'));
-        results.push({
-          kind: 'live2d',
-          index: idx,
-          name,
-          cubism: res.info?.cubism || null,
-          pngFile,
-          meta: res.meta,
-        });
+        const fingerprint = resourceFingerprint(model);
+        if (opts.resume && cached?.fingerprint === fingerprint && cached.pngFile &&
+            fs.existsSync(path.join(rawDir, cached.pngFile))) {
+          log('cached');
+          continue;
+        }
+        await ensureHealthySession(false);
+        const method = live ? 'captureLive2D' : 'captureSpine';
+        const res = await cdp.eval('window.__captureApp.' + method + '(' + idx + ')', 45000);
+        const slug = (live ? model.name : model.id).replace(/[^a-zA-Z0-9_-]+/g, '_');
+        const pngFile = label + '_' + index.padStart(live ? 3 : 2, '0') + '_' + slug + '.png';
+        const target = path.join(rawDir, pngFile);
+        fs.writeFileSync(target + '.tmp', Buffer.from(res.dataUrl.split(',')[1], 'base64'));
+        fs.renameSync(target + '.tmp', target);
+        results.set(key, { ...info, fingerprint, pngFile, meta: res.meta, ...(live ? { cubism: res.info?.cubism } : {}) });
         capturedSinceRestart++;
-        console.log(
-          `OK (hitAreas=${res.meta?.hitAreaBoxes?.length || 0}, eye=${res.meta?.eyeDrawableBoxes?.length || 0}, face=${res.meta?.faceDrawableBoxes?.length || 0})`
-        );
+        log('captured');
       } catch (err) {
-        console.log(`ERR: ${err.message}`);
-        results.push({ kind: 'live2d', index: idx, error: err.message });
-        await ensureHealthySession(true);
+        results.set(key, { ...info, error: err.message });
+        log('ERR: ' + err.message);
+        flushManifest();
+        if (i + 1 < requests.length) await ensureHealthySession(true);
       }
-      if (results.length % 5 === 0) flushManifest();
+      flushManifest();
     }
-
-    for (const idx of spineIndices) {
-      const cached = existingMap.get(`spine:${idx}`);
-      if (cached) {
-        results.push(cached);
-        continue;
-      }
-      await ensureHealthySession(false);
-      process.stdout.write(`[spine ${idx}] capturing... `);
-      try {
-        const res = await cdp.eval(`window.__captureApp.captureSpine(${idx})`, 45000);
-        const id = res.info?.id || `spine_${idx}`;
-        const name = res.info?.name || id;
-        const slug = `${String(idx).padStart(2, '0')}_${id.replace(/[^a-zA-Z0-9_-]+/g, '_')}`;
-        const pngFile = `spine_${slug}.png`;
-        const b64 = res.dataUrl.split(',')[1];
-        fs.writeFileSync(path.join(rawDir, pngFile), Buffer.from(b64, 'base64'));
-        results.push({
-          kind: 'spine',
-          index: idx,
-          id,
-          name,
-          version: res.info?.version || null,
-          pngFile,
-          meta: res.meta,
-        });
-        capturedSinceRestart++;
-        console.log(`OK (headBones=${res.meta?.headBones?.length || 0})`);
-      } catch (err) {
-        console.log(`ERR: ${err.message}`);
-        results.push({ kind: 'spine', index: idx, error: err.message });
-        await ensureHealthySession(true);
-      }
-    }
-
     flushManifest();
-    console.log(`[done] wrote ${results.length} entries to ${manifestPath}`);
+    console.log('[done] wrote ' + results.size + ' entries to ' + manifestPath);
   } finally {
     closeSession(session);
     try {

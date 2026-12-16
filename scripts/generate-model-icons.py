@@ -1,13 +1,22 @@
 import argparse
+import hashlib
+import io
 import html
 import json
 import math
 import os
 import re
+import tempfile
+import time
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+try:
+    from scipy.ndimage import binary_dilation
+except ImportError:
+    binary_dilation = None
 
 CANVAS_SIZE = 1024
 DS_FACTOR = 4
@@ -30,10 +39,10 @@ def make_base_key(entry: dict) -> str:
     return f"spine-{int(entry['index']):02d}-{slug}"
 
 
-def alpha_bbox(img: Image.Image, threshold: int = 8):
-    arr = np.asarray(img)
-    alpha = arr[:, :, 3]
-    ys, xs = np.where(alpha > threshold)
+def alpha_bbox(alpha: np.ndarray, threshold: int = 8):
+    mask = alpha > threshold
+    ys = np.flatnonzero(mask.any(axis=1))
+    xs = np.flatnonzero(mask.any(axis=0))
     if len(xs) == 0 or len(ys) == 0:
         return None
     return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
@@ -59,7 +68,7 @@ def make_avatar(img: Image.Image, box, out_size: int = 128) -> Image.Image:
     side = max(w, h)
     sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     crop = img.crop((x0, y0, x1, y1))
-    sq.paste(crop, ((side - w) // 2, (side - h) // 2), crop)
+    sq.paste(crop, ((side - w) // 2, (side - h) // 2))
     return sq.resize((out_size, out_size), Image.Resampling.LANCZOS)
 
 
@@ -111,7 +120,7 @@ def wavefront_connected(mask: np.ndarray, seeds_yx: list, max_iters: int = 320) 
             frontier[iy, ix] = True
             visited[iy, ix] = True
         else:
-            # Snap to nearest active pixel within 5x5 neighborhood
+            # Snap to nearest active pixel within 9x9 neighborhood
             y0, y1 = max(0, iy - 4), min(h, iy + 5)
             x0, x1 = max(0, ix - 4), min(w, ix + 5)
             ys, xs = np.where(mask[y0:y1, x0:x1])
@@ -122,8 +131,12 @@ def wavefront_connected(mask: np.ndarray, seeds_yx: list, max_iters: int = 320) 
                 frontier[sy2, sx2] = True
                 visited[sy2, sx2] = True
 
-    if not frontier.any():
+    if not frontier.any() or max_iters <= 0:
         return visited
+
+    if binary_dilation is not None:
+        # Preserve the same iteration limits as the NumPy implementation.
+        return binary_dilation(frontier, structure=np.ones((3, 3), bool), iterations=max_iters, mask=mask)
 
     for _ in range(max_iters):
         expanded = box_dilate_3x3(frontier) & mask & (~visited)
@@ -193,6 +206,18 @@ def normalize_spine_tilt(rot_vals: list) -> float:
     return clamp(sum(deltas) / len(deltas), -35.0, 35.0)
 
 
+def eye_candidates(eyes):
+    """Reject secondary characters and robustly trim outliers before separating eyes."""
+    eyes = [b for b in eyes if not re.search(r"bird|manjuu|pet|mascot|reflection", b.get("id", ""), re.I)]
+    if len(eyes) < 4:
+        return eyes
+    centers = np.array([(b["x"] + b["w"] / 2, b["y"] + b["h"] / 2) for b in eyes])
+    deviation = np.abs(centers - np.median(centers, axis=0))
+    limits = np.maximum([36, 24], 4 * np.median(deviation, axis=0))
+    kept = [b for b, ok in zip(eyes, (deviation <= limits).all(axis=1)) if ok]
+    return kept if len(kept) >= 2 else eyes
+
+
 def analyze_head_landmarks(entry: dict, char_bbox, alpha_full: np.ndarray) -> dict:
     """Step 1 of avatar cropping: estimate head anchor, eye pair, yaw facing bias & roll tilt."""
     cx0, cy0, cx1, cy1 = char_bbox
@@ -217,7 +242,7 @@ def analyze_head_landmarks(entry: dict, char_bbox, alpha_full: np.ndarray) -> di
         if az is not None:
             tilt_deg = clamp(-float(az), -35.0, 35.0)
 
-        eyes = filter_valid_boxes(meta.get("eyeDrawableBoxes") or [], char_bbox)
+        eyes = eye_candidates(filter_valid_boxes(meta.get("eyeDrawableBoxes") or [], char_bbox))
         brows = filter_valid_boxes(meta.get("browDrawableBoxes") or [], char_bbox)
         mouths = filter_valid_boxes(meta.get("mouthDrawableBoxes") or [], char_bbox)
         faces = filter_valid_boxes(meta.get("faceDrawableBoxes") or [], char_bbox)
@@ -264,7 +289,10 @@ def analyze_head_landmarks(entry: dict, char_bbox, alpha_full: np.ndarray) -> di
             min_x = min(p[0] for p in xs_centers)
             max_x = max(p[0] for p in xs_centers)
             if max_x - min_x >= 12.0:
-                mid_split = (min_x + max_x) * 0.5
+                # Split at the gap between clusters, ignoring counts of overlapping layers.
+                ordered = sorted(p[0] for p in xs_centers)
+                gap = int(np.argmax(np.diff(ordered)))
+                mid_split = (ordered[gap] + ordered[gap + 1]) * 0.5
                 left_pts = [p for p in xs_centers if p[0] <= mid_split]
                 right_pts = [p for p in xs_centers if p[0] > mid_split]
                 if left_pts and right_pts:
@@ -294,7 +322,14 @@ def analyze_head_landmarks(entry: dict, char_bbox, alpha_full: np.ndarray) -> di
 
             nom_r = max(iod * 1.12 if has_eye_pair else ew * 0.88, eh * 1.45, min(cw, ch) * 0.095, 38.0)
             nom_r = min(nom_r, max(cw, ch) * 0.36, 230.0)
+            agreement = 0.5
+            if head_hits:
+                span = max(32, hx1 - hx0, hy1 - hy0)
+                agreement = clamp(1 - math.hypot(eye_mid[0] - hcx, eye_mid[1] - hcy) / span, 0, 1)
+                if has_eye_pair and not 0.12 <= iod / span <= 0.85:
+                    agreement = 0
             return {
+                "agreement": agreement,
                 "anchor": eye_mid,
                 "eye_mid": eye_mid,
                 "iod": iod,
@@ -313,7 +348,15 @@ def analyze_head_landmarks(entry: dict, char_bbox, alpha_full: np.ndarray) -> di
             hw, hh = max(16.0, hx1 - hx0), max(16.0, hy1 - hy0)
             nom_r = max(42.0, min(max(hw, hh) * 0.58, max(cw, ch) * 0.36))
             anchor = ((hx0 + hx1) * 0.5, (hy0 + hy1) * 0.5)
+            agreement = 0.5
+            if body_hits:
+                bx0, by0, bx1, by1 = union_box(body_hits)
+                # Broad, overlapping body hit areas provide little independent evidence.
+                dx = abs((bx0 + bx1) * 0.5 - anchor[0]) / max(hw, bx1 - bx0)
+                dy = (by0 - anchor[1]) / hh
+                agreement = clamp(1 - dx - 0.45 * abs(dy - 0.65), 0, 1)
             return {
+                "agreement": agreement,
                 "anchor": anchor,
                 "eye_mid": None,
                 "iod": 0.0,
@@ -613,6 +656,12 @@ def compose_adaptive_avatar_box(pose: dict, contour: dict, char_bbox) -> tuple:
     min_side = max(96.0, nom_r * 2.0)
     max_reasonable = min(CANVAS_SIZE * 0.65, max(cw, ch) * 0.55, max(nom_r * 3.05, 290.0))
     side = clamp(raw_side, min_side, max(min_side, max_reasonable))
+    near_crown = hy - cy0 < side * 0.5
+    if pose["source"] == "l2d-hitarea" and not near_crown:
+        # Oversized interaction boxes include hair/shoulders. Taper only the excess.
+        side = max(96, side - 0.55 * max(0, side - ch * 0.21))
+    elif pose["source"] == "l2d-eyes" and pose.get("has_eye_pair"):
+        side = min(max(min_side, max_reasonable), side * 1.08)
 
     yaw = pose["yaw_bias"] if abs(pose["yaw_bias"]) >= 0.08 else contour["contour_yaw"] * 0.55
 
@@ -622,6 +671,12 @@ def compose_adaptive_avatar_box(pose: dict, contour: dict, char_bbox) -> tuple:
     y0_ideal = anchor_based_top * 0.78 + crown_based_top * 0.22
     y0_ideal = clamp(y0_ideal, hy - side * 0.70, hy - side * 0.22)
     crop_cy = y0_ideal + side * 0.50
+    if pose["source"] == "l2d-hitarea" and not near_crown:
+        # A head interaction region often includes hair above the actual eye line.
+        lower_extent = clamp((fy1 - hy) / side, 0.0, 0.5)
+        crop_cy += side * lower_extent * 0.21 * contour["cohesion"]
+    elif pose["source"] == "l2d-eyes" and side < ch * 0.35 and hy < cy0 + ch * 0.75:
+        crop_cy += side * 0.05
 
     contour_cx = (fx0 + fx1) * 0.5
     base_cx = hx * 0.78 + contour_cx * 0.22
@@ -733,8 +788,11 @@ def compute_subject_focus(entry: dict, raw_bbox, avatar_box, pose: dict, alpha_f
     focus_y = bust_target_y * 0.74 + core_fy * 0.26
 
     # Perceptual constant-head-scale zoom for 132x164 portrait poster cards (~28.5% of character height)
-    head_rh_ratio = clamp(head_s / rh, 0.08, 0.50)
+    # Keep zoom independent of the editor's choice of avatar padding.
+    head_rh_ratio = clamp(2.48 * pose["nom_face_r"] / rh, 0.08, 0.50)
     base_zoom = 0.285 / head_rh_ratio
+    if pose["source"] == "l2d-hitarea" and head_rh_ratio < 0.35:
+        base_zoom = 0.75 * base_zoom + 0.25 * 1.5
     core_area_ratio = (subj_w * subj_h) / max(1.0, rw * rh)
     if core_area_ratio < 0.30 and accessory_ratio > 0.35:
         base_zoom = max(base_zoom, 1.45 + accessory_ratio * 0.75)
@@ -806,26 +864,24 @@ def compute_confidence_score(
     source = pose.get("source", "heuristic-upper")
     has_eye_pair = bool(pose.get("has_eye_pair"))
 
-    # 1. Landmark richness (max 0.42) + reliability ceiling per detection source
+    # 1. Landmark quality and agreement with independent regions (max 0.42).
     score_landmark = float(pose.get("landmark_score", 0.10))
+    agreement = pose.get("agreement")
+    if agreement is not None:
+        score_landmark = 0.20 + 0.18 * agreement + 0.04 * has_eye_pair
     source_cap = 1.0
     if source in ("heuristic-upper", "empty"):
         source_cap = 0.44
     elif source == "spine-neck-bone":
         source_cap = 0.46
-    elif source in ("spine-head-bone", "l2d-hitarea"):
+    elif source == "spine-head-bone" or (agreement is not None and agreement < 0.45):
         source_cap = 0.72
-    elif not has_eye_pair:
+    elif not has_eye_pair and source != "l2d-hitarea":
         source_cap = 0.82
 
     # 2. Alpha contour & fill balance inside crop box (max 0.28)
     fill_ratio = float((crop_alpha > 20).mean())
-    if 0.18 <= fill_ratio <= 0.78:
-        fill_score = 0.20
-    elif fill_ratio < 0.18:
-        fill_score = 0.20 * (fill_ratio / 0.18)
-    else:
-        fill_score = max(0.05, 0.20 * (1.0 - (fill_ratio - 0.78) / 0.22))
+    fill_score = 0.20 * clamp(1 - abs(fill_ratio - 0.78) / 0.78, 0, 1)
     cohesion_score = 0.08 * float(contour.get("cohesion", 0.0))
     score_contour = fill_score + cohesion_score
 
@@ -834,7 +890,16 @@ def compute_confidence_score(
     rel_x = (hx - ax0) / side
     rel_y = (hy - ay0) / side
     anchor_in_safe = (0.16 <= rel_x <= 0.84) and (0.18 <= rel_y <= 0.74)
-    score_framing = 0.20 if anchor_in_safe else 0.08
+    score_framing = 0.20 - 0.35 * math.hypot(rel_x - 0.5, rel_y - 0.43) if anchor_in_safe else 0.08
+    if not contour["valid"] or not anchor_in_safe:
+        source_cap = min(source_cap, 0.46)
+    if source == "l2d-hitarea":
+        # Downweight estimates near the minimum face radius and unusually broad regions.
+        relative_size = 2.48 * pose["nom_face_r"] / (char_bbox[3] - char_bbox[1])
+        scale_risk = clamp((relative_size - 0.22) / 0.12, 0, 1)
+        score_framing *= (1 - 0.7 * scale_risk) * (0.55 if pose["nom_face_r"] <= 42 else 1)
+        if abs(pose["tilt_deg"]) > 20 or relative_size > 0.27:
+            source_cap = min(source_cap, 0.76)
     # Penalize if head silhouette hits extreme canvas edges
     if (ax0 == 0 and (crop_alpha[:, 0] > 20).mean() > 0.25) or (ax1 == CANVAS_SIZE and (crop_alpha[:, -1] > 20).mean() > 0.25):
         score_framing -= 0.05
@@ -890,7 +955,6 @@ def safe_rel_url(target: Path, base: Path) -> str:
 
 def build_review_html(
     manifest: list,
-    out_pub: Path,
     raw_dir: Path,
     drafts_dir: Path,
     html_path: Path,
@@ -898,7 +962,6 @@ def build_review_html(
     initial_overrides: dict,
 ):
     html_path.parent.mkdir(parents=True, exist_ok=True)
-    rel_pub = safe_rel_url(out_pub, html_path.parent)
     rel_raw = safe_rel_url(raw_dir, html_path.parent)
     rel_drafts = safe_rel_url(drafts_dir, html_path.parent)
 
@@ -917,17 +980,8 @@ def build_review_html(
             })
             continue
 
-        is_low_unoverridden = m["route"] == "manual-queue"
-        thumb_url = (
-            f"{rel_drafts}/thumbs/{m['thumb']}"
-            if is_low_unoverridden
-            else f"{rel_pub}/thumbs/{m['thumb']}"
-        )
-        avatar_url = (
-            f"{rel_drafts}/avatars/{m['avatar']}"
-            if is_low_unoverridden
-            else f"{rel_pub}/avatars/{m['avatar']}"
-        )
+        thumb_url = f"{rel_drafts}/thumbs/{m['thumb']}"
+        avatar_url = f"{rel_drafts}/avatars/{m['avatar']}"
         raw_url = f"{rel_raw}/{m['pngFile']}" if m.get("pngFile") else thumb_url
         items_payload.append({
             "baseKey": m["baseKey"],
@@ -1769,6 +1823,186 @@ def build_review_html(
     html_path.write_text(doc, encoding="utf-8")
 
 
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def json_bytes(data):
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
+def atomic_write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        temp_path = Path(tmp.name)
+        try:
+            tmp.write(data)
+            tmp.close()
+            os.replace(temp_path, path)
+        finally:
+            tmp.close()
+            temp_path.unlink(missing_ok=True)
+
+
+def read_json(path, fallback):
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else fallback
+
+
+def validate_override(ov):
+    if "avatarBox" in ov:
+        x, y, u, v = ov["avatarBox"]
+        if not (all(type(n) is int for n in (x, y, u, v)) and 0 <= x < u <= CANVAS_SIZE
+                and 0 <= y < v <= CANVAS_SIZE and u - x == v - y):
+            raise ValueError("invalid square avatarBox")
+    if "focus" in ov and not all(0 <= ov["focus"][k] <= 100 for k in ("x", "y")):
+        raise ValueError("invalid focus")
+    if not 1 <= ov.get("coverScale", 1) <= 2.5:
+        raise ValueError("invalid coverScale")
+
+
+def analyze(entry, img):
+    if img.size != (CANVAS_SIZE, CANVAS_SIZE):
+        raise ValueError("expected 1024x1024 capture")
+    alpha = np.asarray(img)[:, :, 3]
+    bbox = alpha_bbox(alpha)
+    if not bbox:
+        raise ValueError("empty capture")
+    maximum, mean = downsample_alpha(alpha)
+    pose = analyze_head_landmarks(entry, bbox, alpha)
+    contour = trace_head_alpha_contour(maximum, pose, bbox)
+    box, head_pose = compose_adaptive_avatar_box(pose, contour, bbox)
+    focus, scale, meta = compute_subject_focus(entry, bbox, box, pose, alpha, mean)
+    score = compute_confidence_score(pose, contour, box, alpha, bbox, meta)
+    return {
+        "rawBBox": list(bbox), "avatarBox": list(box), "focus": focus, "coverScale": scale,
+        "method": pose["source"], "confidenceScore": score, "headPose": head_pose, "focusMeta": meta,
+    }
+
+
+def process_item(entry, raw_dir, drafts, ov, thresholds, max_side, cache, version, stats):
+    key = make_base_key(entry)
+    validate_override(ov)
+    raw = (raw_dir / entry["pngFile"]).read_bytes()
+    image_id = digest(raw)
+    source_id = digest(json_bytes([version, image_id, entry]))
+    img = None
+
+    def image():
+        nonlocal img
+        if img is None:
+            with Image.open(io.BytesIO(raw)) as original:
+                img = original.convert("RGBA")
+        return img
+
+    if cache.get("source") != source_id:
+        cache.update(source=source_id, analysis=analyze(entry, image()))
+        stats["analyzed"] += 1
+    auto = cache["analysis"]
+    tier, route = classify_confidence(auto["confidenceScore"], thresholds)
+    item = {
+        "baseKey": key, "kind": entry["kind"], "index": entry["index"], "name": entry["name"],
+        "pngFile": entry["pngFile"], **auto, "confidence": tier, "route": route,
+        "reviewStatus": "override" if ov else "unreviewed",
+        "thumb": key + ".webp", "avatar": key + ".webp",
+    }
+
+    def render(folder, params, create):
+        path = drafts / folder / (key + ".webp")
+        signature = digest(json_bytes([image_id, version, params]))
+        previous = cache.get(folder, {})
+        if (previous.get("key") != signature or not path.is_file()
+                or digest(path.read_bytes()) != previous.get("hash")):
+            out = create()
+            buffer = io.BytesIO()
+            out.save(buffer, "WEBP", quality=88, method=4)
+            data = buffer.getvalue()
+            atomic_write(path, data)
+            cache[folder] = {"key": signature, "hash": digest(data), "size": list(out.size)}
+            stats[folder] += 1
+        return cache[folder]["size"], round(path.stat().st_size / 1024, 2)
+
+    box = ov.get("avatarBox", auto["avatarBox"])
+    item["renderedBox"] = box
+    # Older approvals may include only a crop. Keep their poster anchored to the
+    # approved face while retaining the independent automatic result for review.
+    if box != auto["avatarBox"] and ("focus" not in ov or "coverScale" not in ov):
+        partial = cache.get("partial", {})
+        if partial.get("source") != source_id or partial.get("box") != box:
+            alpha = np.asarray(image())[:, :, 3]
+            pose = analyze_head_landmarks(entry, auto["rawBBox"], alpha)
+            focus, scale, _ = compute_subject_focus(entry, auto["rawBBox"], box, pose, alpha, downsample_alpha(alpha)[1])
+            partial = cache["partial"] = {"source": source_id, "box": box, "focus": focus, "coverScale": scale}
+        item["cropDefaults"] = {"focus": partial["focus"], "coverScale": partial["coverScale"]}
+    dims, item["thumbSizeKb"] = render("thumbs", [auto["rawBBox"], max_side],
+                                       lambda: make_full_aspect_thumb(image(), auto["rawBBox"], max_side))
+    item["thumbWidth"], item["thumbHeight"] = dims
+    _, item["avatarSizeKb"] = render("avatars", box, lambda: make_avatar(image(), box))
+    if box != auto["avatarBox"]:
+        render("auto", auto["avatarBox"], lambda: make_avatar(image(), auto["avatarBox"]))
+    return item
+
+
+def publish(items, overrides, drafts, public, manifest_path, catalog):
+    """Preflight every change. Replace files individually, commit the manifest last."""
+    previous = read_json(manifest_path, [])
+    merged = {(m["kind"], m["index"]): m for m in previous}
+    if len(merged) != len(previous):
+        raise ValueError("duplicate published model")
+    changes = {}
+    for item in items:
+        key = item["baseKey"]
+        ov = overrides.get(key, {})
+        if item.get("error") or (item["route"] == "manual-queue" and not ov.get("avatarBox")):
+            raise ValueError(f"{key}: capture failed or LOW crop not approved")
+        identity = (item["kind"], item["index"])
+        if catalog.get(identity) != key:
+            raise ValueError(f"{key}: stale model index, recapture before publishing")
+        result = {k: item[k] for k in ("kind", "index", "thumb", "avatar", "focus", "coverScale")}
+        result.update(item.get("cropDefaults", {}))
+        for k in ("focus", "coverScale"):
+            if k in ov:
+                result[k] = ov[k]
+        merged[identity] = result
+        for field in ("thumb", "avatar"):
+            rel = Path(field + "s") / item[field]
+            changes[public / rel] = (drafts / rel).read_bytes()
+
+    for identity, item in merged.items():
+        for field in ("thumb", "avatar"):
+            path = public / (field + "s") / item[field]
+            if identity not in catalog or item[field] != catalog[identity] + ".webp":
+                raise ValueError(f"model catalog mismatch: {identity}")
+            if path not in changes and not path.is_file():
+                raise ValueError(f"missing published image: {path}")
+    output = [merged[k] for k in sorted(merged)]
+    if previous != output:
+        changes[manifest_path] = json_bytes(output)
+    backups = {}
+    try:
+        for path, data in changes.items():
+            old = path.read_bytes() if path.exists() else None
+            if old != data:
+                atomic_write(path, data)
+                backups[path] = old
+    except BaseException:
+        for path, old in reversed(backups.items()):
+            if old is None:
+                path.unlink(missing_ok=True)
+            else:
+                atomic_write(path, old)
+        raise
+    return len(output), len(backups)
+
+
+def model_catalog():
+    data_dir = Path(__file__).resolve().parents[1] / "src" / "data"
+    return {
+        (kind, i): make_base_key(dict(model, kind=kind, index=i))
+        for kind in ("live2d", "spine")
+        for i, model in enumerate(read_json(data_dir / f"{kind}-models.json", []))
+    }
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--captures-dir", required=True)
@@ -1781,185 +2015,72 @@ def main():
     parser.add_argument("--thresholds-config", default="")
     parser.add_argument("--high-threshold", type=float, default=None)
     parser.add_argument("--medium-threshold", type=float, default=None)
-    parser.add_argument("--no-prune-low", action="store_true")
+    parser.add_argument("--stage", choices=("generate", "finalize"), default="generate")
     parser.add_argument("--max-thumb-side", type=int, default=320)
     args = parser.parse_args()
 
+    started = time.perf_counter()
     thresholds = load_thresholds(args)
     cap_dir = Path(args.captures_dir)
+    captures_path = cap_dir / "captures.json"
     raw_dir = cap_dir / "raw"
-    captures = json.loads((cap_dir / "captures.json").read_text(encoding="utf-8"))
+    captures_bytes = captures_path.read_bytes()
+    captures = json.loads(captures_bytes)
+    if not captures:
+        raise ValueError("empty capture list")
+    overrides = json.loads(Path(args.overrides).read_text(encoding="utf-8")) if args.overrides else {}
+    public = Path(args.out_public_dir)
+    manifest_path = Path(args.out_manifest) if args.out_manifest else public / "manifest.json"
+    drafts = Path(args.drafts_dir) if args.drafts_dir else cap_dir / "review-drafts"
+    queue_path = Path(args.queue_manifest) if args.queue_manifest else cap_dir / "review-queues.json"
+    cache_path = drafts / "cache.json"
+    if drafts.resolve() == public.resolve():
+        raise ValueError("drafts must be separate from published files")
+    cache = read_json(cache_path, {})
+    version = digest(Path(__file__).read_bytes())
+    stats = {"analyzed": 0, "thumbs": 0, "avatars": 0, "auto": 0}
+    items, seen = [], set()
+    for i, entry in enumerate(captures, 1):
+        identity = entry["kind"], entry["index"]
+        if identity in seen:
+            raise ValueError(f"duplicate capture: {identity}")
+        seen.add(identity)
+        name = entry.get("name") or f"index-{entry['index']}"
+        key = make_base_key(dict(entry, name=name))
+        try:
+            if entry.get("error") or not entry.get("pngFile"):
+                raise ValueError(entry.get("error") or "missing pngFile")
+            item = process_item(entry, raw_dir, drafts, overrides.get(key, {}), thresholds,
+                                args.max_thumb_side, cache.setdefault(key, {}), version, stats)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            item = {"baseKey": key, "kind": entry["kind"], "index": entry["index"], "name": name,
+                    "error": str(exc), "confidenceScore": 0, "confidence": "low", "route": "manual-queue"}
+        items.append(item)
+        print(f"[gen] {i}/{len(captures)} {key} {item.get('error') or item['route']}", flush=True)
 
-    overrides = {}
-    if args.overrides and Path(args.overrides).exists():
-        overrides = json.loads(Path(args.overrides).read_text(encoding="utf-8"))
-
-    out_pub = Path(args.out_public_dir)
-    thumbs_dir = out_pub / "thumbs"
-    avatars_dir = out_pub / "avatars"
-    thumbs_dir.mkdir(parents=True, exist_ok=True)
-    avatars_dir.mkdir(parents=True, exist_ok=True)
-
-    drafts_dir = Path(args.drafts_dir) if args.drafts_dir else (cap_dir / "review-drafts")
-    draft_thumbs_dir = drafts_dir / "thumbs"
-    draft_avatars_dir = drafts_dir / "avatars"
-    draft_thumbs_dir.mkdir(parents=True, exist_ok=True)
-    draft_avatars_dir.mkdir(parents=True, exist_ok=True)
-
-    manifest = []
-    total_caps = len(captures)
-
-    for idx_cap, entry in enumerate(captures, start=1):
-        base_key = make_base_key(entry)
-        if entry.get("error") or not entry.get("pngFile"):
-            manifest.append({
-                "baseKey": base_key,
-                "kind": entry.get("kind"),
-                "index": entry.get("index"),
-                "name": entry.get("name"),
-                "error": entry.get("error") or "missing pngFile",
-                "confidence": "low",
-                "confidenceScore": 0.0,
-                "route": "manual-queue",
-            })
-            print(f"[gen] {idx_cap}/{total_caps} {base_key} error", flush=True)
-            continue
-
-        img = Image.open(raw_dir / entry["pngFile"]).convert("RGBA")
-        alpha_full = np.asarray(img)[:, :, 3]
-        alpha_max_ds, alpha_mean_ds = downsample_alpha(alpha_full)
-        raw_bbox = alpha_bbox(img)
-
-        ov = overrides.get(base_key) or {}
-        if raw_bbox is None:
-            pose = {"anchor": (512.0, 256.0), "eye_mid": None, "yaw_bias": 0.0, "tilt_deg": 0.0, "nom_face_r": 64.0, "source": "empty", "landmark_score": 0.0}
-            contour = {"box": (448.0, 192.0, 576.0, 320.0), "cohesion": 0.0, "contour_yaw": 0.0, "valid": False}
-            auto_box = (0, 0, 128, 128)
-            head_pose = {"effectiveYaw": 0.0, "tiltDeg": 0.0, "contourCohesion": 0.0}
-        else:
-            pose = analyze_head_landmarks(entry, raw_bbox, alpha_full)
-            contour = trace_head_alpha_contour(alpha_max_ds, pose, raw_bbox)
-            auto_box, head_pose = compose_adaptive_avatar_box(pose, contour, raw_bbox)
-
-        if "avatarBox" in ov:
-            avatar_box = tuple(int(v) for v in ov["avatarBox"])
-            method = "manual-override"
-        else:
-            avatar_box = auto_box
-            method = pose["source"]
-
-        auto_focus, auto_scale, focus_meta = compute_subject_focus(entry, raw_bbox, avatar_box, pose, alpha_full, alpha_mean_ds)
-        focus = ov.get("focus", auto_focus)
-        cover_scale = float(ov.get("coverScale", auto_scale))
-
-        if base_key in overrides and ("avatarBox" in ov or "focus" in ov or "coverScale" in ov):
-            conf_score = 1.0
-            confidence, route = "high", "override"
-        else:
-            conf_score = compute_confidence_score(pose, contour, avatar_box, alpha_full, raw_bbox, focus_meta)
-            confidence, route = classify_confidence(conf_score, thresholds)
-
-        thumb_img = make_full_aspect_thumb(img, raw_bbox, max_side=args.max_thumb_side)
-        avatar_img = make_avatar(img, avatar_box, out_size=128)
-
-        thumb_name = f"{base_key}.webp"
-        avatar_name = f"{base_key}.webp"
-
-        if route == "manual-queue":
-            # Low confidence goes to manual calibration queue, NOT final production artifacts
-            t_path = draft_thumbs_dir / thumb_name
-            a_path = draft_avatars_dir / avatar_name
-            thumb_img.save(t_path, "WEBP", quality=88, method=4)
-            avatar_img.save(a_path, "WEBP", quality=88, method=4)
-            if not args.no_prune_low:
-                for stale in (thumbs_dir / thumb_name, avatars_dir / avatar_name):
-                    if stale.exists():
-                        stale.unlink()
-        else:
-            t_path = thumbs_dir / thumb_name
-            a_path = avatars_dir / avatar_name
-            thumb_img.save(t_path, "WEBP", quality=88, method=4)
-            avatar_img.save(a_path, "WEBP", quality=88, method=4)
-
-        manifest.append({
-            "baseKey": base_key,
-            "kind": entry["kind"],
-            "index": entry["index"],
-            "name": entry["name"],
-            "pngFile": entry["pngFile"],
-            "rawBBox": list(raw_bbox) if raw_bbox else [0, 0, CANVAS_SIZE, CANVAS_SIZE],
-            "thumb": thumb_name,
-            "thumbWidth": thumb_img.width,
-            "thumbHeight": thumb_img.height,
-            "avatar": avatar_name,
-            "thumbSizeKb": round(t_path.stat().st_size / 1024, 2),
-            "avatarSizeKb": round(a_path.stat().st_size / 1024, 2),
-            "focus": focus,
-            "coverScale": cover_scale,
-            "avatarBox": list(avatar_box),
-            "method": method,
-            "confidence": confidence,
-            "confidenceScore": conf_score,
-            "route": route,
-            "headPose": head_pose,
-            "focusMeta": focus_meta,
-        })
-        print(f"[gen] {idx_cap}/{total_caps} {base_key} {route}", flush=True)
-
-    # Write final production manifest (excluding Low / manual-queue & error items!)
-    manifest_path = Path(args.out_manifest) if args.out_manifest else (out_pub / "manifest.json")
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    published = [m for m in manifest if not m.get("error") and m.get("route") != "manual-queue"]
-    if args.out_manifest:
-        compact = [
-            {
-                "kind": m["kind"],
-                "index": m["index"],
-                "thumb": m["thumb"],
-                "avatar": m["avatar"],
-                "focus": m["focus"],
-                "coverScale": m["coverScale"],
-            }
-            for m in published
-        ]
-        manifest_path.write_text(json.dumps(compact, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    fingerprint = digest(json_bytes([version, digest(captures_bytes), thresholds, args.max_thumb_side,
+                                     [cache.get(m["baseKey"], {}).get("source") for m in items]]))
+    atomic_write(cache_path, json_bytes(cache))
+    if args.stage == "finalize":
+        if read_json(queue_path, {}).get("fingerprint") != fingerprint:
+            raise ValueError("captures, algorithm or thresholds changed; run Step 02 again")
+        count, writes = publish(items, overrides, drafts, public, manifest_path, model_catalog())
+        print(f"[publish] total={count} filesChanged={writes}")
     else:
-        manifest_path.write_text(json.dumps(published, indent=2, ensure_ascii=False), encoding="utf-8")
+        count = len(read_json(manifest_path, []))
 
-    # Emit detailed routing queues report (high / medium spot-check / low manual-queue / override)
-    queue_path = (
-        Path(args.queue_manifest)
-        if args.queue_manifest
-        else (Path(args.review_html).with_name(f"{Path(args.review_html).stem}-queues.json") if args.review_html else cap_dir / "queues.json")
-    )
-    queue_path.parent.mkdir(parents=True, exist_ok=True)
-    queue_report = {
-        "thresholds": thresholds,
-        "summary": {
-            "total": len(manifest),
-            "published": len(published),
-            "high": sum(1 for m in manifest if m.get("route") == "auto"),
-            "mediumSpotCheck": sum(1 for m in manifest if m.get("route") == "spot-check"),
-            "lowManualQueue": sum(1 for m in manifest if m.get("route") == "manual-queue"),
-            "override": sum(1 for m in manifest if m.get("route") == "override"),
-        },
-        "queues": {
-            "autoHigh": [m["baseKey"] for m in manifest if m.get("route") == "auto"],
-            "mediumSpotCheck": [m["baseKey"] for m in manifest if m.get("route") == "spot-check"],
-            "lowManualQueue": [m["baseKey"] for m in manifest if m.get("route") == "manual-queue"],
-            "override": [m["baseKey"] for m in manifest if m.get("route") == "override"],
-        },
-        "items": manifest,
-    }
-    queue_path.write_text(json.dumps(queue_report, indent=2, ensure_ascii=False), encoding="utf-8")
-
+    queues = {label: [m["baseKey"] for m in items if m["route"] == route] for label, route in
+              [("autoHigh", "auto"), ("mediumSpotCheck", "spot-check"), ("lowManualQueue", "manual-queue")]}
+    queues["override"] = [m["baseKey"] for m in items if m.get("reviewStatus") == "override"]
+    summary = {"total": len(items), "published": count, "high": len(queues["autoHigh"]),
+               "mediumSpotCheck": len(queues["mediumSpotCheck"]), "lowManualQueue": len(queues["lowManualQueue"]),
+               "override": len(queues["override"]), "errors": sum("error" in m for m in items)}
+    report = {"fingerprint": fingerprint, "captureHash": digest(captures_bytes), "thresholds": thresholds,
+              "summary": summary, "queues": queues, "items": items, "stats": stats}
+    atomic_write(queue_path, json_bytes(report))
     if args.review_html:
-        build_review_html(manifest, out_pub, raw_dir, drafts_dir, Path(args.review_html), thresholds, overrides)
-
-    print(
-        f"[done] processed {len(manifest)} models -> published={len(published)} "
-        f"| summary={queue_report['summary']} | thresholds={thresholds}"
-    )
+        build_review_html(items, raw_dir, drafts, Path(args.review_html), thresholds, overrides)
+    print(f"[done] {args.stage} {time.perf_counter() - started:.2f}s {stats} {summary}")
 
 
 if __name__ == "__main__":

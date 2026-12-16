@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 
@@ -87,28 +88,11 @@ export function iconPipelineDevPlugin() {
 
   function updateProgressFromLine(part) {
     if (lastJob.task === 'capture') {
-      const m = part.match(/^\[(l2d|spine)\s+(\d+)\]/i);
+      const m = part.match(/^\[(l2d|spine)\s+(\d+)\].*\((\d+)\/(\d+)\)$/i);
       if (m) {
-        if (
-          part.includes('OK ') ||
-          part.includes('ERR:') ||
-          part.includes('captured') ||
-          part.includes('cached') ||
-          part.includes('ERROR')
-        ) {
-          lastJob.progress.completed += 1;
-        }
+        lastJob.progress.completed = Number(m[3]);
+        lastJob.progress.total = Number(m[4]);
         lastJob.progress.label = `${m[1].toUpperCase()} #${m[2]}`;
-      }
-      try {
-        if (fs.existsSync(rawDir)) {
-          const rawFiles = fs.readdirSync(rawDir).filter((f) => f.endsWith('.png')).length;
-          if (rawFiles > lastJob.progress.completed) {
-            lastJob.progress.completed = Math.min(rawFiles, lastJob.progress.total || rawFiles);
-          }
-        }
-      } catch {
-        // ignore transient directory read error
       }
     } else if (lastJob.task === 'generate' || lastJob.task === 'finalize') {
       const m = part.match(/^\[gen\]\s+(\d+)\/(\d+)\s+(\S+)\s+(\S+)/);
@@ -143,9 +127,7 @@ export function iconPipelineDevPlugin() {
     if (activeChild) {
       return { ok: false, error: `已有任务正在运行 (${lastJob.task})` };
     }
-    if (taskName === 'capture' || taskName === 'generate') {
-      finalizedCompleted = false;
-    }
+    finalizedCompleted = false;
 
     const id = ++jobCounter;
     lastJob = {
@@ -221,9 +203,7 @@ export function iconPipelineDevPlugin() {
       '--medium-threshold',
       String(med),
     ];
-    if (body.pruneLow === false) {
-      args.push('--no-prune-low');
-    }
+    args.push('--stage', body.stage === 'finalize' ? 'finalize' : 'generate');
     return args;
   }
 
@@ -278,7 +258,11 @@ export function iconPipelineDevPlugin() {
             rawCount = fs.readdirSync(rawDir).filter((f) => f.endsWith('.png')).length;
           }
           const capturesSummary = summarizeCaptures();
-          const queues = safeReadJson(queuesJsonPath, null);
+          const report = safeReadJson(queuesJsonPath, null);
+          const captureHash = fs.existsSync(capturesJsonPath)
+            ? createHash('sha256').update(fs.readFileSync(capturesJsonPath)).digest('hex')
+            : null;
+          const queues = captureHash && report?.captureHash === captureHash ? report : null;
           const overrides = safeReadJson(overridesPath, {});
           const published = safeReadJson(outManifestPath, []);
           const publishedItems = Array.isArray(published) ? published : [];
@@ -360,6 +344,7 @@ export function iconPipelineDevPlugin() {
           } catch (err) {
             return sendJson(res, 400, { ok: false, error: err.message });
           }
+          if (activeChild) return sendJson(res, 409, { ok: false, error: '任务运行期间无法修改校准记录' });
           const incoming = body.overrides;
           if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
             return sendJson(res, 400, { ok: false, error: 'overrides 必须是对象字典' });
@@ -380,11 +365,18 @@ export function iconPipelineDevPlugin() {
             if (typeof val.coverScale === 'number' && Number.isFinite(val.coverScale)) {
               entry.coverScale = Number(Math.max(1, Math.min(2.5, val.coverScale)).toFixed(2));
             }
-            sanitized[key] = entry;
+            if (entry.avatarBox) {
+              const [x, y, u, v] = entry.avatarBox;
+              if (x >= u || y >= v || u - x !== v - y) {
+                return sendJson(res, 400, { ok: false, error: `${key} 的头像框必须是有效正方形` });
+              }
+            }
+            if (Object.keys(entry).length) sanitized[key] = entry;
           }
 
           fs.mkdirSync(path.dirname(overridesPath), { recursive: true });
-          fs.writeFileSync(overridesPath, JSON.stringify(sanitized, null, 2) + '\n', 'utf8');
+          fs.writeFileSync(overridesPath + '.tmp', JSON.stringify(sanitized, null, 2) + '\n', 'utf8');
+          fs.renameSync(overridesPath + '.tmp', overridesPath);
           finalizedCompleted = false;
 
           if (body.rerunGenerate) {
@@ -423,6 +415,9 @@ export function iconPipelineDevPlugin() {
         if (req.method === 'POST' && subUrl === '/kill') {
           if (!activeChild) {
             return sendJson(res, 200, { ok: true, message: '当前无运行中任务' });
+          }
+          if (lastJob.task === 'finalize') {
+            return sendJson(res, 409, { ok: false, error: '正式文件写入期间无法停止，请等待完成' });
           }
           lastJob.status = 'killed';
           try {

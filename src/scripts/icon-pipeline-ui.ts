@@ -16,6 +16,8 @@ export interface PipelineQueueItem {
   focus?: { x: number; y: number };
   coverScale?: number;
   avatarBox?: [number, number, number, number];
+  renderedBox?: [number, number, number, number];
+  cropDefaults?: Pick<PipelineOverride, 'focus' | 'coverScale'>;
   method?: string;
   confidence?: 'high' | 'medium' | 'low';
   confidenceScore?: number;
@@ -62,6 +64,7 @@ interface StatusResponse {
   overridesCount: number;
   overrides: Record<string, PipelineOverride>;
   queues: {
+    fingerprint: string;
     thresholds?: { high: number; medium: number };
     summary?: {
       total: number;
@@ -117,7 +120,7 @@ export function mountIconPipelinePage() {
   const root = document.getElementById('icon-pipeline-root');
   if (!root) return;
 
-  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
+  const $ = <T extends Element>(id: string) => document.querySelector<T>(`#${id}`);
 
   // Header & Banner
   const apiBadge = $<HTMLElement>('ip-api-badge');
@@ -169,7 +172,6 @@ export function mountIconPipelinePage() {
   const s2Meta = $<HTMLElement>('ip-s2-meta');
   const highThreshEl = $<HTMLInputElement>('ip-high-thresh');
   const medThreshEl = $<HTMLInputElement>('ip-med-thresh');
-  const pruneLowEl = $<HTMLInputElement>('ip-prune-low');
   const genRunBtn = $<HTMLButtonElement>('ip-run-generate');
   const genKillBtn = $<HTMLButtonElement>('ip-kill-s2');
   const s2LogEl = $<HTMLElement>('ip-s2-log');
@@ -235,7 +237,6 @@ export function mountIconPipelinePage() {
   const s4Pct = $<HTMLElement>('ip-s4-pct');
   const s4Meta = $<HTMLElement>('ip-s4-meta');
   const s4FinalizeBtn = $<HTMLButtonElement>('ip-finalize-btn');
-  const s4KillBtn = $<HTMLButtonElement>('ip-kill-s4');
   const cleanupBtn = $<HTMLButtonElement>('ip-cleanup-btn');
   const s4LogEl = $<HTMLElement>('ip-s4-log');
   const s4SearchEl = $<HTMLInputElement>('ip-s4-search');
@@ -265,7 +266,8 @@ export function mountIconPipelinePage() {
   let pollTimer: number | null = null;
   let destroyed = false;
   const rawImageCache = new Map<string, HTMLImageElement>();
-  const savedAvatarDirtyKeys = new Set<string>();
+  const resetKeys = new Set<string>();
+  const dirtyKeysList = () => [...resetKeys, ...Object.keys(draftOverrides)];
 
   function ensureRawImage(url: string, onLoad: () => void): HTMLImageElement | undefined {
     if (!url) return undefined;
@@ -319,28 +321,23 @@ export function mountIconPipelinePage() {
   }
 
   function itemPreviewThumbUrl(item: PipelineQueueItem) {
-    if (!item.thumb) return '';
-    if (item.route === 'manual-queue') {
-      return `/__api/icon-pipeline/files/review-drafts/thumbs/${encodeURIComponent(item.thumb)}?v=${cacheBust}`;
-    }
-    return `/model-icons/thumbs/${encodeURIComponent(item.thumb)}?v=${cacheBust}`;
+    return item.thumb ? `/__api/icon-pipeline/files/review-drafts/thumbs/${encodeURIComponent(item.thumb)}?v=${cacheBust}` : '';
   }
 
-  function itemPreviewAvatarUrl(item: PipelineQueueItem) {
-    if (!item.avatar) return '';
-    if (item.route === 'manual-queue') {
-      return `/__api/icon-pipeline/files/review-drafts/avatars/${encodeURIComponent(item.avatar)}?v=${cacheBust}`;
-    }
-    return `/model-icons/avatars/${encodeURIComponent(item.avatar)}?v=${cacheBust}`;
+  function itemPreviewAvatarUrl(item: PipelineQueueItem, auto = false) {
+    const folder = auto && String(item.renderedBox) !== String(item.avatarBox) ? 'auto' : 'avatars';
+    return item.avatar ? `/__api/icon-pipeline/files/review-drafts/${folder}/${encodeURIComponent(item.avatar)}?v=${cacheBust}` : '';
   }
 
   function getMergedOverrides(): Record<string, PipelineOverride> {
-    return { ...serverOverrides, ...draftOverrides };
+    const merged = { ...serverOverrides, ...draftOverrides };
+    for (const key of resetKeys) delete merged[key];
+    return merged;
   }
 
   function getState(item: PipelineQueueItem) {
-    const merged = getMergedOverrides();
-    const ov = merged[item.baseKey];
+    const ov = resetKeys.has(item.baseKey) ? undefined : draftOverrides[item.baseKey] ?? serverOverrides[item.baseKey];
+    const defaults = ov?.avatarBox ? item.cropDefaults : undefined;
     return {
       avatarBox: (ov?.avatarBox ? [...ov.avatarBox] : [...(item.avatarBox || [0, 0, 128, 128])]) as [
         number,
@@ -348,10 +345,10 @@ export function mountIconPipelinePage() {
         number,
         number,
       ],
-      focus: ov?.focus ? { ...ov.focus } : { ...(item.focus || { x: 50, y: 25 }) },
-      coverScale: typeof ov?.coverScale === 'number' ? ov.coverScale : item.coverScale || 1.0,
+      focus: { ...(ov?.focus ?? defaults?.focus ?? item.focus ?? { x: 50, y: 25 }) },
+      coverScale: ov?.coverScale ?? defaults?.coverScale ?? item.coverScale ?? 1,
       isOverridden: Boolean(ov),
-      isDirty: Boolean(draftOverrides[item.baseKey]),
+      isDirty: resetKeys.has(item.baseKey) || Boolean(draftOverrides[item.baseKey]),
     };
   }
 
@@ -411,22 +408,21 @@ export function mountIconPipelinePage() {
   // ------- Step 2 Preview Renderer -------
   function renderStep2Preview() {
     if (!s2PreviewGrid) return;
-    const filtered = items.filter((m) => s2Filter === 'all' || m.route === s2Filter);
+    const filtered = items.filter((m) => !m.error && (s2Filter === 'all' || m.route === s2Filter ||
+      (s2Filter === 'override' && serverOverrides[m.baseKey])));
     s2PreviewGrid.innerHTML = '';
     if (!items.length) {
       s2PreviewGrid.innerHTML = '<div class="ip-empty-note font-mono">完成第 1 步并点击 START 后，可在此预览裁剪结果</div>';
       return;
     }
-    const slice = filtered.slice(0, 48);
-    for (const m of slice) {
+    for (const m of filtered) {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'ip-s2-card';
-      const st = getState(m);
-      const [bTxt, bCls] = badgeInfo(m, st);
-      const fx = st.focus.x;
-      const fy = st.focus.y;
-      const scale = st.coverScale;
+      const [bTxt, bCls] = badgeInfo(m, { ...getState(m), isOverridden: false, isDirty: false });
+      const fx = m.focus?.x ?? 50;
+      const fy = m.focus?.y ?? 25;
+      const scale = m.coverScale ?? 1;
       card.innerHTML = `
         <div class="ip-s2-head font-mono">
           <span>[${m.kind.toUpperCase()} #${m.index}] ${escapeHtml(m.name)}</span>
@@ -444,7 +440,7 @@ export function mountIconPipelinePage() {
               </div>
             </div>
           </div>
-          <img class="ip-s2-av-box" src="${itemPreviewAvatarUrl(m)}" loading="lazy" alt="avatar" title="128px 裁剪头像" />
+          <img class="ip-s2-av-box" src="${itemPreviewAvatarUrl(m, true)}" loading="lazy" alt="avatar" title="128px 裁剪头像" />
         </div>
         <div class="ip-s2-sub font-mono">${escapeHtml(m.method || '-')} · CONF ${m.confidenceScore ?? '-'}</div>
       `;
@@ -454,12 +450,6 @@ export function mountIconPipelinePage() {
         stepEls[3]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
       s2PreviewGrid.appendChild(card);
-    }
-    if (filtered.length > slice.length) {
-      const more = document.createElement('div');
-      more.className = 'ip-mini-more font-mono';
-      more.textContent = `当前展示前 ${slice.length} 项，完整 ${filtered.length} 项可在第 3 步查看或校准`;
-      s2PreviewGrid.appendChild(more);
     }
   }
 
@@ -479,7 +469,7 @@ export function mountIconPipelinePage() {
 
   function renderStep3Diff() {
     if (!s3DiffBox) return;
-    const dirtyKeys = Object.keys(draftOverrides);
+    const dirtyKeys = dirtyKeysList();
     const mergedCount = Object.keys(getMergedOverrides()).length;
     const hasDirty = dirtyKeys.length > 0;
     s3DiffBox.classList.toggle('has-dirty', hasDirty);
@@ -687,7 +677,6 @@ export function mountIconPipelinePage() {
   function renderStep4Preview() {
     if (!s4PreviewGrid || !s4PreviewStat) return;
     const q = s4Search.trim().toLowerCase();
-    const pruneLow = pruneLowEl?.checked !== false;
     const isFinalized = Boolean(lastStatus?.finalizedCompleted);
 
     interface Step4PreviewEntry {
@@ -708,37 +697,36 @@ export function mountIconPipelinePage() {
     let entries: Step4PreviewEntry[] = [];
     if (items.length > 0) {
       entries = items
-        .filter((m) => !m.error && (!pruneLow || m.route !== 'manual-queue' || Boolean(serverOverrides[m.baseKey])))
+        .filter((m) => !m.error && (m.route !== 'manual-queue' || Boolean(serverOverrides[m.baseKey]?.avatarBox)))
         .map((m) => {
           const p = publishedItems.find((x) => x.kind === m.kind && x.index === m.index);
           const ov = serverOverrides[m.baseKey];
-          const focus = ov?.focus ?? m.focus ?? p?.focus ?? { x: 50, y: 50 };
-          const coverScale = ov?.coverScale ?? m.coverScale ?? p?.coverScale ?? 1;
-          const focusDiff = Boolean(
-            p &&
-              (Math.abs(focus.x - p.focus.x) > 0.05 ||
-                Math.abs(focus.y - p.focus.y) > 0.05 ||
-                Math.abs(coverScale - p.coverScale) > 0.005)
-          );
-          const pendingAvatar = Boolean(ov?.avatarBox && (!isFinalized || savedAvatarDirtyKeys.has(m.baseKey)));
-          const hasPending = Boolean(!p || focusDiff || pendingAvatar || (ov && !isFinalized));
+          const defaults = ov?.avatarBox ? m.cropDefaults : undefined;
+          const focus = ov?.focus ?? defaults?.focus ?? m.focus ?? p?.focus ?? { x: 50, y: 50 };
+          const coverScale = ov?.coverScale ?? defaults?.coverScale ?? m.coverScale ?? p?.coverScale ?? 1;
+          const box = ov?.avatarBox ?? m.avatarBox;
+          const pendingAvatar = !isFinalized && String(box) !== String(m.renderedBox);
+          const hasPending = !isFinalized || !p;
           return {
             kind: m.kind,
             index: m.index,
             baseKey: m.baseKey,
             displayTitle: m.name,
             thumbName: p?.thumb || m.thumb || '',
-            thumbUrl: p ? `/model-icons/thumbs/${encodeURIComponent(p.thumb)}?v=${cacheBust}` : itemPreviewThumbUrl(m),
-            avatarUrl: p ? `/model-icons/avatars/${encodeURIComponent(p.avatar)}?v=${cacheBust}` : itemPreviewAvatarUrl(m),
+            thumbUrl: p && isFinalized ? `/model-icons/thumbs/${encodeURIComponent(p.thumb)}?v=${cacheBust}` : itemPreviewThumbUrl(m),
+            avatarUrl: p && isFinalized ? `/model-icons/avatars/${encodeURIComponent(p.avatar)}?v=${cacheBust}` : itemPreviewAvatarUrl(m),
             focus,
             coverScale,
-            avatarBox: pendingAvatar && ov?.avatarBox ? ov.avatarBox : null,
+            avatarBox: pendingAvatar && box ? box : null,
             rawUrl: itemRawUrl(m),
             hasPending,
           };
         });
-    } else {
-      entries = publishedItems.map((p) => ({
+    }
+    const included = new Set(entries.map((e) => `${e.kind}:${e.index}`));
+    for (const p of publishedItems) {
+      if (included.has(`${p.kind}:${p.index}`)) continue;
+      entries.push({
         kind: p.kind,
         index: p.index,
         baseKey: `${p.kind}-${p.index}`,
@@ -751,7 +739,7 @@ export function mountIconPipelinePage() {
         avatarBox: null,
         rawUrl: '',
         hasPending: false,
-      }));
+      });
     }
 
     const filtered = entries.filter((e) => {
@@ -767,7 +755,7 @@ export function mountIconPipelinePage() {
 
     const pendingCount = entries.filter((e) => e.hasPending).length;
     if (pendingCount > 0 || (items.length > 0 && !isFinalized)) {
-      s4PreviewStat.textContent = `待 APPLY 生效（预计输出 ${entries.length} 项，含 ${pendingCount} 项已保存校准 · 展示 ${filtered.length} 项）`;
+      s4PreviewStat.textContent = `待 APPLY 生效（预计输出 ${entries.length} 项，含 ${pendingCount} 项待应用 · 展示 ${filtered.length} 项）`;
     } else {
       s4PreviewStat.textContent = `已发布正式图标 ${entries.length} 项（当前展示 ${filtered.length} 项）`;
     }
@@ -816,6 +804,7 @@ export function mountIconPipelinePage() {
     nextFocus: { x: number; y: number },
     nextScale: number
   ) {
+    resetKeys.delete(item.baseKey);
     draftOverrides[item.baseKey] = {
       avatarBox: nextBox.map((v) => Math.round(v)) as [number, number, number, number],
       focus: {
@@ -897,7 +886,9 @@ export function mountIconPipelinePage() {
 
     // Step 2 Gating & Progress (requires Step 1 Done)
     const step2Unlocked = step1Done;
-    const step2Done = Boolean(step2Unlocked && data.queues?.items && data.queues.items.length > 0 && !isGenRunning);
+    const thresholds = data.queues?.thresholds;
+    const matching = thresholds && thresholds.high === Number(highThreshEl?.value) && thresholds.medium === Number(medThreshEl?.value);
+    const step2Done = Boolean(step2Unlocked && matching && data.queues?.items?.length && !isGenRunning);
     stepEls[2]?.classList.toggle('is-locked', !step2Unlocked);
     if (lockBanners[2]) lockBanners[2].hidden = step2Unlocked;
     if (genRunBtn) genRunBtn.disabled = !step2Unlocked || isRunning;
@@ -942,12 +933,14 @@ export function mountIconPipelinePage() {
     const merged = getMergedOverrides();
     const allItems = data.queues?.items || [];
     const lowItems = allItems.filter((m) => m.route === 'manual-queue');
-    const uncalibratedLow = lowItems.filter((m) => !merged[m.baseKey]).length;
-    const dirtyCount = Object.keys(draftOverrides).length;
+    const errors = allItems.filter((m) => m.error).length;
+    const uncalibratedLow = lowItems.filter((m) => m.error || !merged[m.baseKey]?.avatarBox).length;
+    const dirtyCount = dirtyKeysList().length;
     const canConfirmStep3 = step3Unlocked && uncalibratedLow === 0 && dirtyCount === 0;
     const step3Done = Boolean(canConfirmStep3 && (step3Confirmed || data.finalizedCompleted));
 
     stepEls[3]?.classList.toggle('is-locked', !step3Unlocked);
+    if (stepEls[3]) stepEls[3].inert = !step3Unlocked || isRunning;
     if (lockBanners[3]) lockBanners[3].hidden = step3Unlocked;
     if (saveOvrBtn) saveOvrBtn.disabled = !step3Unlocked || isRunning;
     if (s3ConfirmBtn) s3ConfirmBtn.disabled = !canConfirmStep3 || isRunning;
@@ -982,6 +975,7 @@ export function mountIconPipelinePage() {
               ? '抽查与校准已确认，第 4 步已解锁'
               : '暂无 LOW 项待调；抽查 MED 结果无误后可点击 CONFIRM';
       }
+      if (errors) s3Text = `有 ${errors} 项截图或分析失败，请查看第 2 步日志并重新执行`;
       setProgressBar(s3Fill, s3Pct, s3Meta, s3PctVal, s3Text);
       if (stateEls[3]) {
         stateEls[3].textContent = step3Done ? 'DONE' : 'REVIEW';
@@ -995,7 +989,6 @@ export function mountIconPipelinePage() {
     stepEls[4]?.classList.toggle('is-locked', !step4Unlocked);
     if (lockBanners[4]) lockBanners[4].hidden = step4Unlocked;
     if (s4FinalizeBtn) s4FinalizeBtn.disabled = !step4Unlocked || isRunning;
-    if (s4KillBtn) s4KillBtn.disabled = !isFinRunning;
     if (cleanupBtn) cleanupBtn.disabled = isRunning || !data.capturesReady;
 
     if (!step4Unlocked) {
@@ -1027,6 +1020,8 @@ export function mountIconPipelinePage() {
   }
 
   function applyStatus(data: StatusResponse) {
+    const queueChanged = data.queues?.fingerprint !== lastStatus?.queues?.fingerprint;
+    if (queueChanged) step3Confirmed = false;
     lastStatus = data;
 
     if (apiBadge) {
@@ -1051,7 +1046,7 @@ export function mountIconPipelinePage() {
     if (sumHighEl) sumHighEl.textContent = String(sum?.high ?? 0);
     if (sumMedEl) sumMedEl.textContent = String(sum?.mediumSpotCheck ?? 0);
     if (sumLowEl) sumLowEl.textContent = String(sum?.lowManualQueue ?? 0);
-    if (sumOvrEl) sumOvrEl.textContent = String(sum?.override ?? data.overridesCount ?? 0);
+    if (sumOvrEl) sumOvrEl.textContent = String(data.queues?.items?.filter(m => serverOverrides[m.baseKey]).length ?? 0);
 
     // Update step logs without stealing user scroll position when scrolled up
     const updateLogBox = (el: HTMLElement | null, text: string) => {
@@ -1071,7 +1066,7 @@ export function mountIconPipelinePage() {
     }
 
     const isRunning = job?.status === 'running';
-    const finishedNow = lastJobStatus === 'running' && !isRunning;
+    const finishedNow = !isRunning && (lastJobStatus === 'running' || (job.id !== lastJobId && job.id > 0));
 
     if (finishedNow || captures.length !== data.captures.length || (job?.id !== lastJobId && !isRunning)) {
       cacheBust = Date.now();
@@ -1083,7 +1078,7 @@ export function mountIconPipelinePage() {
       renderStep1Preview();
     }
 
-    if (finishedNow || (data.queues?.items && items.length === 0) || (job?.id !== lastJobId && !isRunning)) {
+    if (queueChanged || finishedNow || (data.queues?.items && items.length === 0) || (job?.id !== lastJobId && !isRunning)) {
       items = data.queues?.items || [];
       if (!selectedKey || !items.some((x) => x.baseKey === selectedKey)) {
         const firstQueue = items.find((x) => x.route === 'manual-queue') || items[0];
@@ -1101,10 +1096,9 @@ export function mountIconPipelinePage() {
     const nextPublishedSig = JSON.stringify(data.publishedItems || []);
     const publishedChanged = nextPublishedSig !== lastPublishedSig;
     if (finishedNow && job?.task === 'finalize' && job.status === 'done') {
-      savedAvatarDirtyKeys.clear();
       cacheBust = Date.now();
     }
-    if (finishedNow || publishedChanged || overridesChanged) {
+    if (queueChanged || finishedNow || publishedChanged || overridesChanged) {
       lastPublishedSig = nextPublishedSig;
       publishedItems = data.publishedItems || [];
       renderStep4Preview();
@@ -1306,7 +1300,6 @@ export function mountIconPipelinePage() {
         stage: 'generate',
         highThreshold: Number(highThreshEl?.value || 0.78),
         mediumThreshold: Number(medThreshEl?.value || 0.48),
-        pruneLow: pruneLowEl?.checked !== false,
       }),
     });
     const data = await res.json();
@@ -1322,7 +1315,6 @@ export function mountIconPipelinePage() {
   };
   capKillBtn?.addEventListener('click', killActiveJob);
   genKillBtn?.addEventListener('click', killActiveJob);
-  s4KillBtn?.addEventListener('click', killActiveJob);
 
   // Step 1 & 2 & 4 Preview filters
   s1PreviewFilterBar?.addEventListener('click', (e) => {
@@ -1346,13 +1338,15 @@ export function mountIconPipelinePage() {
     renderStep4Preview();
   });
 
-  pruneLowEl?.addEventListener('change', () => {
-    renderStep4Preview();
-  });
+  for (const input of [highThreshEl, medThreshEl]) {
+    input?.addEventListener('input', () => {
+      step3Confirmed = false;
+      if (lastStatus) updateStepProgressAndLocks(lastStatus);
+    });
+  }
 
   // Step 3 Save & Confirm
   saveOvrBtn?.addEventListener('click', async () => {
-    const dirtyKeys = Object.keys(draftOverrides);
     const merged = getMergedOverrides();
     const res = await fetch('/__api/icon-pipeline/overrides', {
       method: 'POST',
@@ -1364,9 +1358,9 @@ export function mountIconPipelinePage() {
       showToast(data.error || '保存失败', true);
       return;
     }
-    for (const k of dirtyKeys) savedAvatarDirtyKeys.add(k);
+    resetKeys.clear();
     draftOverrides = {};
-    serverOverrides = merged;
+    serverOverrides = data.overrides ?? merged;
     lastOverridesSig = JSON.stringify(serverOverrides);
     renderStep2Preview();
     renderQueue();
@@ -1392,7 +1386,6 @@ export function mountIconPipelinePage() {
         stage: 'finalize',
         highThreshold: Number(highThreshEl?.value || 0.78),
         mediumThreshold: Number(medThreshEl?.value || 0.48),
-        pruneLow: pruneLowEl?.checked !== false,
       }),
     });
     const data = await res.json();
@@ -1409,6 +1402,8 @@ export function mountIconPipelinePage() {
     else {
       captures = [];
       items = [];
+      draftOverrides = {};
+      resetKeys.clear();
       selectedKey = '';
       step3Confirmed = false;
       renderStep1Preview();
@@ -1492,7 +1487,7 @@ export function mountIconPipelinePage() {
   resetItemBtn?.addEventListener('click', () => {
     if (!selectedKey) return;
     delete draftOverrides[selectedKey];
-    delete serverOverrides[selectedKey];
+    if (serverOverrides[selectedKey]) resetKeys.add(selectedKey);
     step3Confirmed = false;
     renderQueue();
     syncActiveUI();

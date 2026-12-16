@@ -35,10 +35,16 @@
 ## 3. 模型图标流水线（`/icon-pipeline`）
 
 - **4 步串行流程**（`STEP 01 CAPTURE` → `02 AUTO CROP & SCORE` → `03 CALIBRATE & INSPECT` → `04 FINALIZE & PUBLISH`）：
-  1. **Capture**：截取 1024×1024 透明原图与眼部/面部骨骼元数据至 `.tmp-model-captures/`（已忽略不入库）。
-  2. **Auto Crop & Score**：结合轮廓与朝向裁剪头像，计算 `Alpha` 视觉重心并按置信度分类：`High` 自动生成、`Medium` 自动生成+待抽查、`Low` 仅入人工队列。
-  3. **Calibrate**：浏览器工作台支持拖动/缩放蓝色头像框、独立调节立绘焦点与 `coverScale`、`APPROVE` 单项确认，`SAVE` 落盘 `scripts/model-icon-overrides.json` 后可立即在 Step 04 预演（带 `PENDING` 徽标与实时裁剪头像）。
-  4. **Apply / Cleanup**：执行 `finalize` 生成正式 `public/model-icons/{avatars,thumbs}/*.webp` 并更新 `src/data/model-icons.json`；结束后可点 `CLEANUP` 清理临时目录。
+  1. **Capture** 在连续帧可见范围稳定后截取 1024×1024 透明原图与元数据。指定编号会合并到已有清单。`--resume` 检查模型配置及文件名、大小、修改时间。旧缓存首次需要重拍，动画姿态可能变化，重拍后请检查已有校准框。
+  2. **Auto Crop & Score** 仅写入 `.tmp-model-captures/`。按 PNG 内容、元数据和算法版本复用分析，按图像和裁剪参数复用 WebP。HIGH、MED、LOW 按自动评分统计，OVR 表示其中有人工记录的项目。更改阈值后需重新运行本步。
+  3. **Calibrate** 可分别编辑头像框、焦点和 `coverScale`。`APPROVE` 确认单项，`SAVE` 将编辑或重置结果写入 `scripts/model-icon-overrides.json`。LOW 项必须保存有效头像框。错误项须重新截图或修复输入。
+  4. **Apply / Cleanup** 仅 `--stage finalize` 发布。先校验预览指纹和模型身份，再按类型及编号合并，保留未参与生成的已有条目。逐文件原子替换，最后写入 `src/data/model-icons.json`，写入异常时回滚。发布期间不可强制停止。`CLEANUP` 会删除整个缓存目录及其中的评测报告。
+
+### 本地回归
+
+- Python 依赖为 NumPy 和 Pillow，可选 SciPy 加速八连通域扩散。`python -B scripts/test_model_icons.py` 在临时目录检查透明度、连通域、缓存、错误输入与发布回滚。
+- Step 02 后运行 `python -B scripts/evaluate-model-icons.py --output .tmp-model-captures/baseline.json`。修改算法并使用同一批截图重新生成后，运行 `python -B scripts/evaluate-model-icons.py --baseline .tmp-model-captures/baseline.json`。
+- `.tmp-model-captures/evaluation.json` 记录自动框与已保存人工框的 IoU、按人工框边长归一化的中心及尺寸误差、焦点距离（百分点）、缩放差值和改善/退化列表。仅比较有对应标注的样本，人工构图偏好不能代表独立测试集准确率。
 
 ## 4. 关键防坑备忘
 
@@ -50,7 +56,7 @@
 
 ## 5. 后续待办
 
-- 跑通全部 147 个模型图标 `APPLY` 生成与人工队列复核；
+- 复核新算法的退化样本及未校准模型，确认后再执行 `APPLY`。
 - 完成亮色主题与移动端（`<= 860px`）全站巡检；
 - 清理历史文章 KaTeX 告警（如 `行测.md`）；
 - 为 `cdn.wdream.site` 配置 Cloudflare Edge `Cache Rules`（将 `CF-Cache: DYNAMIC` 改为可缓存）。

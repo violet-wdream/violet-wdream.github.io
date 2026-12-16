@@ -84,7 +84,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               </div>
               <label class="ip-check">
                 <input type="checkbox" id="ip-capture-resume" checked />
-                <span>跳过已有截图，仅补充未截取的模型</span>
+                <span>复用资源指纹一致的截图，旧版缓存首次需重新截取</span>
               </label>
             </div>
             <div class="ip-btn-row font-mono">
@@ -150,10 +150,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                 <input id="ip-med-thresh" type="number" min="0.05" max="0.95" step="0.02" value="0.48" />
               </label>
             </div>
-            <label class="ip-check font-mono">
-              <input type="checkbox" id="ip-prune-low" checked />
-              <span>低可靠度（LOW）结果暂不直接发布，留待第 3 步手动校准</span>
-            </label>
+            <div class="ip-check font-mono">
+              <span>仅生成预览。分级按自动裁剪结果统计，LOW 项需在第 3 步确认头像框。</span>
+            </div>
             <div class="ip-btn-row font-mono">
               <button type="button" id="ip-run-generate" class="btn ip-btn-accent" disabled>START</button>
               <button type="button" id="ip-kill-s2" class="btn" disabled>STOP</button>
@@ -169,7 +168,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
           <div class="ip-step-preview-col">
             <div class="ip-preview-bar font-mono">
-              <span>自动生成结果预览（点击卡片可前往第 3 步微调）</span>
+              <span>自动裁剪预览（不含人工校准，点击查看定稿）</span>
               <div id="ip-s2-filter" class="ip-mini-filters">
                 <button type="button" class="ip-btn active" data-s2f="all">ALL</button>
                 <button type="button" class="ip-btn" data-s2f="auto">HIGH</button>
@@ -181,7 +180,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             <div id="ip-s2-preview-grid" class="ip-s2-preview-grid"></div>
           </div>
         </div>
-        <pre id="ip-s2-log" class="ip-log-box font-mono">等待运行第 2 步...</pre>
+        <pre id="ip-s2-log" class="ip-log-box font-mono">当前会话暂无裁剪日志</pre>
       </section>
 
       <div class="ip-connector font-mono">▼ NEXT // STEP 03</div>
@@ -400,7 +399,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <div class="ip-step-ctrl-col">
             <div class="ip-btn-row font-mono">
               <button type="button" id="ip-finalize-btn" class="btn ip-btn-accent" disabled>APPLY</button>
-              <button type="button" id="ip-kill-s4" class="btn" disabled>STOP</button>
               <button type="button" id="ip-cleanup-btn" class="btn" disabled>CLEANUP</button>
             </div>
           </div>
@@ -480,11 +478,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
   .ip-toast {
     font-size: 11px;
-    color: #22c55e;
+    color: var(--accent-text);
   }
 
   .ip-toast.is-err {
-    color: #ef4444;
+    color: var(--text);
   }
 
   .ip-offline {
@@ -592,8 +590,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   .ip-step-state[data-state='done'] {
-    border-color: #22c55e;
-    color: #22c55e;
+    border-color: var(--accent-line);
+    color: var(--accent-text);
   }
 
   .ip-lock-banner {
@@ -698,7 +696,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   :global(.ip-mini-card.is-err) {
-    border-color: #ef4444;
+    border-color: var(--text);
   }
 
   :global(.ip-mini-thumb) {
@@ -954,13 +952,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   .ip-btn-ok {
-    border-color: #22c55e;
-    color: #22c55e;
+    border-color: var(--accent-line);
+    color: var(--accent-text);
   }
 
   .ip-btn-ok:hover:not(:disabled) {
-    background-color: #22c55e;
-    color: #05150a;
+    background-color: var(--accent);
+    color: var(--accent-fg);
   }
 
   .ip-summary-row {
@@ -971,9 +969,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     color: var(--text-muted);
   }
 
-  .ip-summary-row .is-ok { color: #22c55e; }
-  .ip-summary-row .is-med { color: #38bdf8; }
-  .ip-summary-row .is-low { color: #ef4444; }
+  .ip-summary-row .is-ok { color: var(--accent-text); }
+  .ip-summary-row .is-med { color: var(--text-secondary); }
+  .ip-summary-row .is-low { color: var(--text); font-weight: 700; }
   .ip-summary-row .is-ovr { color: var(--accent-text); }
 
   .ip-log-box {
@@ -1088,19 +1086,19 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   .ip-hero-save {
-    background-color: rgba(34, 197, 94, 0.1);
-    color: #22c55e;
-    border: 1px solid #22c55e;
+    background-color: var(--accent-soft);
+    color: var(--accent-text);
+    border: 1px solid var(--accent-line);
   }
 
   .ip-hero-save:hover:not(:disabled) {
-    background-color: #22c55e;
-    color: #05150a;
+    background-color: var(--accent);
+    color: var(--accent-fg);
   }
 
   .ip-hero-save.has-dirty:not(:disabled) {
-    background-color: #22c55e;
-    color: #05150a;
+    background-color: var(--accent);
+    color: var(--accent-fg);
   }
 
   .ip-hero-confirm {
@@ -1258,9 +1256,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
 
-  :global(.b-high) { color: #22c55e; }
-  :global(.b-medium) { color: #38bdf8; }
-  :global(.b-low) { color: #ef4444; }
+  :global(.b-high) { color: var(--accent-text); }
+  :global(.b-medium) { color: var(--text-secondary); }
+  :global(.b-low) {
+    background-color: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
   :global(.b-override) { color: var(--accent-text); }
 
   .ip-wb-main {
@@ -1327,8 +1329,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
   .ip-crop-box {
     position: absolute;
-    border: 2px solid #22bbff;
-    background-color: rgba(34, 187, 255, 0.08);
+    border: 2px solid var(--accent);
+    background-color: var(--accent-soft);
     cursor: move;
     box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.34);
   }
@@ -1342,8 +1344,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     position: absolute;
     width: 11px;
     height: 11px;
-    background-color: #22bbff;
-    border: 1px solid #04131c;
+    background-color: var(--accent);
+    border: 1px solid var(--accent-fg);
   }
 
   .ip-crop-handle[data-corner='nw'] { top: -6px; left: -6px; cursor: nwse-resize; }
@@ -1356,8 +1358,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     width: 24px;
     height: 24px;
     margin: -12px 0 0 -12px;
-    border: 2px solid #ffee00;
-    background-color: rgba(255, 238, 0, 0.2);
+    border: 2px solid var(--accent);
+    background-color: var(--accent-soft);
     cursor: grab;
     z-index: 4;
   }
@@ -1366,7 +1368,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .ip-reticle::after {
     content: '';
     position: absolute;
-    background-color: #ffee00;
+    background-color: var(--accent);
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
@@ -1414,12 +1416,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .ip-av-lg {
     width: 128px;
     height: 128px;
-    border-color: #22bbff;
+    border-color: var(--accent);
     transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
   }
 
   .ip-av-lg.is-flash {
-    border-color: #22c55e;
+    border-color: var(--accent-line);
     animation: ip-av-pulse 0.55s var(--ease);
   }
 
@@ -1430,18 +1432,18 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
     40% {
       transform: scale(1.03);
-      border-color: #22c55e;
+      border-color: var(--accent-line);
     }
     100% {
       transform: scale(1);
-      border-color: #22bbff;
+      border-color: var(--accent);
     }
   }
 
   .ip-btn-ok.is-approved-flash {
-    background-color: #22c55e;
-    color: #05150a;
-    border-color: #22c55e;
+    background-color: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent-line);
     animation: ip-approve-pop 0.65s var(--ease);
   }
 
