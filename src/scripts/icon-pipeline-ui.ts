@@ -68,6 +68,19 @@ interface PublishedIconItem extends CatalogItem {
   coverScale: number;
 }
 
+interface Scope {
+  mode: string;
+  group: string;
+  l2d: string;
+  spine: string;
+}
+
+interface BatchPlan {
+  selected: string[];
+  counts: { added: number; changed: number; initial: number };
+  available: number;
+}
+
 interface StatusResponse {
   devApiOnline: boolean;
   assetsExists: boolean;
@@ -81,6 +94,7 @@ interface StatusResponse {
   overrides: Record<string, PipelineOverride>;
   queues: {
     fingerprint: string;
+    scope: Scope;
     thresholds?: { high: number; medium: number };
     summary?: {
       total: number;
@@ -95,6 +109,7 @@ interface StatusResponse {
   finalizedCompleted: boolean;
   job: {
     id: number;
+    batch?: { scope: Scope; thresholds: { high: number; medium: number } };
     task: 'capture' | 'generate' | 'finalize' | null;
     status: 'idle' | 'running' | 'done' | 'error' | 'killed';
     exitCode: number | null;
@@ -147,26 +162,30 @@ export function mountIconPipelinePage() {
   const offlineBanner = $<HTMLElement>('ip-offline-banner');
   const toastEl = $<HTMLElement>('ip-toast');
 
-  // Step containers & badges
-  const stepEls = {
-    1: $<HTMLElement>('ip-step-1'),
-    2: $<HTMLElement>('ip-step-2'),
-    3: $<HTMLElement>('ip-step-3'),
-    4: $<HTMLElement>('ip-step-4'),
-  };
-  const stateEls = {
-    1: $<HTMLElement>('ip-s1-state'),
-    2: $<HTMLElement>('ip-s2-state'),
-    3: $<HTMLElement>('ip-s3-state'),
-    4: $<HTMLElement>('ip-s4-state'),
-  };
-  const lockBanners = {
-    2: $<HTMLElement>('ip-s2-lock'),
-    3: $<HTMLElement>('ip-s3-lock'),
-    4: $<HTMLElement>('ip-s4-lock'),
-  };
+  const captureState = $<HTMLElement>('ip-s1-state')!;
+  const reviewStep = $<HTMLElement>('ip-step-2')!;
+  const outputStep = $<HTMLElement>('ip-step-3')!;
+  const reviewState = $<HTMLElement>('ip-s3-state')!;
+  const outputState = $<HTMLElement>('ip-s4-state')!;
+  const controls = $<HTMLElement>('ip-workflow')!;
+  const inspect = $<HTMLElement>('ip-resources');
+  const viewButtons = [$<HTMLButtonElement>('ip-show-workflow'), $<HTMLButtonElement>('ip-show-resources')];
+  function setWorkspace(showResources: boolean) {
+    if (!inspect) return;
+    inspect.hidden = !showResources;
+    controls.hidden = showResources;
+    viewButtons.forEach((btn, i) => btn?.setAttribute('aria-pressed', String(showResources === (i === 1))));
+  }
+  viewButtons.forEach((btn, i) => btn?.addEventListener('click', () => {
+    setWorkspace(i === 1);
+    const url = new URL(location.href);
+    url.hash = i === 1 ? 'resources' : '';
+    history.replaceState(history.state, '', url);
+  }));
+  setWorkspace(location.hash === '#resources');
 
-  // Step 1 controls & preview
+  const planEl = $<HTMLElement>('ip-plan')!;
+  const batchGroup = $<HTMLSelectElement>('ip-group')!;
   const s1Fill = $<HTMLElement>('ip-s1-fill');
   const s1Pct = $<HTMLElement>('ip-s1-pct');
   const s1Meta = $<HTMLElement>('ip-s1-meta');
@@ -182,15 +201,9 @@ export function mountIconPipelinePage() {
   const s1PreviewGrid = $<HTMLElement>('ip-s1-preview-grid');
   const s1PreviewStat = $<HTMLElement>('ip-s1-preview-stat');
 
-  // Step 2 controls & preview
-  const s2Fill = $<HTMLElement>('ip-s2-fill');
-  const s2Pct = $<HTMLElement>('ip-s2-pct');
-  const s2Meta = $<HTMLElement>('ip-s2-meta');
+  // Automatic crop preview
   const highThreshEl = $<HTMLInputElement>('ip-high-thresh');
   const medThreshEl = $<HTMLInputElement>('ip-med-thresh');
-  const genRunBtn = $<HTMLButtonElement>('ip-run-generate');
-  const genKillBtn = $<HTMLButtonElement>('ip-kill-s2');
-  const s2LogEl = $<HTMLElement>('ip-s2-log');
   const sumTotalEl = $<HTMLElement>('ip-sum-total');
   const sumHighEl = $<HTMLElement>('ip-sum-high');
   const sumMedEl = $<HTMLElement>('ip-sum-med');
@@ -199,23 +212,17 @@ export function mountIconPipelinePage() {
   const s2PreviewFilterBar = $<HTMLElement>('ip-s2-filter');
   const s2PreviewGrid = $<HTMLElement>('ip-s2-preview-grid');
 
-  // Step 3 calibration workbench & confirmation
+  // Calibration workbench & confirmation
   const s3Fill = $<HTMLElement>('ip-s3-fill');
   const s3Pct = $<HTMLElement>('ip-s3-pct');
   const s3Meta = $<HTMLElement>('ip-s3-meta');
-  const s3ConfirmBtn = $<HTMLButtonElement>('ip-s3-confirm-btn');
   const filterBar = $<HTMLElement>('ip-filter-bar');
   const searchInput = $<HTMLInputElement>('ip-search');
-  const s1Group = $<HTMLSelectElement>('ip-s1-group');
-  const s2Group = $<HTMLSelectElement>('ip-s2-group');
-  const queueGroup = $<HTMLSelectElement>('ip-group');
-  const s4Group = $<HTMLSelectElement>('ip-s4-group');
   const queueStatEl = $<HTMLElement>('ip-queue-stat');
   const queueListEl = $<HTMLElement>('ip-queue-list');
   const gridViewEl = $<HTMLElement>('ip-grid-view');
   const workbenchEl = $<HTMLElement>('ip-workbench-wrap');
   const toggleViewBtn = $<HTMLButtonElement>('ip-toggle-view');
-  const toggleViewLabel = $<HTMLElement>('ip-toggle-view-label');
   const toggleViewIcon = $<SVGElement>('ip-toggle-view-icon');
 
   const stageEl = $<HTMLElement>('ip-stage');
@@ -250,7 +257,7 @@ export function mountIconPipelinePage() {
   const saveOvrBtn = $<HTMLButtonElement>('ip-save-ovr-btn');
   const s3DiffBox = $<HTMLElement>('ip-s3-diff');
 
-  // Step 4 finalize & final preview
+  // Finalize & final preview
   const s4Fill = $<HTMLElement>('ip-s4-fill');
   const s4Pct = $<HTMLElement>('ip-s4-pct');
   const s4Meta = $<HTMLElement>('ip-s4-meta');
@@ -267,7 +274,12 @@ export function mountIconPipelinePage() {
   let publishedItems: PublishedIconItem[] = [];
   let serverOverrides: Record<string, PipelineOverride> = {};
   let draftOverrides: Record<string, PipelineOverride> = {};
-  let step3Confirmed = false;
+  let reviewConfirmed = false;
+  let plan: BatchPlan | null = null;
+  let pendingRequest = false;
+  let planRequest = 0;
+  let lastBatchKey = '';
+  let initialized = false;
   let s1Filter: 'all' | 'live2d' | 'spine' | 'error' = 'all';
   let s2Filter: 'all' | 'auto' | 'spot-check' | 'manual-queue' | 'override' = 'all';
   let s4Search = '';
@@ -418,7 +430,6 @@ export function mountIconPipelinePage() {
   function renderStep1Preview() {
     if (!s1PreviewGrid || !s1PreviewStat) return;
     const filtered = captures.filter((c) => {
-      if (s1Group?.value && c.group !== s1Group.value) return false;
       if (s1Filter === 'error') return Boolean(c.error);
       if (s1Filter === 'all') return true;
       return c.kind === s1Filter;
@@ -427,7 +438,7 @@ export function mountIconPipelinePage() {
     const errCount = captures.filter((c) => Boolean(c.error)).length;
     s1PreviewStat.textContent = captures.length
       ? `已截取 ${okCount} 个模型（${errCount} 异常）· 展示 ${filtered.length} 项`
-      : '暂无截图结果，点击 START 开始截取';
+      : '本批暂无截图';
 
     s1PreviewGrid.innerHTML = '';
     const slice = filtered.slice(0, 60);
@@ -453,20 +464,24 @@ export function mountIconPipelinePage() {
     if (filtered.length > slice.length) {
       const more = document.createElement('div');
       more.className = 'ip-mini-more font-mono';
-      more.textContent = `还有 ${filtered.length - slice.length} 项已截取，可切换筛选或进入第 3 步查看全部`;
+      more.textContent = `还有 ${filtered.length - slice.length} 项已截取，可切换筛选或进入第 2 步查看全部`;
       s1PreviewGrid.appendChild(more);
     }
   }
 
-  // ------- Step 2 Preview Renderer -------
+  // ------- Auto crop preview -------
   function renderStep2Preview() {
     if (!s2PreviewGrid) return;
-    const filtered = items.filter((m) => !m.error && (!s2Group?.value || m.group === s2Group.value)
+    const filtered = items.filter((m) => !m.error
       && (s2Filter === 'all' || m.route === s2Filter ||
       (s2Filter === 'override' && serverOverrides[m.baseKey])));
     s2PreviewGrid.innerHTML = '';
-    if (!items.length) {
-      s2PreviewGrid.innerHTML = '<div class="ip-empty-note font-mono">完成第 1 步并点击 START 后，可在此预览裁剪结果</div>';
+    if (!filtered.length) {
+      const note = document.createElement('div');
+      note.className = 'ip-empty-note font-mono';
+      note.textContent = !items.length ? '运行后可在这里查看裁剪结果。'
+        : items.every(item => item.error) ? '本批模型处理失败，请查看运行日志。' : '当前筛选下没有模型。';
+      s2PreviewGrid.appendChild(note);
       return;
     }
     for (const m of filtered) {
@@ -499,27 +514,27 @@ export function mountIconPipelinePage() {
         <div class="ip-s2-sub font-mono">${escapeHtml(m.method || '-')} · CONF ${m.confidenceScore ?? '-'}</div>
       `;
       card.addEventListener('click', () => {
-        if (stepEls[3]?.classList.contains('is-locked')) return;
+        if (reviewStep.classList.contains('is-locked')) return;
         if (!getFilteredItems().includes(m)) {
-          if (queueGroup) queueGroup.value = s2Group?.value || '';
           if (searchInput) searchInput.value = '';
           searchTerm = '';
           setQueueFilter('all');
         }
         setViewMode(false);
         selectItem(m.baseKey);
-        stepEls[3]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        reviewStep.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
       s2PreviewGrid.appendChild(card);
     }
   }
 
-  // ------- Step 3 Workbench Renderer -------
+  // ------- Calibration workbench -------
   function setViewMode(gridOn: boolean) {
     workbenchEl?.classList.toggle('is-grid', gridOn);
     toggleViewBtn?.classList.toggle('is-grid-active', gridOn);
-    if (toggleViewLabel) {
-      toggleViewLabel.textContent = gridOn ? 'VIEW: STAGE' : 'VIEW: GRID';
+    if (toggleViewBtn) {
+      toggleViewBtn.title = gridOn ? '切换到单图精调' : '切换到网格视图';
+      toggleViewBtn.setAttribute('aria-label', toggleViewBtn.title);
     }
     if (toggleViewIcon) {
       toggleViewIcon.innerHTML = gridOn
@@ -531,25 +546,20 @@ export function mountIconPipelinePage() {
   function renderStep3Diff() {
     if (!s3DiffBox) return;
     const dirtyKeys = dirtyKeysList();
-    const mergedCount = Object.keys(getMergedOverrides()).length;
+    const merged = getMergedOverrides();
+    const mergedCount = items.filter(item => merged[item.baseKey]).length;
     const hasDirty = dirtyKeys.length > 0;
     s3DiffBox.classList.toggle('has-dirty', hasDirty);
-    saveOvrBtn?.classList.toggle('has-dirty', hasDirty);
     if (!hasDirty) {
-      s3DiffBox.textContent = `当前已生效校准记录 ${mergedCount} 条，暂无未保存改动`;
+      s3DiffBox.textContent = mergedCount ? `已保存 ${mergedCount} 项校准` : items.length ? '本批未做手动调整' : '';
       return;
     }
-    s3DiffBox.textContent = `有 ${dirtyKeys.length} 项修改尚未保存: ${dirtyKeys.join(', ')}`;
-  }
-
-  function inQueueGroup(item: PipelineQueueItem) {
-    return !queueGroup?.value || item.group === queueGroup.value;
+    s3DiffBox.textContent = `${dirtyKeys.length} 项改动待保存`;
   }
 
   function getFilteredItems() {
     const q = searchTerm.trim().toLowerCase();
     return items.filter((item) => {
-      if (!inQueueGroup(item)) return false;
       const st = getState(item);
       const effRoute = st.isOverridden ? 'override' : item.route;
       const okFilter =
@@ -584,7 +594,7 @@ export function mountIconPipelinePage() {
     queueStatEl.textContent = `${filtered.length} / ${items.length}`;
 
     const merged = getMergedOverrides();
-    const groupItems = items.filter(inQueueGroup);
+    const groupItems = items;
     const counts = {
       all: groupItems.length,
       low: groupItems.filter((x) => !merged[x.baseKey] && x.route === 'manual-queue').length,
@@ -650,7 +660,9 @@ export function mountIconPipelinePage() {
           <div class="ip-g-cover"><img src="${tUrl}" loading="lazy" style="object-position:${st.focus.x}% ${st.focus.y}%;transform-origin:${st.focus.x}% ${st.focus.y}%;transform:scale(${st.coverScale})" alt="cover" /></div>
           <img src="${aUrl}" loading="lazy" alt="avatar" />
         </div>
-        <div class="ip-grid-sub">${escapeHtml(item.method || '')} · crop [${st.avatarBox.join(',')}]</div>
+        <div class="ip-grid-sub font-mono">
+          <span>THUMB</span><span>COVER</span><span>AVATAR</span>
+        </div>
       `;
       card.addEventListener('click', () => {
         setViewMode(false);
@@ -662,14 +674,34 @@ export function mountIconPipelinePage() {
 
   function syncActiveUI() {
     const item = items.find((x) => x.baseKey === selectedKey);
+    for (const button of [approveBtn, resetItemBtn]) {
+      if (button) button.disabled = !item || !!item.error;
+    }
     if (!item || item.error) {
+      for (const canvas of [avLg, avSm, posterMini]) {
+        canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      for (const el of [posterName, posterSub, telemetryEl, activeKeyEl, scaleReadout]) {
+        if (el) el.textContent = '';
+      }
+      for (const field of [inX0, inY0, inSize, inFx, inFy, inScale, inScaleRange]) {
+        if (field) field.value = '';
+      }
+      if (activeBadgeEl) {
+        activeBadgeEl.textContent = item ? 'ERR' : '–';
+        activeBadgeEl.className = 'ip-badge';
+      }
+      if (stageEmptyEl) stageEmptyEl.textContent = item?.error || 'NO RENDER // 请先完成第 1 步';
       if (activeTitleEl) activeTitleEl.textContent = item ? `${item.name} (ERROR)` : '暂未加载模型队列';
       if (stageEmptyEl) stageEmptyEl.hidden = false;
       if (stageImg) stageImg.hidden = true;
       if (rawGuideEl) rawGuideEl.hidden = true;
       if (cropBoxEl) cropBoxEl.hidden = true;
       if (reticleEl) reticleEl.hidden = true;
-      if (posterBg) posterBg.hidden = true;
+      if (posterBg) {
+        posterBg.hidden = true;
+        posterBg.removeAttribute('src');
+      }
       return;
     }
     if (stageEmptyEl) stageEmptyEl.hidden = true;
@@ -677,7 +709,6 @@ export function mountIconPipelinePage() {
     if (rawGuideEl) rawGuideEl.hidden = false;
     if (cropBoxEl) cropBoxEl.hidden = false;
     if (reticleEl) reticleEl.hidden = false;
-    if (posterBg) posterBg.hidden = false;
 
     const st = getState(item);
     const [x0, y0, x1] = st.avatarBox;
@@ -725,7 +756,12 @@ export function mountIconPipelinePage() {
     if (scaleReadout) scaleReadout.textContent = Number(st.coverScale).toFixed(2);
 
     if (posterBg) {
-      posterBg.src = itemPreviewThumbUrl(item);
+      const thumb = itemPreviewThumbUrl(item);
+      if (posterBg.getAttribute('src') !== thumb) {
+        posterBg.hidden = true;
+        if (thumb) posterBg.src = thumb;
+        else posterBg.removeAttribute('src');
+      }
       posterBg.style.objectPosition = `${st.focus.x}% ${st.focus.y}%`;
       posterBg.style.transformOrigin = `${st.focus.x}% ${st.focus.y}%`;
       posterBg.style.transform = `scale(${st.coverScale})`;
@@ -747,7 +783,7 @@ export function mountIconPipelinePage() {
     drawAvatarCanvases(item, st.avatarBox);
   }
 
-  // ------- Step 4 Final Output Preview Renderer -------
+  // ------- Publication preview -------
   function renderStep4Preview() {
     if (!s4PreviewGrid || !s4PreviewStat) return;
     const q = s4Search.trim().toLowerCase();
@@ -797,28 +833,7 @@ export function mountIconPipelinePage() {
           };
         });
     }
-    const included = new Set(entries.map((e) => `${e.kind}:${e.id ?? e.index}`));
-    for (const p of publishedItems) {
-      if (included.has(`${p.kind}:${p.id ?? p.index}`)) continue;
-      entries.push({
-        kind: p.kind,
-        index: p.index,
-        group: p.group,
-        baseKey: `${p.kind}-${p.index}`,
-        displayTitle: p.name ?? `[${p.kind.toUpperCase()} #${p.index}]`,
-        thumbName: p.thumb,
-        thumbUrl: `/model-icons/thumbs/${encodeURIComponent(p.thumb)}?v=${cacheBust}`,
-        avatarUrl: `/model-icons/avatars/${encodeURIComponent(p.avatar)}?v=${cacheBust}`,
-        focus: p.focus,
-        coverScale: p.coverScale,
-        avatarBox: null,
-        rawUrl: '',
-        hasPending: false,
-      });
-    }
-
     const filtered = entries.filter((e) => {
-      if (s4Group?.value && e.group !== s4Group.value) return false;
       if (!q) return true;
       return (
         e.displayTitle.toLowerCase().includes(q) ||
@@ -829,12 +844,8 @@ export function mountIconPipelinePage() {
       );
     });
 
-    const pendingCount = entries.filter((e) => e.hasPending).length;
-    if (pendingCount > 0 || (items.length > 0 && !isFinalized)) {
-      s4PreviewStat.textContent = `待 APPLY 生效（预计输出 ${entries.length} 项，含 ${pendingCount} 项待应用 · 展示 ${filtered.length} 项）`;
-    } else {
-      s4PreviewStat.textContent = `已发布正式图标 ${entries.length} 项（当前展示 ${filtered.length} 项）`;
-    }
+    s4PreviewStat.textContent = !items.length ? '本批暂无预览' :
+      `${batchGroup.value || '全部分组'} · 本批 ${items.length} 项 · ${isFinalized ? '已生成' : '待生成'} ${entries.length} 项`;
 
     s4PreviewGrid.innerHTML = '';
     const slice = filtered.slice(0, 60);
@@ -889,7 +900,7 @@ export function mountIconPipelinePage() {
       },
       coverScale: Number(Math.max(1, Math.min(2.5, nextScale)).toFixed(2)),
     };
-    step3Confirmed = false;
+    reviewConfirmed = false;
     syncActiveUI();
     renderStep3Diff();
     if (lastStatus) updateStepProgressAndLocks(lastStatus);
@@ -927,179 +938,133 @@ export function mountIconPipelinePage() {
     syncActiveUI();
   }
 
-  // ------- Sequential Gating & Per-Step Progress Calculator -------
-  function updateStepProgressAndLocks(data: StatusResponse) {
-    const job = data.job;
-    const isRunning = job?.status === 'running';
-    const isCapRunning = isRunning && job.task === 'capture';
-    const isGenRunning = isRunning && job.task === 'generate';
-    const isFinRunning = isRunning && job.task === 'finalize';
+  function scope(): Scope {
+    const mode = capModeEl!.value;
+    const list = (field: HTMLInputElement | null) => {
+      const value = mode === 'custom' ? field!.value.trim() : '';
+      if (!/^\d+(?:\s*,\s*\d+)*$/.test(value)) return value;
+      return [...new Set(value.split(',').map(Number))].join(',');
+    };
+    return { mode, group: batchGroup.value, l2d: list(capL2dEl), spine: list(capSpineEl) };
+  }
 
-    // Step 1 State
-    const step1Done = Boolean(data.capturesReady && data.captures.length > 0 && !isCapRunning);
-    if (isCapRunning) {
-      const p = job.progress;
-      setProgressBar(s1Fill, s1Pct, s1Meta, p.percent, `正在截取 ${p.completed}/${p.total} (${p.label})`);
-      if (stateEls[1]) {
-        stateEls[1].textContent = 'RUNNING';
-        stateEls[1].dataset.state = 'running';
-      }
-    } else if (step1Done) {
-      setProgressBar(s1Fill, s1Pct, s1Meta, 100, `已完成截取（${data.rawCount} 张原图 · ${data.captures.length} 条记录）`);
-      if (stateEls[1]) {
-        stateEls[1].textContent = 'DONE';
-        stateEls[1].dataset.state = 'done';
-      }
-    } else {
-      setProgressBar(s1Fill, s1Pct, s1Meta, 0, `等待开始（共 ${data.expectedTotal} 个模型）`);
-      if (stateEls[1]) {
-        stateEls[1].textContent = 'READY';
-        stateEls[1].dataset.state = 'ready';
-      }
-    }
-    if (capRunBtn) capRunBtn.disabled = isRunning || !data.assetsExists;
-    if (capKillBtn) capKillBtn.disabled = !isCapRunning;
+  function batchMatches(data: StatusResponse) {
+    const q = data.queues;
+    const requested = scope();
+    return q && Object.keys(requested).every(key => requested[key as keyof Scope] === q.scope[key as keyof Scope])
+      && q.thresholds?.high === Number(highThreshEl?.value) && q.thresholds.medium === Number(medThreshEl?.value);
+  }
 
-    // Step 2 Gating & Progress (requires Step 1 Done)
-    const step2Unlocked = step1Done;
-    const thresholds = data.queues?.thresholds;
-    const matching = thresholds && thresholds.high === Number(highThreshEl?.value) && thresholds.medium === Number(medThreshEl?.value);
-    const step2Done = Boolean(step2Unlocked && matching && data.queues?.items?.length && !isGenRunning);
-    stepEls[2]?.classList.toggle('is-locked', !step2Unlocked);
-    if (lockBanners[2]) lockBanners[2].hidden = step2Unlocked;
-    if (genRunBtn) genRunBtn.disabled = !step2Unlocked || isRunning;
-    if (genKillBtn) genKillBtn.disabled = !isGenRunning;
-
-    if (!step2Unlocked) {
-      setProgressBar(s2Fill, s2Pct, s2Meta, 0, '等待第 1 步截取完成');
-      if (stateEls[2]) {
-        stateEls[2].textContent = 'LOCKED';
-        stateEls[2].dataset.state = 'locked';
-      }
-    } else if (isGenRunning) {
-      const p = job.progress;
-      setProgressBar(s2Fill, s2Pct, s2Meta, p.percent, `正在识别与裁剪 ${p.completed}/${p.total} (${p.label})`);
-      if (stateEls[2]) {
-        stateEls[2].textContent = 'RUNNING';
-        stateEls[2].dataset.state = 'running';
-      }
-    } else if (step2Done) {
-      const sum = data.queues?.summary;
-      setProgressBar(
-        s2Fill,
-        s2Pct,
-        s2Meta,
-        100,
-        `已完成（共 ${sum?.total ?? 0} 项 · HIGH ${sum?.high ?? 0} · MED ${sum?.mediumSpotCheck ?? 0} · LOW ${sum?.lowManualQueue ?? 0}）`
-      );
-      if (stateEls[2]) {
-        stateEls[2].textContent = 'DONE';
-        stateEls[2].dataset.state = 'done';
-      }
-    } else {
-      setProgressBar(s2Fill, s2Pct, s2Meta, 0, '已就绪：点击 START 开始自动裁剪与分级');
-      if (stateEls[2]) {
-        stateEls[2].textContent = 'READY';
-        stateEls[2].dataset.state = 'ready';
-      }
-    }
-
-    // Step 3 Gating & Progress (requires Step 2 Done)
-    const step3Unlocked = step2Done;
+  function unresolved() {
     const merged = getMergedOverrides();
-    const allItems = data.queues?.items || [];
-    const lowItems = allItems.filter((m) => m.route === 'manual-queue');
-    const errors = allItems.filter((m) => m.error).length;
-    const uncalibratedLow = lowItems.filter((m) => m.error || !merged[m.baseKey]?.avatarBox).length;
-    const dirtyCount = dirtyKeysList().length;
-    const canConfirmStep3 = step3Unlocked && uncalibratedLow === 0 && dirtyCount === 0;
-    const step3Done = Boolean(canConfirmStep3 && (step3Confirmed || data.finalizedCompleted));
+    return items.filter(item => item.error || (item.route === 'manual-queue' && !merged[item.baseKey]?.avatarBox));
+  }
 
-    stepEls[3]?.classList.toggle('is-locked', !step3Unlocked);
-    if (stepEls[3]) stepEls[3].inert = !step3Unlocked || isRunning;
-    if (lockBanners[3]) lockBanners[3].hidden = step3Unlocked;
-    if (saveOvrBtn) saveOvrBtn.disabled = !step3Unlocked || isRunning;
-    if (s3ConfirmBtn) s3ConfirmBtn.disabled = !canConfirmStep3 || isRunning;
+  function actionLabel(button: HTMLButtonElement, label: string, title: string) {
+    const text = button.querySelector('span')!;
+    if (text.textContent === label) return;
+    text.textContent = label;
+    button.title = title;
+    button.setAttribute('aria-label', title);
+  }
 
-    if (!step3Unlocked) {
-      setProgressBar(s3Fill, s3Pct, s3Meta, 0, '等待第 2 步识别完成');
-      if (stateEls[3]) {
-        stateEls[3].textContent = 'LOCKED';
-        stateEls[3].dataset.state = 'locked';
-      }
+  function badge(element: HTMLElement, text: string, state = text.toLowerCase()) {
+    element.textContent = text;
+    element.dataset.state = state;
+  }
+
+  function updateStepProgressAndLocks(data: StatusResponse) {
+    const { job } = data;
+    const running = job.status === 'running';
+    const busy = pendingRequest || running;
+    const preparing = running && job.task !== 'finalize';
+    const dirty = dirtyKeysList().length;
+    const ready = items.length > 0 && batchMatches(data) && !preparing;
+    const group = batchGroup.value || '全部分组';
+    const label = `${group} · 本批 ${items.length} 项`;
+    const remaining = unresolved();
+    const errors = remaining.filter(item => item.error).length;
+    const progress = job.progress;
+    const failed = job.status === 'error' || job.status === 'killed';
+    for (const field of [batchGroup, capModeEl, capL2dEl, capSpineEl, highThreshEl, medThreshEl, capResumeEl]) {
+      if (field) field.disabled = busy || !!dirty;
+    }
+    if (capRunBtn) capRunBtn.disabled = busy || !!dirty || !data.assetsExists || !plan;
+    if (capKillBtn) capKillBtn.disabled = !preparing;
+    capRunBtn?.setAttribute('aria-busy', String(preparing));
+    s4FinalizeBtn?.setAttribute('aria-busy', String(running && job.task === 'finalize'));
+    if (preparing) {
+      const capturing = job.task === 'capture';
+      badge(captureState, capturing ? 'CAPTURE' : 'CROP', 'running');
+      setProgressBar(s1Fill, s1Pct, s1Meta, Math.round(progress.percent / 2) + (capturing ? 0 : 50),
+        `${group} · ${capturing ? '正在截图' : '自动裁剪'} ${progress.completed} / ${progress.total} · ${progress.label}`);
+    } else if (failed && job.task !== 'finalize') {
+      badge(captureState, job.status === 'error' ? 'ERROR' : 'STOPPED', 'ready');
+      setProgressBar(s1Fill, s1Pct, s1Meta, 0, '本次处理未完成，可查看日志后重新开始。');
+    } else if (ready) {
+      badge(captureState, errors ? 'ERROR' : 'DONE', errors ? 'ready' : 'done');
+      setProgressBar(s1Fill, s1Pct, s1Meta, 100, label + (errors ? ' · ' + errors + ' 项失败，请查看日志' : ' · 截图与裁剪已完成'));
     } else {
-      let s3PctVal = 0;
-      let s3Text = '';
-      if (lowItems.length > 0) {
-        const resolved = lowItems.length - uncalibratedLow;
-        s3PctVal = Math.round((resolved / lowItems.length) * 90);
-        if (uncalibratedLow === 0 && dirtyCount === 0) s3PctVal = step3Done ? 100 : 95;
-        s3Text =
-          uncalibratedLow > 0
-            ? `还有 ${uncalibratedLow} / ${lowItems.length} 项 LOW 模型待校准`
-            : dirtyCount > 0
-              ? `全部 LOW 项已调整，请点击 SAVE 保存（${dirtyCount} 项未保存）`
-              : step3Done
-                ? '校准已保存并确认，第 4 步已解锁'
-                : 'LOW 项已全部保存；抽查 MED 项无误后请点击 CONFIRM';
-      } else {
-        s3PctVal = dirtyCount > 0 ? 75 : step3Done ? 100 : 85;
-        s3Text =
-          dirtyCount > 0
-            ? `有 ${dirtyCount} 项修改尚未保存，请点击 SAVE`
-            : step3Done
-              ? '抽查与校准已确认，第 4 步已解锁'
-              : '暂无 LOW 项待调；抽查 MED 结果无误后可点击 CONFIRM';
-      }
-      if (errors) s3Text = `有 ${errors} 项截图或分析失败，请查看第 2 步日志并重新执行`;
-      setProgressBar(s3Fill, s3Pct, s3Meta, s3PctVal, s3Text);
-      if (stateEls[3]) {
-        stateEls[3].textContent = step3Done ? 'DONE' : 'REVIEW';
-        stateEls[3].dataset.state = step3Done ? 'done' : 'ready';
-      }
+      badge(captureState, 'READY');
+      setProgressBar(s1Fill, s1Pct, s1Meta, 0, group + ' · 截图后自动裁剪并分级');
     }
 
-    // Step 4 Gating & Progress (requires Step 3 Done)
-    const step4Unlocked = step3Done;
-    const step4Done = Boolean(step4Unlocked && data.finalizedCompleted && !isFinRunning);
-    stepEls[4]?.classList.toggle('is-locked', !step4Unlocked);
-    if (lockBanners[4]) lockBanners[4].hidden = step4Unlocked;
-    if (s4FinalizeBtn) s4FinalizeBtn.disabled = !step4Unlocked || isRunning;
-    if (cleanupBtn) cleanupBtn.disabled = isRunning || !data.capturesReady;
-
-    if (!step4Unlocked) {
-      setProgressBar(s4Fill, s4Pct, s4Meta, 0, '等待第 3 步确认完成');
-      if (stateEls[4]) {
-        stateEls[4].textContent = 'LOCKED';
-        stateEls[4].dataset.state = 'locked';
-      }
-    } else if (isFinRunning) {
-      const p = job.progress;
-      setProgressBar(s4Fill, s4Pct, s4Meta, p.percent, `正在输出正式图标 ${p.completed}/${p.total}`);
-      if (stateEls[4]) {
-        stateEls[4].textContent = 'RUNNING';
-        stateEls[4].dataset.state = 'running';
-      }
-    } else if (step4Done) {
-      setProgressBar(s4Fill, s4Pct, s4Meta, 100, `正式图标已全部更新（共 ${data.publishedCount} 个）`);
-      if (stateEls[4]) {
-        stateEls[4].textContent = 'DONE';
-        stateEls[4].dataset.state = 'done';
-      }
-    } else {
-      setProgressBar(s4Fill, s4Pct, s4Meta, 0, '已解锁：点击 APPLY 输出最终版本');
-      if (stateEls[4]) {
-        stateEls[4].textContent = 'READY';
-        stateEls[4].dataset.state = 'ready';
-      }
+    const open = Boolean(ready);
+    const confirmed = open && !remaining.length && !dirty && (reviewConfirmed || data.finalizedCompleted);
+    reviewStep.classList.toggle('is-locked', !open);
+    reviewStep.inert = !open || busy;
+    $<HTMLElement>('ip-s3-lock')!.hidden = open;
+    if (saveOvrBtn) {
+      saveOvrBtn.disabled = busy || !open || (!!remaining.length && !dirty) || confirmed;
+      saveOvrBtn.toggleAttribute('data-next', !confirmed && !remaining.length);
+      if (confirmed) actionLabel(saveOvrBtn, 'SAVED', '本批校准已确认');
+      else if (remaining.length) actionLabel(saveOvrBtn, 'SAVE DRAFT', '保存当前进度，稍后继续校准');
+      else actionLabel(saveOvrBtn, 'SAVE & CONTINUE', '保存并确认本批校准');
     }
+    const reviewHint = errors ? `${errors} 项处理失败，请查看第 1 步日志并重试`
+      : remaining.length ? `还有 ${remaining.length} 项 LOW 需要确认头像框`
+      : confirmed ? '已确认，可以生成正式图标' : '核对裁剪效果后，保存并进入下一步';
+    badge(reviewState, !open ? 'LOCKED' : confirmed ? 'DONE' : 'REVIEW', !open ? 'locked' : confirmed ? 'done' : 'ready');
+    setProgressBar(s3Fill, s3Pct, s3Meta,
+      !open ? 0 : confirmed ? 100 : Math.round(95 * (items.length - remaining.length) / items.length),
+      open ? label + ' · ' + reviewHint : '等待截图与裁剪完成');
+
+    outputStep.classList.toggle('is-locked', !confirmed);
+    $<HTMLElement>('ip-s4-lock')!.hidden = confirmed;
+    if (s4FinalizeBtn) s4FinalizeBtn.disabled = !confirmed || busy || data.finalizedCompleted;
+    if (cleanupBtn) cleanupBtn.disabled = busy || !!dirty || !data.capturesReady;
+    const publishing = running && job.task === 'finalize';
+    const done = confirmed && data.finalizedCompleted;
+    badge(outputState, publishing ? 'RUNNING' : done ? 'DONE' : confirmed ? 'READY' : 'LOCKED');
+    setProgressBar(s4Fill, s4Pct, s4Meta, publishing ? progress.percent : done ? 100 : 0,
+      publishing ? `正在生成图标 ${progress.completed} / ${progress.total}`
+      : done ? label + ' · 正式图标已更新'
+      : !confirmed ? '等待第 2 步保存并确认'
+      : failed && job.task === 'finalize' ? '生成失败，请查看下方日志' : label + ' · 只更新本批模型的正式图标');
   }
 
   function applyStatus(data: StatusResponse) {
-    const queueChanged = data.queues?.fingerprint !== lastStatus?.queues?.fingerprint;
-    if (queueChanged) step3Confirmed = false;
+    const { job } = data;
+    const running = job.status === 'running';
+    const finishedNow = !running && (lastJobStatus === 'running' || (job.id !== lastJobId && job.id > 0));
+    if (!initialized) {
+      initialized = true;
+      const previous = job.batch ?? data.queues;
+      if (previous?.scope) {
+        const { mode, group, l2d, spine } = previous.scope;
+        batchGroup.value = group;
+        capModeEl!.value = mode;
+        capL2dEl!.value = l2d;
+        capSpineEl!.value = spine;
+        capCustomWrap!.hidden = mode !== 'custom';
+        if (previous.thresholds) {
+          highThreshEl!.value = String(previous.thresholds.high);
+          medThreshEl!.value = String(previous.thresholds.medium);
+        }
+      }
+      void refreshPlan();
+    }
     lastStatus = data;
-
     if (apiBadge) {
       apiBadge.textContent = 'API.ONLINE';
       apiBadge.classList.add('is-online');
@@ -1113,105 +1078,86 @@ export function mountIconPipelinePage() {
     if (pubCountEl) pubCountEl.textContent = String(data.publishedCount);
     if (ovrHeaderEl) ovrHeaderEl.textContent = String(data.overridesCount);
 
+    const incomplete = job.task !== 'finalize' && (running || job.status === 'error' || job.status === 'killed');
+    const batch = !incomplete && batchMatches(data) ? data.queues : null;
+    const batchKey = batch?.fingerprint ?? 'empty';
+    const changed = batchKey !== lastBatchKey;
+    if (changed || (finishedNow && job.task === 'generate')) reviewConfirmed = false;
+    lastBatchKey = batchKey;
     serverOverrides = data.overrides || {};
-    const nextOverridesSig = JSON.stringify(serverOverrides);
-    const overridesChanged = nextOverridesSig !== lastOverridesSig;
-    lastOverridesSig = nextOverridesSig;
-    const sum = data.queues?.summary;
-    if (sumTotalEl) sumTotalEl.textContent = String(sum?.total ?? 0);
-    if (sumHighEl) sumHighEl.textContent = String(sum?.high ?? 0);
-    if (sumMedEl) sumMedEl.textContent = String(sum?.mediumSpotCheck ?? 0);
-    if (sumLowEl) sumLowEl.textContent = String(sum?.lowManualQueue ?? 0);
-    if (sumOvrEl) sumOvrEl.textContent = String(data.queues?.items?.filter(m => serverOverrides[m.baseKey]).length ?? 0);
-
-    // Update step logs without stealing user scroll position when scrolled up
-    const updateLogBox = (el: HTMLElement | null, text: string) => {
-      if (!el || !text || el.textContent === text) return;
-      const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 24;
-      el.textContent = text;
-      if (atBottom) el.scrollTop = el.scrollHeight;
-    };
-    const job = data.job;
-    const logsText = Array.isArray(job?.logs) && job.logs.length ? job.logs.join('\n') : '';
-    if (job?.task === 'capture') {
-      updateLogBox(s1LogEl, logsText);
-    } else if (job?.task === 'generate') {
-      updateLogBox(s2LogEl, logsText);
-    } else if (job?.task === 'finalize') {
-      updateLogBox(s4LogEl, logsText);
-    }
-
-    const isRunning = job?.status === 'running';
-    const finishedNow = !isRunning && (lastJobStatus === 'running' || (job.id !== lastJobId && job.id > 0));
-
-    if (finishedNow || captures.length !== data.captures.length || (job?.id !== lastJobId && !isRunning)) {
+    const overridesSig = JSON.stringify(serverOverrides);
+    const publishedSig = JSON.stringify(data.publishedItems);
+    const overridesChanged = overridesSig !== lastOverridesSig;
+    if (overridesChanged) reviewConfirmed = false;
+    if (publishedSig !== lastPublishedSig) publishedItems = data.publishedItems.map(withCatalogInfo);
+    if (changed || finishedNow) {
       cacheBust = Date.now();
       rawImageCache.clear();
-      captures = data.captures.map(withCatalogInfo);
-      renderStep1Preview();
-    } else if (!isRunning && data.captures.length > 0 && captures.length === 0) {
-      captures = data.captures.map(withCatalogInfo);
-      renderStep1Preview();
-    }
-
-    if (queueChanged || finishedNow || (data.queues?.items && items.length === 0) || (job?.id !== lastJobId && !isRunning)) {
       queueThumbs.clear();
-      items = data.queues?.items?.map(withCatalogInfo) || [];
-      if (!selectedKey || !items.some((x) => x.baseKey === selectedKey)) {
-        const firstQueue = items.find((x) => x.route === 'manual-queue') || items[0];
-        selectedKey = firstQueue?.baseKey || '';
+      items = batch?.items?.map(withCatalogInfo) || [];
+      const keys = new Set(items.map(m => m.kind + ':' + m.index));
+      captures = data.captures.filter(c => keys.has(c.kind + ':' + c.index)).map(withCatalogInfo);
+      if (!items.some(m => m.baseKey === selectedKey)) {
+        selectedKey = (unresolved()[0] ?? items[0])?.baseKey || '';
       }
+      renderStep1Preview();
+      if (sumTotalEl) sumTotalEl.textContent = String(items.length);
+      if (sumHighEl) sumHighEl.textContent = String(batch?.summary?.high ?? 0);
+      if (sumMedEl) sumMedEl.textContent = String(batch?.summary?.mediumSpotCheck ?? 0);
+      if (sumLowEl) sumLowEl.textContent = String(batch?.summary?.lowManualQueue ?? 0);
+    }
+    if (changed || finishedNow || overridesChanged) {
       renderStep2Preview();
-      renderQueue();
+      renderQueue(true);
       if (selectedKey) selectItem(selectedKey);
-    } else if (overridesChanged) {
-      renderStep2Preview();
-      renderQueue();
-      syncActiveUI();
+      else syncActiveUI();
+      renderStep3Diff();
     }
+    if (sumOvrEl) sumOvrEl.textContent = String(items.filter(m => serverOverrides[m.baseKey]).length);
+    if (changed || finishedNow || overridesChanged || publishedSig !== lastPublishedSig) renderStep4Preview();
+    lastPublishedSig = publishedSig;
+    lastOverridesSig = overridesSig;
 
-    const nextPublishedSig = JSON.stringify(data.publishedItems || []);
-    const publishedChanged = nextPublishedSig !== lastPublishedSig;
-    if (finishedNow && job?.task === 'finalize' && job.status === 'done') {
-      cacheBust = Date.now();
+    const log = job.task === 'finalize' ? s4LogEl : s1LogEl;
+    const text = job.logs.join('\n');
+    if (log && text && text !== log.textContent) {
+      const bottom = log.scrollHeight - log.scrollTop - log.clientHeight <= 24;
+      log.textContent = text;
+      if (bottom) log.scrollTop = log.scrollHeight;
     }
-    if (queueChanged || finishedNow || publishedChanged || overridesChanged) {
-      lastPublishedSig = nextPublishedSig;
-      publishedItems = data.publishedItems.map(withCatalogInfo);
-      renderStep4Preview();
-    }
-
     if (finishedNow) {
-      const label = job?.task === 'capture' ? '模型截取' : job?.task === 'finalize' ? '正式图标生成' : '自动裁剪与分组';
-      if (job?.status === 'done') {
-        if (job.task === 'generate') step3Confirmed = false;
-        showToast(`${label}已完成`);
-      } else if (job?.status === 'error') {
-        showToast(`${label}执行失败，请查看下方日志`, true);
+      if (job.status === 'done') {
+        const errors = items.filter(item => item.error).length;
+        if (errors) showToast(`${errors} 项处理失败，请查看运行日志`, true);
+        else showToast(job.task === 'finalize' ? '正式图标已生成' : '截图与裁剪已完成');
+        if (job.task === 'finalize') void refreshPlan();
+      } else if (job.status === 'error') {
+        if (job.task !== 'finalize') $<HTMLDetailsElement>('ip-job-log')!.open = true;
+        showToast('处理失败，请查看日志', true);
       }
     }
-
+    lastJobStatus = job.status;
+    lastJobId = job.id;
     updateStepProgressAndLocks(data);
-    lastJobStatus = job?.status || 'idle';
-    lastJobId = job?.id || 0;
   }
 
+  let statusRequest = 0;
   async function refreshStatus() {
     if (destroyed) return;
+    const requestId = ++statusRequest;
     try {
-      const res = await fetch('/__api/icon-pipeline/status', { cache: 'no-store' });
+      const res = await fetch('/__api/icon-pipeline/status', { cache: 'no-store', signal: requests.signal });
       if (!res.ok) throw new Error('offline');
       const data = (await res.json()) as StatusResponse;
-      if (!destroyed) applyStatus(data);
+      if (!destroyed && requestId === statusRequest) applyStatus(data);
     } catch {
-      if (destroyed) return;
+      if (destroyed || requestId !== statusRequest) return;
       if (apiBadge) {
         apiBadge.textContent = 'STATIC.MODE';
         apiBadge.classList.remove('is-online');
       }
       if (offlineBanner) offlineBanner.hidden = false;
       if (capRunBtn) capRunBtn.disabled = true;
-      if (genRunBtn) genRunBtn.disabled = true;
       if (saveOvrBtn) saveOvrBtn.disabled = true;
       if (s4FinalizeBtn) s4FinalizeBtn.disabled = true;
     }
@@ -1344,64 +1290,114 @@ export function mountIconPipelinePage() {
   window.addEventListener('pointermove', onWinMove);
   window.addEventListener('pointerup', onWinUp);
 
-  capModeEl?.addEventListener('change', () => {
-    if (capCustomWrap) capCustomWrap.hidden = capModeEl.value !== 'custom';
-  });
-
-  // Step 1 Actions
-  capRunBtn?.addEventListener('click', async () => {
-    step3Confirmed = false;
-    const mode = capModeEl?.value || 'all';
-    const group = mode.startsWith('group:') ? mode.slice(6) : '';
-    const indices = (kind: CatalogItem['kind']) => modelCatalog[kind]
-      .flatMap((model, index) => model.group === group ? [index] : []).join(',');
-    const res = await fetch('/__api/icon-pipeline/capture', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        mode: group ? 'custom' : mode,
-        resume: Boolean(capResumeEl?.checked),
-        l2d: group ? indices('live2d') : capL2dEl?.value || '',
-        spine: group ? indices('spine') : capSpineEl?.value || '',
-      }),
+  const requests = new AbortController();
+  if (posterBg) {
+    const syncPoster = () => { posterBg.hidden = !posterBg.complete || !posterBg.naturalWidth; };
+    posterBg.addEventListener('load', syncPoster, { signal: requests.signal });
+    posterBg.addEventListener('error', syncPoster, { signal: requests.signal });
+  }
+  async function post(action: string, payload: object) {
+    const res = await fetch('/__api/icon-pipeline/' + action, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload), signal: requests.signal,
     });
     const data = await res.json();
-    if (!res.ok) showToast(data.error || '启动截取失败', true);
-    else showToast('已开始截取模型原图');
-    refreshStatus();
-  });
+    if (!res.ok) throw new Error(data.error || '操作失败，请重试。');
+    return data;
+  }
 
-  // Step 2 Actions
-  genRunBtn?.addEventListener('click', async () => {
-    step3Confirmed = false;
-    const res = await fetch('/__api/icon-pipeline/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        stage: 'generate',
-        highThreshold: Number(highThreshEl?.value || 0.78),
-        mediumThreshold: Number(medThreshEl?.value || 0.48),
-      }),
+  async function refreshPlan() {
+    const id = ++planRequest;
+    plan = null;
+    if (capRunBtn) capRunBtn.disabled = true;
+    planEl.textContent = '正在核对本地模型…';
+    try {
+      const request = scope();
+      const data: BatchPlan = await post('plan', request);
+      if (id !== planRequest || destroyed) return;
+      plan = data;
+      const { added, changed, initial } = data.counts;
+      const parts = [added && `新增 ${added}`, changed && `资源变更 ${changed}`, initial && `首次核对 ${initial}`].filter(Boolean);
+      planEl.textContent = data.selected.length
+        ? `将处理 ${data.selected.length} / ${data.available} 个模型` + (parts.length ? ' · ' + parts.join(' · ') : '')
+          + (initial ? '（旧图标缺少资源记录，可按分组运行）' : '')
+        : '没有新增或变更的模型。可重新检查，或切换为全部模型。';
+      capRunBtn!.toggleAttribute('data-recheck', !data.selected.length);
+      if (data.selected.length) actionLabel(capRunBtn!, 'RUN', '开始截图并自动裁剪');
+      else actionLabel(capRunBtn!, 'RECHECK', '重新检查模型变化');
+    } catch (error) {
+      if (id !== planRequest || destroyed) return;
+      planEl.textContent = error instanceof Error ? error.message : '无法确认处理范围。';
+    }
+    if (lastStatus) updateStepProgressAndLocks(lastStatus);
+  }
+
+  function changeScope() {
+    capCustomWrap!.hidden = capModeEl!.value !== 'custom';
+    reviewConfirmed = false;
+    searchTerm = s4Search = '';
+    if (searchInput) searchInput.value = '';
+    if (s4SearchEl) s4SearchEl.value = '';
+    s1Filter = s2Filter = 'all';
+    for (const bar of [s1PreviewFilterBar, s2PreviewFilterBar]) {
+      bar?.querySelectorAll('button').forEach(b => b.classList.toggle('active', (b.dataset.s1f ?? b.dataset.s2f) === 'all'));
+    }
+    setQueueFilter('all');
+    void refreshPlan();
+    if (lastStatus) applyStatus(lastStatus);
+  }
+  capModeEl?.addEventListener('change', changeScope);
+  batchGroup.addEventListener('change', changeScope);
+  for (const field of [capL2dEl, capSpineEl]) field?.addEventListener('input', changeScope);
+  for (const field of [highThreshEl, medThreshEl]) {
+    field?.addEventListener('input', () => {
+      reviewConfirmed = false;
+      if (lastStatus) applyStatus(lastStatus);
     });
-    const data = await res.json();
-    if (!res.ok) showToast(data.error || '启动生成失败', true);
-    else showToast('已开始自动裁剪与可靠度分组');
-    refreshStatus();
-  });
+  }
 
-  const killActiveJob = async () => {
-    await fetch('/__api/icon-pipeline/kill', { method: 'POST' });
-    showToast('已终止当前任务');
-    refreshStatus();
-  };
-  capKillBtn?.addEventListener('click', killActiveJob);
-  genKillBtn?.addEventListener('click', killActiveJob);
+  const previewButtons = [$<HTMLButtonElement>('ip-view-crops')!, $<HTMLButtonElement>('ip-view-captures')!];
+  function showCaptures(raw: boolean) {
+    $<HTMLElement>('ip-preview-crops')!.hidden = raw;
+    $<HTMLElement>('ip-preview-captures')!.hidden = !raw;
+    previewButtons.forEach((button, i) => {
+      button.classList.toggle('active', raw === (i === 1));
+      button.setAttribute('aria-pressed', String(raw === (i === 1)));
+    });
+  }
+  previewButtons.forEach((button, i) => button.addEventListener('click', () => showCaptures(i === 1)));
 
-  // Step 1 & 2 & 4 Preview filters
-  s1Group?.addEventListener('change', renderStep1Preview);
-  s2Group?.addEventListener('change', renderStep2Preview);
-  queueGroup?.addEventListener('change', () => renderQueue(true));
-  s4Group?.addEventListener('change', renderStep4Preview);
+  async function submit(action: () => Promise<void>) {
+    if (pendingRequest || destroyed) return;
+    pendingRequest = true;
+    if (lastStatus) updateStepProgressAndLocks(lastStatus);
+    try {
+      await action();
+    } catch (error) {
+      if (!destroyed) showToast(error instanceof Error ? error.message : '操作失败', true);
+    } finally {
+      pendingRequest = false;
+      await refreshStatus();
+    }
+  }
+
+  capRunBtn?.addEventListener('click', () => submit(async () => {
+    if (!plan?.selected.length) return refreshPlan();
+    const result = await post('capture', {
+      ...scope(), resume: capResumeEl?.checked, highThreshold: Number(highThreshEl?.value),
+      mediumThreshold: Number(medThreshEl?.value),
+    });
+    if (result.skipped) return refreshPlan();
+    reviewConfirmed = false;
+    showCaptures(false);
+    showToast('已开始截图，完成后自动裁剪。');
+  }));
+
+  capKillBtn?.addEventListener('click', () => submit(async () => {
+    await post('kill', {});
+    showToast('已停止处理');
+  }));
+
   s1PreviewFilterBar?.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-s1f]');
     if (!btn || !btn.dataset.s1f) return;
@@ -1423,80 +1419,50 @@ export function mountIconPipelinePage() {
     renderStep4Preview();
   });
 
-  for (const input of [highThreshEl, medThreshEl]) {
-    input?.addEventListener('input', () => {
-      step3Confirmed = false;
-      if (lastStatus) updateStepProgressAndLocks(lastStatus);
-    });
-  }
-
-  // Step 3 Save & Confirm
-  saveOvrBtn?.addEventListener('click', async () => {
-    const merged = getMergedOverrides();
-    const res = await fetch('/__api/icon-pipeline/overrides', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ overrides: merged, rerunGenerate: false }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      showToast(data.error || '保存失败', true);
-      return;
-    }
-    resetKeys.clear();
-    draftOverrides = {};
-    serverOverrides = data.overrides ?? merged;
-    lastOverridesSig = JSON.stringify(serverOverrides);
-    renderStep2Preview();
-    renderQueue();
-    syncActiveUI();
-    renderStep4Preview();
-    showToast(`已保存 ${data.savedCount} 项校准设置`);
-    refreshStatus();
-  });
-
-  s3ConfirmBtn?.addEventListener('click', () => {
-    step3Confirmed = true;
-    if (lastStatus) updateStepProgressAndLocks(lastStatus);
-    showToast('第 3 步已确认完成，已解锁第 4 步');
-    stepEls[4]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-
-  // Step 4 Finalize & Cleanup
-  s4FinalizeBtn?.addEventListener('click', async () => {
-    const res = await fetch('/__api/icon-pipeline/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        stage: 'finalize',
-        highThreshold: Number(highThreshEl?.value || 0.78),
-        mediumThreshold: Number(medThreshEl?.value || 0.48),
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) showToast(data.error || '启动最终生成失败', true);
-    else showToast('正在应用校准配置生成正式图标...');
-    refreshStatus();
-  });
-
-  cleanupBtn?.addEventListener('click', async () => {
-    if (!window.confirm('确认清理临时截图缓存目录 (.tmp-model-captures/) 吗？')) return;
-    const res = await fetch('/__api/icon-pipeline/cleanup', { method: 'POST' });
-    const data = await res.json();
-    if (!res.ok) showToast(data.error || '清理失败', true);
-    else {
-      captures = [];
-      items = [];
-      draftOverrides = {};
+  // Save a partial draft if needed. Only a fully reviewed batch can advance.
+  saveOvrBtn?.addEventListener('click', () => submit(async () => {
+    const fingerprint = lastStatus?.queues?.fingerprint;
+    if (!fingerprint) return;
+    if (dirtyKeysList().length) {
+      const data = await post('overrides', {
+        fingerprint, overrides: draftOverrides, reset: [...resetKeys],
+      });
+      if (destroyed || fingerprint !== lastStatus?.queues?.fingerprint) return;
       resetKeys.clear();
-      selectedKey = '';
-      step3Confirmed = false;
-      renderStep1Preview();
+      draftOverrides = {};
+      serverOverrides = data.overrides;
+      lastOverridesSig = JSON.stringify(serverOverrides);
+      if (lastStatus) {
+        lastStatus.overrides = serverOverrides;
+        lastStatus.finalizedCompleted = false;
+      }
       renderStep2Preview();
       renderQueue();
-      showToast('已清理 .tmp-model-captures/');
+      syncActiveUI();
+      renderStep3Diff();
+      renderStep4Preview();
     }
-    refreshStatus();
+    if (unresolved().length) {
+      showToast('已保存进度，完成剩余校准后可继续。');
+      return;
+    }
+    reviewConfirmed = true;
+    showToast('校准已确认，请核对本批图标。');
+    outputStep.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+
+  s4FinalizeBtn?.addEventListener('click', () => submit(async () => {
+    await post('generate', { stage: 'finalize', fingerprint: lastStatus?.queues?.fingerprint });
+    showToast('正在生成本批正式图标…');
+  }));
+
+  cleanupBtn?.addEventListener('click', () => {
+    if (!window.confirm('清理所有分组的原始截图和裁剪预览？已保存的校准和正式图标会保留。')) return;
+    void submit(async () => {
+      await post('cleanup', {});
+      reviewConfirmed = false;
+      showToast('已清理截图和裁剪缓存');
+    });
   });
 
   function setQueueFilter(filter: string) {
@@ -1540,25 +1506,19 @@ export function mountIconPipelinePage() {
     const st = getState(item);
     saveDraftOverride(item, st.avatarBox, st.focus, st.coverScale);
     renderQueue();
-    showToast('已确认当前微调，请点击 SAVE 保存');
+    showToast('已记录本次调整，完成后请保存并确认');
 
     if (approveAnimTimer !== null) window.clearTimeout(approveAnimTimer);
-    if (approveBtn) {
-      approveBtn.classList.remove('is-approved-flash');
-      void approveBtn.offsetWidth;
-      approveBtn.classList.add('is-approved-flash');
-      approveBtn.textContent = 'APPROVED ✓';
-    }
+    approveBtn.classList.remove('is-approved-flash');
+    void approveBtn.offsetWidth;
+    approveBtn.classList.add('is-approved-flash');
     if (avLg) {
       avLg.classList.remove('is-flash');
       void avLg.offsetWidth;
       avLg.classList.add('is-flash');
     }
     approveAnimTimer = window.setTimeout(() => {
-      if (approveBtn) {
-        approveBtn.classList.remove('is-approved-flash');
-        approveBtn.textContent = 'APPROVE';
-      }
+      approveBtn.classList.remove('is-approved-flash');
       avLg?.classList.remove('is-flash');
       approveAnimTimer = null;
     }, 900);
@@ -1568,7 +1528,7 @@ export function mountIconPipelinePage() {
     if (!selectedKey) return;
     delete draftOverrides[selectedKey];
     if (serverOverrides[selectedKey]) resetKeys.add(selectedKey);
-    step3Confirmed = false;
+    reviewConfirmed = false;
     renderQueue();
     syncActiveUI();
     if (lastStatus) updateStepProgressAndLocks(lastStatus);
@@ -1610,6 +1570,7 @@ export function mountIconPipelinePage() {
 
   activeCleanup = () => {
     destroyed = true;
+    requests.abort();
     resources?.destroy();
     if (pollTimer !== null) window.clearInterval(pollTimer);
     if (approveAnimTimer !== null) window.clearTimeout(approveAnimTimer);

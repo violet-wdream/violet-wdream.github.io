@@ -82,7 +82,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(report["items"][0]["reviewStatus"], "override")
         self.assertEqual(json.loads(self.manifest.read_text()), [self.existing])
         self.assertEqual(len(list(self.public.rglob("*.webp"))), 2)
-        with self.assertRaisesRegex(ValueError, "Step 02"):
+        with self.assertRaisesRegex(ValueError, "Step 01"):
             self.run_stage("finalize", "--high-threshold", "0.90")
         self.assertFalse(any(self.run_stage("generate", "--high-threshold", "0.90")["stats"].values()))
         self.override["focus"]["x"] = 63
@@ -96,6 +96,23 @@ class PipelineTests(unittest.TestCase):
         self.overrides.write_text(json.dumps({self.key: self.override}))
         stats = self.run_stage()["stats"]
         self.assertEqual(stats, {"analyzed": 0, "thumbs": 0, "avatars": 1, "auto": 0})
+
+    def test_batch_limits_review_and_publish_to_selected_models(self):
+        self.model["fingerprint"] = "a" * 64
+        unselected = {"kind": "spine", "index": 0, "name": "old", "error": "outside scope"}
+        self.captures.write_text(json.dumps([self.model, unselected]))
+        args = ("--selection", "live2d:0", "--scope", '{"mode":"custom","group":"Other"}')
+        report = self.run_stage("generate", *args)
+        self.assertEqual(report["summary"]["total"], 1)
+        self.assertEqual(report["scope"]["group"], "Other")
+        with self.assertRaisesRegex(ValueError, "Step 01"):
+            self.run_stage("finalize", "--selection", "spine:0")
+        with self.assertRaisesRegex(ValueError, "missing capture"):
+            self.run_stage("generate", "--selection", "live2d:1")
+        self.run_stage("finalize", *args)
+        new, old = json.loads(self.manifest.read_text())
+        self.assertEqual(old, self.existing)
+        self.assertEqual(new["sourceHash"], self.model["fingerprint"])
 
     def test_failed_capture_and_unapproved_low_block_publication(self):
         self.overrides.write_text("{}")

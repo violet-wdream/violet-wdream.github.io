@@ -6,6 +6,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { modelAssetsDevPlugin } from './model-assets-dev.mjs';
+import { writeCaptureFile } from './capture-files.mjs';
+import { createFingerprinter, planBatch } from './icon-pipeline-scope.mjs';
 import { iconPipelineDevPlugin } from './icon-pipeline-vite-plugin.mjs';
 import { compareManifests } from './pipeline-resource-report.mjs';
 import { classify, manifestText, parseManifest, liveFiles, digest } from './model-asset-manifest.mjs';
@@ -248,7 +250,7 @@ test('R2 access is read-only, scoped pulls verify downloads and protect local ch
   assert.equal(read('bucket/assets/manifest.json'), snapshot);
 });
 
-test('Step 05 groups costumes and unindexed files and compares the strongest shared checksum', () => {
+test('Manifest panel groups costumes and unindexed files and compares the strongest shared checksum', () => {
   const catalog = { live2d: [{ name: 'A', id: 'A', group: 'GirlsFrontline', path: [
     '/assets/l2d/GirlsFrontline/A/normal/model.json', '/assets/l2d/GirlsFrontline/A/destroy/model.json',
   ] }] };
@@ -276,7 +278,7 @@ test('Step 05 groups costumes and unindexed files and compares the strongest sha
   assert.equal(unknown.differences[0].status, 'remoteOnly');
 });
 
-test('Step 05 only reads both manifests even when the actual files differ', async t => {
+test('Manifest panel only reads both manifests even when the actual files differ', async t => {
   if (!process.env.ASSETS_RCLONE_BIN && spawnSync('rclone', ['version'], { windowsHide: true }).error?.code === 'ENOENT') {
     return t.skip('Set ASSETS_RCLONE_BIN to run the rclone integration test.');
   }
@@ -317,4 +319,146 @@ test('Step 05 only reads both manifests even when the actual files differ', asyn
   assert.equal(read('assets/manifest.json'), local);
   assert.equal(read('bucket/assets/manifest.json'), remote);
   assert.ok(!fs.existsSync(path.join(root, 'node_modules/.cache/assets-sync-state.json')));
+});
+
+test('incremental batches detect alternate costumes and missing outputs within the selected group', t => {
+  const { root, write } = fixture(t);
+  const model = {
+    id: 'A', name: 'A', group: 'GirlsFrontline',
+    path: ['normal', 'destroy'].map(p => '/assets/l2d/GirlsFrontline/A/' + p + '/model_moc/model.json'),
+  };
+  const catalog = { live2d: [model], spine: [{ id: 'B', group: 'Other', atlas: '/assets/spine/B/B.atlas' }] };
+  for (const file of model.path) write(file.slice(1), '{}');
+  const icon = { kind: 'live2d', id: 'A', index: 0, avatar: 'A.webp', thumb: 'A.webp' };
+  write('public/model-icons/avatars/A.webp', 'avatar');
+  const plan = (input = {}) => planBatch(root, input, catalog, [icon]);
+  assert.equal(plan().counts.added, 2);
+  write('public/model-icons/thumbs/A.webp', 'thumbnail');
+  assert.deepEqual(plan().counts, { added: 1, changed: 0, initial: 1 });
+  icon.sourceHash = createFingerprinter(root)('live2d', model);
+  model.name = 'Renamed';
+  assert.deepEqual(plan().selected, ['spine:0']);
+  assert.deepEqual(plan({ group: model.group }).selected, []);
+  write(model.path[1].slice(1), '[]');
+  assert.equal(plan().counts.changed, 1);
+  assert.deepEqual(plan({ group: model.group, mode: 'all' }).selected, ['live2d:0']);
+  assert.deepEqual(plan({ mode: 'custom', l2d: '0, 0' }).selected, ['live2d:0']);
+  assert.throws(() => plan({ mode: 'custom', l2d: '0', group: 'Other' }), /分组/);
+  assert.throws(() => plan({ mode: 'custom', spine: '0e1' }), /编号/);
+});
+
+test('pipeline cleanup preserves unrelated reports and R2 backups', async t => {
+  const { root, write, read } = fixture(t);
+  const cache = '.tmp-model-captures/';
+  const generated = ['raw/model.png', 'review-drafts/avatar.webp', 'captures.json', 'review-queues.json', 'review.html'];
+  const protectedFiles = ['r2-backup-sample/keep.json', 'baseline.json'];
+  for (const file of [...generated, ...protectedFiles]) write(cache + file, file);
+  let handler;
+  iconPipelineDevPlugin(root).configureServer({
+    config: { env: { DEV: true } },
+    middlewares: { use(route, fn) { if (route === '/__api/icon-pipeline') handler = fn; } },
+  });
+  const origin = await listen(t, handler);
+  assert.equal((await fetch(origin + '/cleanup', { method: 'POST' })).status, 200);
+  for (const file of generated) assert.ok(!fs.existsSync(path.join(root, cache, file)), file);
+  for (const file of protectedFiles) assert.equal(read(cache + file), file);
+});
+
+test('the dev server serves icons created after startup and leaves backups private', async t => {
+  const { root, write } = fixture(t);
+  const routes = new Map();
+  iconPipelineDevPlugin(root).configureServer({
+    config: { env: { DEV: true } },
+    middlewares: { use(route, fn) { routes.set(route, fn); } },
+  });
+  const mount = route => listen(t, (req, res) => routes.get(route)(req, res, () => {
+    res.statusCode = 404;
+    res.end();
+  }));
+  const icons = await mount('/model-icons');
+  const previews = await mount('/__api/icon-pipeline/files');
+  const url = icons + '/avatars/A.webp?v=1';
+  assert.equal((await fetch(url)).status, 404);
+  write('public/model-icons/avatars/A.webp', 'new');
+  const response = await fetch(url);
+  assert.equal(response.headers.get('content-type'), 'image/webp');
+  assert.equal(await response.text(), 'new');
+  write('public/model-icons/avatars/A.webp', 'updated');
+  assert.equal(await (await fetch(url)).text(), 'updated');
+  write('.tmp-model-captures/raw/test.png', 'raw');
+  write('.tmp-model-captures/r2-backup-sample/test.png', 'other');
+  assert.equal(await (await fetch(previews + '/raw/test.png')).text(), 'raw');
+  assert.equal((await fetch(previews + '/r2-backup-sample/test.png')).status, 404);
+});
+
+test('a failed or stopped capture never starts the crop process', async t => {
+  const { root, write } = fixture(t);
+  write('assets/l2d/A/model.json', '{}');
+  write('src/data/live2d-models.json', JSON.stringify([{ id: 'A', group: 'Other', path: '/assets/l2d/A/model.json' }]));
+  let handler;
+  iconPipelineDevPlugin(root).configureServer({
+    config: { env: { DEV: true } },
+    middlewares: { use(route, fn) { if (route === '/__api/icon-pipeline') handler = fn; } },
+  });
+  const origin = await listen(t, handler);
+  const post = async (route, data) => fetch(origin + route, { method: 'POST', body: JSON.stringify(data) });
+  const finishedJob = async () => {
+    for (let n = 0; n < 100; n++) {
+      const { job } = await (await fetch(origin + '/status')).json();
+      if (job.finishedAt) return job;
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    assert.fail('capture process did not exit');
+  };
+  const request = { mode: 'all', group: 'Other' };
+  write('scripts/capture-model-renders.mjs', 'process.exit(1)');
+  assert.equal((await post('/capture', request)).status, 200);
+  const failed = await finishedJob();
+  assert.equal(failed.status, 'error');
+  assert.equal(failed.task, 'capture');
+  write('scripts/capture-model-renders.mjs', 'setTimeout(() => {}, 3000)');
+  const manifest = '.tmp-model-captures/captures.json';
+  write(manifest, JSON.stringify([{ kind: 'live2d', index: 0, id: 'A' }]));
+  assert.equal((await post('/capture', request)).status, 200);
+  const status = async () => (await fetch(origin + '/status')).json();
+  const read = t.mock.method(fs, 'readFileSync');
+  const running = await status();
+  assert.equal(running.job.status, 'running');
+  assert.deepEqual(running.captures, []);
+  assert.equal(running.queues, null);
+  assert.ok(!read.mock.calls.some(call => call.arguments[0] === path.join(root, manifest)));
+  read.mock.restore();
+  assert.equal((await post('/kill', {})).status, 200);
+  const stopped = await finishedJob();
+  assert.equal(stopped.status, 'killed');
+  assert.equal(stopped.task, 'capture');
+  assert.equal((await status()).captures.length, 1);
+  assert.deepEqual(stopped.batch.scope, { ...request, l2d: '', spine: '' });
+});
+
+test('capture checkpoint retries temporary locks and keeps the old file on permanent failure', async t => {
+  const { root, write, read } = fixture(t);
+  const file = 'captures.json';
+  const target = path.join(root, file);
+  write(file, 'original');
+  const rename = fs.promises.rename;
+  const failures = ['EPERM', 'EBUSY', 'EACCES'];
+  const move = t.mock.method(fs.promises, 'rename', async (temp, dest) => {
+    if (dest !== target) return rename(temp, dest);
+    assert.equal(read(file), 'original');
+    const code = failures.shift();
+    if (code) throw Object.assign(new Error(code), { code });
+    return rename(temp, dest);
+  });
+  await writeCaptureFile(target, 'updated');
+  assert.equal(move.mock.callCount(), 4);
+  assert.equal(read(file), 'updated');
+  move.mock.restore();
+  const fail = t.mock.method(fs.promises, 'rename', async () => {
+    throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
+  });
+  await assert.rejects(writeCaptureFile(target, 'pending'), { code: 'ENOSPC' });
+  assert.equal(fail.mock.callCount(), 1);
+  assert.equal(read(file), 'updated');
+  assert.equal(fs.readFileSync(fail.mock.calls[0].arguments[0], 'utf8'), 'pending');
 });

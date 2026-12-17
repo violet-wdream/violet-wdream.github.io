@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
-import { createHash } from 'node:crypto';
+import { createFingerprinter } from './icon-pipeline-scope.mjs';
+import { writeCaptureFile } from './capture-files.mjs';
 import path from 'node:path';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -577,22 +578,8 @@ async function waitForCdpTarget(cdpPort, timeoutMs = 15000) {
   throw new Error(`Timed out waiting for Edge CDP on port ${cdpPort}`);
 }
 
-// Include configuration and local model files, including nested textures and motions.
-// Keep the legacy Live2D fingerprint shape while ignoring display names and groups.
-function resourceFingerprint({ group, resolution, sizeBytes, ...model }) {
-  const { id, ...legacy } = model;
-  const config = model.path ? { ...legacy, name: id ?? model.name } : model;
-  const hash = createHash('sha256').update(JSON.stringify(config));
-  const src = model.path ?? model.skel ?? model.json;
-  const folder = path.dirname(path.join(ROOT_DIR, Array.isArray(src) ? src[0] : src));
-  for (const file of fs.readdirSync(folder, { recursive: true }).sort()) {
-    const stat = fs.statSync(path.join(folder, file));
-    if (stat.isFile()) hash.update(JSON.stringify([file, stat.size, stat.mtimeMs]));
-  }
-  return hash.digest('hex');
-}
-
 async function main() {
+  const resourceFingerprint = createFingerprinter(ROOT_DIR);
   const opts = parseArgs(process.argv.slice(2));
   const rawDir = path.join(opts.out, 'raw');
   const userDataDir = path.join(os.tmpdir(), `wdream-model-capture-edge-${opts.cdpPort}`);
@@ -704,7 +691,8 @@ async function main() {
       live2d: JSON.parse(fs.readFileSync('src/data/live2d-models.json', 'utf8')),
       spine: JSON.parse(fs.readFileSync('src/data/spine-models.json', 'utf8')),
     };
-    const previous = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : [];
+    let lastManifest = fs.existsSync(manifestPath) ? fs.readFileSync(manifestPath, 'utf8') : null;
+    const previous = lastManifest === null ? [] : JSON.parse(lastManifest);
     const results = new Map();
     for (const row of previous) {
       const model = models[row.kind]?.[row.index];
@@ -712,11 +700,12 @@ async function main() {
         results.set(row.kind + ':' + row.index, { ...row, id: model.id, name: model.name });
       }
     }
-    const flushManifest = () => {
+    const flushManifest = async () => {
       const rows = [...results.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.index - b.index);
-      const tmp = manifestPath + '.tmp';
-      fs.writeFileSync(tmp, JSON.stringify(rows, null, 2));
-      fs.renameSync(tmp, manifestPath);
+      const nextManifest = JSON.stringify(rows, null, 2);
+      if (nextManifest === lastManifest) return;
+      await writeCaptureFile(manifestPath, nextManifest);
+      lastManifest = nextManifest;
     };
 
     let capturedSinceRestart = 0;
@@ -745,7 +734,7 @@ async function main() {
       const cached = results.get(key);
       const info = { kind, index: idx, id: model.id, name: model.name, ...(live ? {} : { version: model.version }) };
       try {
-        const fingerprint = resourceFingerprint(model);
+        const fingerprint = resourceFingerprint(kind, model);
         if (opts.resume && cached?.fingerprint === fingerprint && cached.pngFile &&
             fs.existsSync(path.join(rawDir, cached.pngFile))) {
           log('cached');
@@ -757,20 +746,19 @@ async function main() {
         const slug = model.id.replace(/[^a-zA-Z0-9_-]+/g, '_');
         const pngFile = label + '_' + index.padStart(live ? 3 : 2, '0') + '_' + slug + '.png';
         const target = path.join(rawDir, pngFile);
-        fs.writeFileSync(target + '.tmp', Buffer.from(res.dataUrl.split(',')[1], 'base64'));
-        fs.renameSync(target + '.tmp', target);
+        await writeCaptureFile(target, Buffer.from(res.dataUrl.split(',')[1], 'base64'));
         results.set(key, { ...info, fingerprint, pngFile, meta: res.meta, ...(live ? { cubism: res.info?.cubism } : {}) });
         capturedSinceRestart++;
-        log('captured');
       } catch (err) {
         results.set(key, { ...info, error: err.message });
-        log('ERR: ' + err.message);
-        flushManifest();
-        if (i + 1 < requests.length) await ensureHealthySession(true);
       }
-      flushManifest();
+      // Report progress only after the checkpoint can be resumed.
+      await flushManifest();
+      const error = results.get(key).error;
+      log(error ? 'ERR: ' + error : 'captured');
+      if (error && i + 1 < requests.length) await ensureHealthySession(true);
     }
-    flushManifest();
+    await flushManifest();
     console.log('[done] wrote ' + results.size + ' entries to ' + manifestPath);
   } finally {
     closeSession(session);

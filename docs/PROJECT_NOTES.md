@@ -39,21 +39,21 @@
 - **部分资源**：本地缺少已索引模型的入口、服装或必要文件时，保留该模型原有字段并列出 ID，继续处理其他模型。若缺少可选引用且已有尺寸和大小，也保留原统计。新模型的统计排除缺失的可选引用。
 - **队列数据**：`resolution` 为像素面积最大的模型纹理尺寸。`sizeBytes` 为全部服装引用的本地文件去重后的字节数，包含动作、音效和已配置的背景。这个数值表示整套资源大小，首屏按需加载的实际流量会不同。
 - **模型索引**：`src/data/live2d-models.json` 和 `spine-models.json` 中的 `id` 在各自引擎内唯一。改显示名只改 `name`，分类用 `group`。展馆、浮窗和流水线从索引读取分组。Live2D 展馆链接支持 `?engine=live2d&model=95type_405` 及旧数字编号。
-- **资源关联** 前端按引擎和 `id` 查找图标。截图文件名和校准键仍保留历史编号，新增模型建议追加到索引末尾。按分组截取会合并到已有清单。前四步的预览筛选只影响展示，第五步的分组选择决定差异表及导出清单的范围。
+- **资源关联** 前端按引擎和 `id` 查找图标。截图文件名和校准键仍保留历史编号，新增模型建议追加到索引末尾。图标处理的三个步骤共用分组和范围，预览筛选只影响展示。资源检查有独立的分组选择。
+- **增量处理** 默认选择「仅新增或变更」。缺少头像或缩略图的模型会重新生成。历史图标缺少 `sourceHash` 时会列为「首次核对」，可按分组逐批运行。正式生成后，图标索引会保存模型配置和资源内容的 SHA-256 指纹，涵盖同一模型的不同形态。单独改名或改分组不会触发重拍。清理截图缓存不影响增量判断。修改裁剪算法或评分阈值后，可选「全部模型」或「指定编号」重新处理。
+- **图标处理**
+  1. **Capture & Crop** 检查预计数量后点击 `RUN`。连续帧可见范围稳定后截取 1024×1024 透明原图并记录元数据，随后自动裁剪和评分。原始截图按模型指纹复用，分析按 PNG 内容、元数据和算法版本复用。旧截图首次可能需要重拍，请复核已有校准框。截图清单合并保留其他批次，校准队列只包含本批。可用预览区的图标切换裁剪结果和原始截图。
+  2. **Review** 核对头像框、立绘焦点和 `coverScale`。对勾按钮确认单项。LOW 项需确认有效头像框，处理失败的项目需修复后重跑。未完成时可用 `SAVE DRAFT` 保存进度，完成后点击 `SAVE & CONTINUE` 一次保存并确认。只把当前批次的调整和重置写入 `scripts/model-icon-overrides.json`。
+  3. **Generate** 点击 `GENERATE` 前检查本批范围。生成前校验批次、模型身份与资源指纹，再合并本批图标，保留其他模型的正式文件。逐文件原子替换，最后写入 `src/data/model-icons.json`，写入异常时回滚。生成期间不可强制停止。清理按钮会移除所有批次的原始截图、裁剪预览和任务记录，保留评测报告与 R2 备份。
 
-- **模型发布流程**
-  1. **Capture** 在连续帧可见范围稳定后截取 1024×1024 透明原图与元数据。指定编号会合并到已有清单。`--resume` 检查模型配置及文件名、大小、修改时间。旧缓存首次需要重拍，动画姿态可能变化，重拍后请检查已有校准框。
-  2. **Auto Crop & Score** 仅写入 `.tmp-model-captures/`。按 PNG 内容、元数据和算法版本复用分析，按图像和裁剪参数复用 WebP。HIGH、MED、LOW 按自动评分统计，OVR 表示其中有人工记录的项目。更改阈值后需重新运行本步。
-  3. **Calibrate** 可分别编辑头像框、焦点和 `coverScale`。`APPROVE` 确认单项，`SAVE` 将编辑或重置结果写入 `scripts/model-icon-overrides.json`。LOW 项必须保存有效头像框。错误项须重新截图或修复输入。
-  4. **Apply / Cleanup** 仅 `--stage finalize` 发布。先校验预览指纹和模型身份，再按类型及编号合并，保留未参与生成的已有条目。逐文件原子替换，最后写入 `src/data/model-icons.json`，写入异常时回滚。发布期间不可强制停止。`CLEANUP` 会删除整个缓存目录及其中的评测报告。
-  5. **Manifest Diff** 从本机开发页点击「对比清单」，读取本地和 R2 的 `assets/manifest.json`。表格默认只显示有差异或无法校验的模型，按原因统计文件数。点击文件类型可展开路径、两端大小及字节差值。导出的 JSON 只包含当前分组内有差异的模型、两份清单的修订号和时间、各文件的大小及校验值。未收录到索引的差异目录按路径列出。
+**资源检查** 可随时切换到 `MANIFEST` 面板或直接访问 `/icon-pipeline#resources`。点击 `COMPARE` 只读取本地和 R2 的 `assets/manifest.json`，不更新清单，也不校验实际文件。默认只列出有差异或无法校验的模型。展开文件类型可查看路径、两端大小和字节差值。未收录到索引的目录按路径列出。`EXPORT JSON` 只导出当前分组的差异模型，并附两份清单的修订号、时间、文件大小和校验值。
 
-第 5 步可以独立使用。它只比较两份清单，不读取实际模型文件、图标或校准记录，也不更新任何清单。`npm run dev` 在 `predev` 中先压缩模型 JSON、更新索引，再执行 `assets:manifest -- --dev` 刷新本地清单。启动后修改模型文件，可手动执行 `npm run assets:manifest` 再对比。提交 Git 时保留模型索引、图标、图标索引和相关校准记录，`assets/` 与截图缓存继续由 Git 忽略。
+`npm run dev` 在 `predev` 中先压缩模型 JSON、更新索引，再执行 `assets:manifest -- --dev` 刷新本地清单。启动后修改模型文件，可手动执行 `npm run assets:manifest` 再对比。提交 Git 时保留模型索引、图标、图标索引和相关校准记录，`assets/` 与截图缓存继续由 Git 忽略。
 
 ### 本地回归
 
 - Python 依赖为 NumPy 和 Pillow，可选 SciPy 加速八连通域扩散。`python -B scripts/test_model_icons.py` 在临时目录检查透明度、连通域、缓存、错误输入与发布回滚。
-- Step 02 后运行 `python -B scripts/evaluate-model-icons.py --output .tmp-model-captures/baseline.json`。修改算法并使用同一批截图重新生成后，运行 `python -B scripts/evaluate-model-icons.py --baseline .tmp-model-captures/baseline.json`。
+- 第 1 步自动裁剪完成后运行 `python -B scripts/evaluate-model-icons.py --output .tmp-model-captures/baseline.json`。修改算法并使用同一批截图重新生成后，运行 `python -B scripts/evaluate-model-icons.py --baseline .tmp-model-captures/baseline.json`。
 - `.tmp-model-captures/evaluation.json` 记录自动框与已保存人工框的 IoU、按人工框边长归一化的中心及尺寸误差、焦点距离（百分点）、缩放差值和改善/退化列表。仅比较有对应标注的样本，人工构图偏好不能代表独立测试集准确率。
 
 ## 4. 关键防坑备忘
@@ -98,7 +98,7 @@ npm run assets:manifest
 - `npm run assets:manifest` 离线全量校验并重建本地清单，保留 `--local` 兼容写法。加 `--dry-run` 可预览。没有变化时保留原文件。开发启动时通过 `node_modules/.cache/model-manifest-hashes.json` 复用未变文件的校验值，不连接 R2。没有本地资源目录时跳过，清单更新失败时告警并继续启动。
 - `assets:pull` 下载到临时目录，校验成功后再写入本地，随后更新完整的本地清单。文件记录完全一致时沿用 R2 清单的修订号和时间。
 - R2 清单由外部维护。发现远端清单过期时，运行 `npm run assets:status -- --refresh` 核对实际文件。该命令不会更改清单。
-- STEP 05 只读取两份清单，缺失或格式无效时提示错误。先比较文件大小，再优先比较双方都有的 SHA-256，其次是 MD5。大小相同但没有共同的校验值时，结果为「无法校验」。只存在于一端的文件会标明所在端。仅凭两份清单无法判断哪一端更新。
+- 资源检查面板只读取两份清单，缺失或格式无效时提示错误。先比较文件大小，再优先比较双方都有的 SHA-256，其次是 MD5。大小相同但没有共同的校验值时，结果为「无法校验」。只存在于一端的文件会标明所在端。仅凭两份清单无法判断哪一端更新。
 
 **下载保护** 本机在 `node_modules/.cache/assets-sync-state.json` 保存文件指纹、校验值和最近一次确认两端相同的版本。正常执行 `status` 可更新本地缓存。清除缓存或更换远程后，同名文件有差异时会跳过下载。下载不会删除本地文件。
 
@@ -111,7 +111,7 @@ npm run assets:manifest
 
 ## 5. 后续待办
 
-- 复核新算法的退化样本及未校准模型，确认后再执行 `APPLY`。
+- 复核新算法的退化样本及未校准模型，确认后再执行 `GENERATE`。
 - 完成亮色主题与移动端（`<= 860px`）全站巡检；
 - 清理历史文章 KaTeX 告警（如 `行测.md`）；
 - 为 `cdn.wdream.site` 配置 Cloudflare Edge `Cache Rules`（将 `CF-Cache: DYNAMIC` 改为可缓存）。

@@ -1,7 +1,7 @@
 ---
+import PipelineIcon from '../components/PipelineIcon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ModelGroupSelect from '../components/ModelGroupSelect.astro';
-import { modelGroups } from '../scripts/model-catalog';
 ---
 
 <BaseLayout
@@ -40,15 +40,22 @@ import { modelGroups } from '../scripts/model-catalog';
       </p>
     </div>
 
-    <div class="ip-vertical-pipeline">
+    {import.meta.env.DEV && (
+      <nav class="ip-views font-mono" aria-label="工作区">
+        <button type="button" aria-pressed="true" aria-controls="ip-workflow" id="ip-show-workflow">图标处理 <span>// PIPELINE</span></button>
+        <button type="button" aria-pressed="false" aria-controls="ip-resources" id="ip-show-resources">资源检查 <span>// MANIFEST</span></button>
+      </nav>
+    )}
+
+    <div id="ip-workflow" class="ip-vertical-pipeline">
       <!-- ==================== STEP 01 ==================== -->
       <section id="ip-step-1" class="ip-step surface-card cut-frame">
         <div class="ip-step-head">
           <div class="ip-step-title-wrap">
             <span class="ip-step-index font-mono">01</span>
             <div>
-              <div class="en-sub">STEP 01 // CAPTURE</div>
-              <h2 class="ip-step-title">截取模型渲染原图与面部位置信息</h2>
+              <div class="en-sub">STEP 01 // CAPTURE &amp; CROP</div>
+              <h2 class="ip-step-title">截图、自动裁剪与分级</h2>
             </div>
           </div>
           <span id="ip-s1-state" class="ip-step-state font-mono" data-state="ready">READY</span>
@@ -67,14 +74,13 @@ import { modelGroups } from '../scripts/model-catalog';
         <div class="ip-step-body">
           <div class="ip-step-ctrl-col">
             <div class="ip-form-grid font-mono">
+              <ModelGroupSelect id="ip-group" />
               <label class="ip-field">
-                <span>截取范围</span>
+                <span>处理范围</span>
                 <select id="ip-capture-mode">
-                  <option value="all">全部模型 (ALL)</option>
-                  <optgroup label="按模型分组">
-                    {modelGroups.map((group) => <option value={`group:${group}`}>{group}</option>)}
-                  </optgroup>
-                  <option value="custom">指定编号 (CUSTOM)</option>
+                  <option value="changed">仅新增或变更</option>
+                  <option value="all">全部模型</option>
+                  <option value="custom">指定编号</option>
                 </select>
               </label>
               <div id="ip-capture-custom" class="ip-form-grid ip-form-2" hidden>
@@ -87,32 +93,69 @@ import { modelGroups } from '../scripts/model-catalog';
                   <input id="ip-capture-spine" type="text" placeholder="0,1" />
                 </label>
               </div>
-              <label class="ip-check">
-                <input type="checkbox" id="ip-capture-resume" checked />
-                <span>复用资源指纹一致的截图，旧版缓存首次需重新截取</span>
+              <div class="ip-batch-note" id="ip-plan" role="status">正在核对本地模型…</div>
+            </div>
+            <div class="ip-form-grid ip-form-2 font-mono">
+              <label class="ip-field">
+                <span title="高置信度阈值">HIGH</span>
+                <input id="ip-high-thresh" type="number" min="0.1" max="1" step="0.02" value="0.78" />
+              </label>
+              <label class="ip-field">
+                <span title="中等置信度阈值">MED</span>
+                <input id="ip-med-thresh" type="number" min="0.05" max="0.95" step="0.02" value="0.48" />
               </label>
             </div>
+            <label class="ip-check">
+              <input type="checkbox" id="ip-capture-resume" checked />
+              <span>复用未变更的原始截图</span>
+            </label>
             <div class="ip-btn-row font-mono">
-              <button type="button" id="ip-run-capture" class="btn ip-btn-accent">START</button>
-              <button type="button" id="ip-kill-s1" class="btn" disabled>STOP</button>
+              <button type="button" id="ip-run-capture" class="btn ip-btn-accent ip-action" aria-label="开始截图并自动裁剪" title="开始截图并自动裁剪" disabled><PipelineIcon name="run" /><PipelineIcon name="reset" /><PipelineIcon name="busy" /><span>RUN</span></button>
+              <button type="button" id="ip-kill-s1" class="btn ip-icon-only ip-action" aria-label="停止当前任务" title="停止当前任务" disabled><PipelineIcon name="stop" /></button>
             </div>
           </div>
-
           <div class="ip-step-preview-col">
             <div class="ip-preview-bar font-mono">
-              <span id="ip-s1-preview-stat">暂无截图结果</span>
-              <ModelGroupSelect id="ip-s1-group" />
-              <div id="ip-s1-filter" class="ip-mini-filters">
-                <button type="button" class="ip-btn active" data-s1f="all">ALL</button>
-                <button type="button" class="ip-btn" data-s1f="live2d">LIVE2D</button>
-                <button type="button" class="ip-btn" data-s1f="spine">SPINE</button>
-                <button type="button" class="ip-btn" data-s1f="error">ERR</button>
+              <div class="ip-mini-filters">
+                <button type="button" id="ip-view-crops" class="ip-btn ip-icon-only active ip-action" aria-label="查看自动裁剪结果" title="查看自动裁剪结果" aria-pressed="true"><PipelineIcon name="crop" /></button>
+                <button type="button" id="ip-view-captures" class="ip-btn ip-icon-only ip-action" aria-label="查看原始截图" title="查看原始截图" aria-pressed="false"><PipelineIcon name="image" /></button>
+              </div>
+              <div class="ip-summary-row font-mono">
+                <span>TOTAL <strong id="ip-sum-total">0</strong></span>
+                <span class="is-ok">HIGH <strong id="ip-sum-high">0</strong></span>
+                <span class="is-med">MED <strong id="ip-sum-med">0</strong></span>
+                <span class="is-low">LOW <strong id="ip-sum-low">0</strong></span>
+                <span class="is-ovr">OVR <strong id="ip-sum-ovr">0</strong></span>
               </div>
             </div>
-            <div id="ip-s1-preview-grid" class="ip-s1-preview-grid"></div>
+            <div id="ip-preview-crops">
+              <div id="ip-s2-filter" class="ip-mini-filters font-mono">
+                <button type="button" class="ip-btn active" data-s2f="all">ALL</button>
+                <button type="button" class="ip-btn" data-s2f="auto">HIGH</button>
+                <button type="button" class="ip-btn" data-s2f="spot-check">MED</button>
+                <button type="button" class="ip-btn" data-s2f="manual-queue">LOW</button>
+                <button type="button" class="ip-btn" data-s2f="override">OVR</button>
+              </div>
+              <div id="ip-s2-preview-grid" class="ip-s2-preview-grid"></div>
+            </div>
+            <div id="ip-preview-captures" hidden>
+              <div class="ip-preview-bar font-mono">
+                <span id="ip-s1-preview-stat">暂无截图结果</span>
+                <div id="ip-s1-filter" class="ip-mini-filters">
+                  <button type="button" class="ip-btn active" data-s1f="all">ALL</button>
+                  <button type="button" class="ip-btn" data-s1f="live2d">LIVE2D</button>
+                  <button type="button" class="ip-btn" data-s1f="spine">SPINE</button>
+                  <button type="button" class="ip-btn" data-s1f="error">ERR</button>
+                </div>
+              </div>
+              <div id="ip-s1-preview-grid" class="ip-s1-preview-grid"></div>
+            </div>
           </div>
         </div>
-        <pre id="ip-s1-log" class="ip-log-box font-mono">等待运行第 1 步...</pre>
+        <details id="ip-job-log" class="ip-log font-mono">
+          <summary title="查看截图与裁剪日志">RUN LOG</summary>
+          <pre id="ip-s1-log" class="ip-log-box font-mono">等待开始处理</pre>
+        </details>
       </section>
 
       <div class="ip-connector font-mono">▼ NEXT // STEP 02</div>
@@ -123,95 +166,20 @@ import { modelGroups } from '../scripts/model-catalog';
           <div class="ip-step-title-wrap">
             <span class="ip-step-index font-mono">02</span>
             <div>
-              <div class="en-sub">STEP 02 // AUTO CROP &amp; SCORE</div>
-              <h2 class="ip-step-title">自动裁剪头像、计算立绘焦点并按可靠度分级</h2>
-            </div>
-          </div>
-          <span id="ip-s2-state" class="ip-step-state font-mono" data-state="locked">LOCKED</span>
-        </div>
-
-        <div id="ip-s2-lock" class="ip-lock-banner font-mono">
-          需先完成第 1 步模型截取后，才可执行本步
-        </div>
-
-        <div class="ip-progress-block font-mono">
-          <div class="ip-progress-head">
-            <span id="ip-s2-meta">等待第 1 步完成</span>
-            <strong id="ip-s2-pct">0%</strong>
-          </div>
-          <div class="ip-progress-track">
-            <div id="ip-s2-fill" class="ip-progress-fill" style="width:0%"></div>
-          </div>
-        </div>
-
-        <div class="ip-step-body">
-          <div class="ip-step-ctrl-col">
-            <div class="ip-form-grid ip-form-2 font-mono">
-              <label class="ip-field">
-                <span>HIGH 阈值</span>
-                <input id="ip-high-thresh" type="number" min="0.1" max="1" step="0.02" value="0.78" />
-              </label>
-              <label class="ip-field">
-                <span>MED 阈值</span>
-                <input id="ip-med-thresh" type="number" min="0.05" max="0.95" step="0.02" value="0.48" />
-              </label>
-            </div>
-            <div class="ip-check font-mono">
-              <span>仅生成预览。分级按自动裁剪结果统计，LOW 项需在第 3 步确认头像框。</span>
-            </div>
-            <div class="ip-btn-row font-mono">
-              <button type="button" id="ip-run-generate" class="btn ip-btn-accent" disabled>START</button>
-              <button type="button" id="ip-kill-s2" class="btn" disabled>STOP</button>
-            </div>
-            <div class="ip-summary-row font-mono">
-              <span>TOTAL <strong id="ip-sum-total">0</strong></span>
-              <span class="is-ok">HIGH <strong id="ip-sum-high">0</strong></span>
-              <span class="is-med">MED <strong id="ip-sum-med">0</strong></span>
-              <span class="is-low">LOW <strong id="ip-sum-low">0</strong></span>
-              <span class="is-ovr">OVR <strong id="ip-sum-ovr">0</strong></span>
-            </div>
-          </div>
-
-          <div class="ip-step-preview-col">
-            <div class="ip-preview-bar font-mono">
-              <span>自动裁剪预览（不含人工校准，点击查看定稿）</span>
-              <ModelGroupSelect id="ip-s2-group" />
-              <div id="ip-s2-filter" class="ip-mini-filters">
-                <button type="button" class="ip-btn active" data-s2f="all">ALL</button>
-                <button type="button" class="ip-btn" data-s2f="auto">HIGH</button>
-                <button type="button" class="ip-btn" data-s2f="spot-check">MED</button>
-                <button type="button" class="ip-btn" data-s2f="manual-queue">LOW</button>
-                <button type="button" class="ip-btn" data-s2f="override">OVR</button>
-              </div>
-            </div>
-            <div id="ip-s2-preview-grid" class="ip-s2-preview-grid"></div>
-          </div>
-        </div>
-        <pre id="ip-s2-log" class="ip-log-box font-mono">当前会话暂无裁剪日志</pre>
-      </section>
-
-      <div class="ip-connector font-mono">▼ NEXT // STEP 03</div>
-
-      <!-- ==================== STEP 03 ==================== -->
-      <section id="ip-step-3" class="ip-step surface-card cut-frame is-locked">
-        <div class="ip-step-head">
-          <div class="ip-step-title-wrap">
-            <span class="ip-step-index font-mono">03</span>
-            <div>
-              <div class="en-sub">STEP 03 // CALIBRATION</div>
-              <h2 class="ip-step-title">复核 MED 抽查项并手动校准 LOW 项，保存调整结果</h2>
+              <div class="en-sub">STEP 02 // CALIBRATION</div>
+              <h2 class="ip-step-title">校准头像与立绘焦点</h2>
             </div>
           </div>
           <span id="ip-s3-state" class="ip-step-state font-mono" data-state="locked">LOCKED</span>
         </div>
 
         <div id="ip-s3-lock" class="ip-lock-banner font-mono">
-          需先完成第 2 步自动识别后，才可进入校准工作台
+          第 1 步完成后，可在这里抽查 MED 项并校准 LOW 项。
         </div>
 
         <div class="ip-progress-block font-mono">
           <div class="ip-progress-head">
-            <span id="ip-s3-meta">等待第 2 步完成</span>
+            <span id="ip-s3-meta">等待截图与裁剪完成</span>
             <strong id="ip-s3-pct">0%</strong>
           </div>
           <div class="ip-progress-track">
@@ -229,16 +197,14 @@ import { modelGroups } from '../scripts/model-catalog';
             <button type="button" class="ip-btn" data-f="spine">SPINE</button>
           </div>
           <div class="ip-wb-tools">
-            <ModelGroupSelect id="ip-group" />
             <input id="ip-search" type="search" class="ip-search font-mono" placeholder="SEARCH NAME / KEY..." />
-            <button type="button" id="ip-toggle-view" class="ip-view-btn cut-frame font-mono" title="切换单图精调与平铺对比视图">
+            <button type="button" id="ip-toggle-view" class="ip-view-btn cut-frame font-mono" aria-label="切换到网格视图" title="切换到网格视图">
               <svg id="ip-toggle-view-icon" class="ip-ico" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <rect x="2" y="2" width="5" height="5" stroke="currentColor" stroke-width="1.4" />
                 <rect x="9" y="2" width="5" height="5" stroke="currentColor" stroke-width="1.4" />
                 <rect x="2" y="9" width="5" height="5" stroke="currentColor" stroke-width="1.4" />
                 <rect x="9" y="9" width="5" height="5" stroke="currentColor" stroke-width="1.4" />
               </svg>
-              <span id="ip-toggle-view-label">VIEW: GRID</span>
             </button>
           </div>
         </div>
@@ -259,7 +225,7 @@ import { modelGroups } from '../scripts/model-catalog';
               </div>
               <div id="ip-stage" class="ip-stage">
                 <div id="ip-stage-empty" class="ip-stage-empty font-mono">
-                  NO RENDER // 请先完成第 1、2 步
+                  NO RENDER // 请先完成第 1 步
                 </div>
                 <img id="ip-stage-img" alt="" hidden />
                 <div id="ip-raw-guide" class="ip-raw-guide" hidden></div>
@@ -297,7 +263,7 @@ import { modelGroups } from '../scripts/model-catalog';
                   <div class="ip-poster-row-inner">
                     <div class="ip-poster-card">
                       <img id="ip-poster-bg" class="ip-poster-bg" alt="" hidden />
-                      <div class="ip-poster-shade"></div>
+                      <div class="ip-poster-shade" aria-hidden="true"></div>
                       <div class="ip-poster-meta">
                         <canvas id="ip-poster-mini" width="48" height="48"></canvas>
                         <div class="ip-poster-text">
@@ -325,8 +291,8 @@ import { modelGroups } from '../scripts/model-catalog';
               </label>
 
               <div class="ip-item-actions font-mono">
-                <button type="button" id="ip-approve-btn" class="ip-btn ip-btn-ok">APPROVE</button>
-                <button type="button" id="ip-reset-item-btn" class="ip-btn">RESET</button>
+                <button type="button" id="ip-approve-btn" class="ip-btn ip-btn-ok ip-icon-only ip-action" aria-label="确认当前模型的校准框" title="确认当前模型的校准框"><PipelineIcon name="approve" /></button>
+                <button type="button" id="ip-reset-item-btn" class="ip-btn ip-icon-only ip-action" aria-label="重置为自动裁剪结果" title="重置为自动裁剪结果"><PipelineIcon name="reset" /></button>
               </div>
 
               <div id="ip-telemetry" class="ip-telemetry font-mono"></div>
@@ -338,60 +304,32 @@ import { modelGroups } from '../scripts/model-catalog';
 
         <div class="ip-s3-footer cut-frame font-mono">
           <div id="ip-s3-diff" class="ip-s3-diff-status">暂无未保存修改</div>
-          <div class="ip-s3-footer-actions">
-            <button
-              type="button"
-              id="ip-save-ovr-btn"
-              class="ip-hero-btn ip-hero-save cut-frame"
-              title="保存校准配置到 scripts/model-icon-overrides.json"
-              disabled
-            >
-              <svg class="ip-ico" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M2.5 2.5H11.5L13.5 4.5V13.5H2.5V2.5Z" stroke="currentColor" stroke-width="1.4" />
-                <path d="M5 2.5V6H10.5V2.5" stroke="currentColor" stroke-width="1.3" />
-                <rect x="4.5" y="9" width="7" height="4.5" stroke="currentColor" stroke-width="1.3" />
-              </svg>
-              <span>SAVE</span>
-            </button>
-            <button
-              type="button"
-              id="ip-s3-confirm-btn"
-              class="ip-hero-btn ip-hero-confirm cut-frame"
-              title="确认校准完成并解锁第 4 步"
-              disabled
-            >
-              <svg class="ip-ico" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M3 8.5L6.5 12L13 4.5" stroke="currentColor" stroke-width="1.7" />
-              </svg>
-              <span>CONFIRM</span>
-              <span class="ip-hero-arrow" aria-hidden="true">&rarr; STEP 04</span>
-            </button>
-          </div>
+          <button type="button" id="ip-save-ovr-btn" class="ip-hero-btn ip-hero-confirm ip-action" aria-label="保存并确认本批校准" title="保存并确认本批校准" disabled><PipelineIcon name="save" /><span>SAVE &amp; CONTINUE</span><PipelineIcon name="next" /></button>
         </div>
       </section>
 
-      <div class="ip-connector font-mono">▼ NEXT // STEP 04</div>
+      <div class="ip-connector font-mono">▼ NEXT // STEP 03</div>
 
-      <!-- ==================== STEP 04 ==================== -->
-      <section id="ip-step-4" class="ip-step surface-card cut-frame is-locked">
+      <!-- ==================== STEP 03 ==================== -->
+      <section id="ip-step-3" class="ip-step surface-card cut-frame is-locked">
         <div class="ip-step-head">
           <div class="ip-step-title-wrap">
-            <span class="ip-step-index font-mono">04</span>
+            <span class="ip-step-index font-mono">03</span>
             <div>
-              <div class="en-sub">STEP 04 // FINALIZE &amp; PUBLISH</div>
-              <h2 class="ip-step-title">应用手动校准生成正式图标并核对效果</h2>
+              <div class="en-sub">STEP 03 // GENERATE ICONS</div>
+              <h2 class="ip-step-title">生成并核对正式图标</h2>
             </div>
           </div>
           <span id="ip-s4-state" class="ip-step-state font-mono" data-state="locked">LOCKED</span>
         </div>
 
         <div id="ip-s4-lock" class="ip-lock-banner font-mono">
-          需先在第 3 步保存并确认后，才可应用校准并输出最终图标
+          请先在第 2 步保存并确认本批校准结果。
         </div>
 
         <div class="ip-progress-block font-mono">
           <div class="ip-progress-head">
-            <span id="ip-s4-meta">等待第 3 步完成</span>
+            <span id="ip-s4-meta">等待第 2 步完成</span>
             <strong id="ip-s4-pct">0%</strong>
           </div>
           <div class="ip-progress-track">
@@ -402,66 +340,63 @@ import { modelGroups } from '../scripts/model-catalog';
         <div class="ip-step-body">
           <div class="ip-step-ctrl-col">
             <div class="ip-btn-row font-mono">
-              <button type="button" id="ip-finalize-btn" class="btn ip-btn-accent" disabled>APPLY</button>
-              <button type="button" id="ip-cleanup-btn" class="btn" disabled>CLEANUP</button>
+              <button type="button" id="ip-finalize-btn" class="btn ip-btn-accent ip-action" aria-label="生成本批正式图标" title="生成本批正式图标" disabled><PipelineIcon name="output" /><PipelineIcon name="busy" /><span>GENERATE</span></button>
+              <button type="button" id="ip-cleanup-btn" class="btn ip-icon-only ip-action" aria-label="清理全部截图和裁剪缓存" title="清理全部截图和裁剪缓存" disabled><PipelineIcon name="clear" /></button>
             </div>
           </div>
 
           <div class="ip-step-preview-col">
             <div class="ip-preview-bar font-mono">
               <span id="ip-s4-preview-stat">正式图标效果预览</span>
-              <ModelGroupSelect id="ip-s4-group" />
               <input id="ip-s4-search" type="search" class="ip-search font-mono" placeholder="FILTER INDEX / FILE..." />
             </div>
             <div id="ip-s4-preview-grid" class="ip-s4-preview-grid"></div>
           </div>
         </div>
-        <pre id="ip-s4-log" class="ip-log-box font-mono">等待运行第 4 步...</pre>
+        <pre id="ip-s4-log" class="ip-log-box font-mono">等待生成正式图标</pre>
       </section>
 
-      {import.meta.env.DEV && <>
-        <div class="ip-connector font-mono">▼ NEXT // STEP 05</div>
-        <section id="ip-step-5" class="ip-step surface-card cut-frame">
-          <div class="ip-step-head">
-            <div class="ip-step-title-wrap">
-              <span class="ip-step-index font-mono">05</span>
-              <div>
-                <div class="en-sub">STEP 05 // MANIFEST DIFF</div>
-                <h2 class="ip-step-title">对比本地与 R2 模型清单</h2>
-              </div>
-            </div>
-            <span id="ip-s5-state" class="ip-step-state font-mono" data-state="ready">READY</span>
-          </div>
-          <div class="ip-s5-toolbar font-mono">
-            <ModelGroupSelect id="ip-s5-group" />
-            <button type="button" id="ip-s5-check" class="btn ip-btn-accent">对比清单</button>
-          </div>
-          <div class="ip-progress-block font-mono">
-            <div class="ip-progress-head">
-              <span id="ip-s5-meta" role="status">只读取本地和 R2 的 manifest.json，按模型列出文件差异。</span>
-              <strong id="ip-s5-pct"></strong>
-            </div>
-            <div class="ip-progress-track"><div id="ip-s5-fill" class="ip-progress-fill" style="width:0%"></div></div>
-          </div>
-          <div id="ip-s5-results" hidden>
-            <div class="ip-s5-toolbar font-mono">
-              <span id="ip-s5-summary"></span>
-              <label><input type="checkbox" id="ip-s5-pending" checked />只看差异</label>
-            </div>
-            <div class="ip-s5-table">
-              <table aria-label="模型清单对比结果">
-                <thead><tr><th>模型 // MODEL</th><th>分组</th><th>本地文件数</th><th>R2 文件数</th><th>对比结果</th><th>文件明细</th></tr></thead>
-                <tbody id="ip-s5-rows"></tbody>
-              </table>
-            </div>
-          </div>
-          <div class="ip-s5-toolbar font-mono">
-            <span id="ip-s5-hint">开发服务启动时会自动更新本地清单。启动后如有改动，可运行 <code>npm run assets:manifest</code> 刷新。</span>
-            <button type="button" class="btn ip-btn-accent" id="ip-s5-export" disabled>导出差异 JSON</button>
-          </div>
-        </section>
-      </>}
     </div>
+    {import.meta.env.DEV && (
+      <section id="ip-resources" class="ip-step surface-card cut-frame" hidden>
+        <div class="ip-step-head">
+          <div class="ip-step-title-wrap">
+            <div>
+              <div class="en-sub">MANIFEST DIFF</div>
+              <h2 class="ip-step-title">对比本地与 R2 模型清单</h2>
+            </div>
+          </div>
+          <span id="ip-s5-state" class="ip-step-state font-mono" data-state="ready">READY</span>
+        </div>
+        <div class="ip-s5-toolbar font-mono">
+          <ModelGroupSelect id="ip-s5-group" />
+          <button type="button" id="ip-s5-check" class="btn ip-btn-accent ip-action" aria-label="对比本地和 R2 清单" title="对比本地和 R2 清单"><PipelineIcon name="compare" /><PipelineIcon name="busy" /><span>COMPARE</span></button>
+        </div>
+        <div class="ip-progress-block font-mono">
+          <div class="ip-progress-head">
+            <span id="ip-s5-meta" role="status">只读取本地和 R2 的 manifest.json，按模型列出文件差异。</span>
+            <strong id="ip-s5-pct"></strong>
+          </div>
+          <div class="ip-progress-track"><div id="ip-s5-fill" class="ip-progress-fill" style="width:0%"></div></div>
+        </div>
+        <div id="ip-s5-results" hidden>
+          <div class="ip-s5-toolbar font-mono">
+            <span id="ip-s5-summary"></span>
+            <label><input type="checkbox" id="ip-s5-pending" checked />只看差异</label>
+          </div>
+          <div class="ip-s5-table">
+            <table aria-label="模型清单对比结果">
+              <thead><tr><th>模型 // MODEL</th><th>分组</th><th>本地文件数</th><th>R2 文件数</th><th>对比结果</th><th>文件明细</th></tr></thead>
+              <tbody id="ip-s5-rows"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="ip-s5-toolbar font-mono">
+          <span id="ip-s5-hint">开发服务启动时会自动更新本地清单。启动后如有改动，可运行 <code>npm run assets:manifest</code> 刷新。</span>
+          <button type="button" id="ip-s5-export" class="btn ip-btn-accent ip-action" aria-label="导出当前分组的差异清单" title="导出当前分组的差异清单" disabled><PipelineIcon name="download" /><span>EXPORT JSON</span></button>
+        </div>
+      </section>
+    )}
   </div>
 </BaseLayout>
 
@@ -551,6 +486,27 @@ import { modelGroups } from '../scripts/model-catalog';
     color: var(--text-secondary);
   }
 
+  .ip-views { display: flex; border-bottom: 1px solid var(--line); gap: 8px; }
+  .ip-views button {
+    padding: 10px 14px;
+    border: 1px solid transparent;
+    border-bottom: 2px solid transparent;
+    background-color: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .ip-views button span { font-size: 10px; letter-spacing: .1em; margin-left: 5px; }
+  .ip-views button[aria-pressed=true] { border-bottom-color: var(--accent); color: var(--text); background-color: var(--accent-soft); }
+  .ip-views button:hover { background-color: var(--text); color: var(--bg-card); }
+  .ip-batch-note, .ip-log summary { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+  .ip-log summary { cursor: pointer; width: fit-content; }
+  #ip-preview-crops .ip-mini-filters { margin-bottom: 10px; }
+  .ip-step { scroll-margin-top: 84px; }
+  @media (max-width: 570px) { .ip-views button span { display: none; } }
+
   /* Vertical pipeline layout */
   .ip-vertical-pipeline {
     display: flex;
@@ -577,7 +533,7 @@ import { modelGroups } from '../scripts/model-catalog';
     border: 1px solid var(--line);
   }
 
-  #ip-step-5 { font-variant-numeric: tabular-nums; }
+  #ip-resources { font-variant-numeric: tabular-nums; }
   .ip-s5-toolbar {
     display: flex;
     align-items: center;
@@ -847,7 +803,7 @@ import { modelGroups } from '../scripts/model-catalog';
     padding: 8px;
   }
 
-  /* Step 2 result preview cards (aligned with Gallery 132x164 Poster Card + Avatar) */
+  /* Automatic crop preview cards (aligned with Gallery 132x164 Poster Card + Avatar) */
   .ip-s2-preview-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
@@ -908,7 +864,7 @@ import { modelGroups } from '../scripts/model-catalog';
     color: var(--text-muted);
   }
 
-  /* Step 4 final production poster cards (Gallery 132x164 spec) */
+  /* Final production poster cards (Gallery 132x164 spec) */
   .ip-s4-preview-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
@@ -939,7 +895,8 @@ import { modelGroups } from '../scripts/model-catalog';
     pointer-events: none;
   }
 
-  :global(.ip-poster-tile .ip-tile-shade) {
+  :global(.ip-poster-tile .ip-tile-shade),
+  .ip-poster-shade {
     position: absolute;
     inset: 0;
     background: linear-gradient(
@@ -1045,6 +1002,52 @@ import { modelGroups } from '../scripts/model-catalog';
     cursor: pointer;
   }
 
+  .ip-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: var(--font-mono, monospace);
+    letter-spacing: .06em;
+    min-height: 34px;
+  }
+  .ip-action.ip-icon-only { padding: 6px; min-width: 36px; }
+  .ip-action :global(svg) { flex: none; }
+  .ip-btn-row .ip-action:first-child { min-width: 114px; }
+  #ip-s2-filter { font-size: 11px; }
+  #ip-view-crops, #ip-view-captures { min-height: 30px; }
+  .ip-action:focus-visible, .ip-view-btn:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+  .ip-action :global([data-symbol=busy]),
+  .ip-action[aria-busy=true] :global(svg:not([data-symbol=busy])),
+  #ip-run-capture:not([data-recheck]) :global([data-symbol=reset]),
+  #ip-run-capture[data-recheck] :global([data-symbol=run]),
+  #ip-save-ovr-btn:not([data-next]) :global([data-symbol=next]) { display: none; }
+  .ip-action[aria-busy=true] :global([data-symbol=busy]) { display: block; }
+  .ip-action[aria-busy=true] { opacity: 1; cursor: progress; }
+  .ip-check input { accent-color: var(--accent); }
+  .ip-action.ip-icon-only:hover:not(:disabled) { color: var(--bg-card); background-color: var(--text); }
+  .ip-action.ip-icon-only:disabled { opacity: .4; }
+  .ip-action.is-approved-flash { background-color: var(--accent); color: var(--accent-fg); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ip-action :global(svg) { transition: transform 180ms var(--ease); }
+    .ip-action[aria-busy=true] :global([data-symbol=busy]) { animation: ip-spin .85s linear infinite; }
+    .ip-action:hover:not(:disabled) :global([data-symbol=reset]) { transform: rotate(-70deg); }
+    .ip-action:hover:not(:disabled) :global(:is([data-symbol=run], [data-symbol=next])) { transform: translateX(3px); }
+    .ip-action:hover:not(:disabled) :global([data-symbol=stop]) { transform: scale(.76); }
+    .ip-action:hover:not(:disabled) :global([data-symbol=compare]) { transform: rotate(180deg); }
+    .ip-action:is(:hover, :focus-visible):not(:disabled) :global(:is([data-symbol=crop], [data-symbol=image], [data-symbol=output])) { transform: scale(1.15); }
+    .ip-action.is-approved-flash :global(path), .ip-action:hover:not(:disabled) :global([data-symbol=download] path) {
+      stroke-dasharray: 1;
+      animation: ip-draw 280ms ease-out;
+    }
+    .ip-view-btn.is-grid-active .ip-ico { animation: ip-turn 180ms ease-out; }
+    .ip-av-lg.is-flash { animation: ip-av-pulse .38s var(--ease); }
+  }
+  @keyframes ip-spin { to { transform: rotate(360deg); } }
+  @keyframes ip-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes ip-turn { from { transform: rotate(-90deg); } }
+
   .ip-btn-row {
     display: flex;
     gap: 8px;
@@ -1100,7 +1103,7 @@ import { modelGroups } from '../scripts/model-catalog';
     word-break: break-word;
   }
 
-  /* Step 3 workbench styles */
+  /* Calibration workbench */
   .ip-wb-topbar {
     display: flex;
     align-items: center;
@@ -1176,13 +1179,6 @@ import { modelGroups } from '../scripts/model-catalog';
     font-weight: 700;
   }
 
-  .ip-s3-footer-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
   .ip-hero-btn {
     display: inline-flex;
     align-items: center;
@@ -1195,22 +1191,6 @@ import { modelGroups } from '../scripts/model-catalog';
     cursor: pointer;
     border-radius: 0;
     transition: background-color 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
-  }
-
-  .ip-hero-save {
-    background-color: var(--accent-soft);
-    color: var(--accent-text);
-    border: 1px solid var(--accent-line);
-  }
-
-  .ip-hero-save:hover:not(:disabled) {
-    background-color: var(--accent);
-    color: var(--accent-fg);
-  }
-
-  .ip-hero-save.has-dirty:not(:disabled) {
-    background-color: var(--accent);
-    color: var(--accent-fg);
   }
 
   .ip-hero-confirm {
@@ -1228,9 +1208,6 @@ import { modelGroups } from '../scripts/model-catalog';
     cursor: not-allowed;
   }
 
-  .ip-hero-arrow {
-    opacity: 0.85;
-  }
 
   .ip-filters {
     display: flex;
@@ -1548,7 +1525,6 @@ import { modelGroups } from '../scripts/model-catalog';
 
   .ip-av-lg.is-flash {
     border-color: var(--accent-line);
-    animation: ip-av-pulse 0.55s var(--ease);
   }
 
   @keyframes ip-av-pulse {
@@ -1564,20 +1540,6 @@ import { modelGroups } from '../scripts/model-catalog';
       transform: scale(1);
       border-color: var(--accent);
     }
-  }
-
-  .ip-btn-ok.is-approved-flash {
-    background-color: var(--accent);
-    color: var(--accent-fg);
-    border-color: var(--accent-line);
-    animation: ip-approve-pop 0.65s var(--ease);
-  }
-
-  @keyframes ip-approve-pop {
-    0% { transform: scale(1); }
-    35% { transform: scale(0.96); }
-    70% { transform: scale(1.03); }
-    100% { transform: scale(1); }
   }
 
   .ip-av-sm {
@@ -1618,18 +1580,11 @@ import { modelGroups } from '../scripts/model-catalog';
     width: 100%;
     height: 100%;
     object-fit: cover;
-    pointer-events: none;
   }
 
-  .ip-poster-shade {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      to top,
-      rgba(10, 11, 14, 0.94) 0%,
-      rgba(10, 11, 14, 0.56) 36%,
-      transparent 66%
-    );
+  .ip-poster-bg[hidden] ~ .ip-poster-shade,
+  .ip-poster-bg[hidden] ~ .ip-poster-meta {
+    display: none;
   }
 
   .ip-poster-meta {
@@ -1731,19 +1686,20 @@ import { modelGroups } from '../scripts/model-catalog';
     font-size: 12px;
   }
 
-  .ip-grid-view :global(.ip-grid-imgs) {
-    display: flex;
+  .ip-grid-view :global(.ip-grid-imgs),
+  .ip-grid-view :global(.ip-grid-sub) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 84px));
     gap: 8px;
   }
 
   .ip-grid-view :global(.ip-grid-imgs > img),
   .ip-grid-view :global(.ip-g-cover) {
-    width: 84px;
-    height: 84px;
+    width: 100%;
+    aspect-ratio: 1;
     border: 1px solid var(--line);
     background-color: var(--bg-card);
     overflow: hidden;
-    flex: none;
   }
 
   .ip-grid-view :global(.ip-grid-imgs > img) {
@@ -1761,6 +1717,8 @@ import { modelGroups } from '../scripts/model-catalog';
 
   .ip-grid-view :global(.ip-grid-sub) {
     margin-top: 6px;
+    text-align: center;
+    letter-spacing: .08em;
     font-size: 10px;
     color: var(--text-muted);
   }

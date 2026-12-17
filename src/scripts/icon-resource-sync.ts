@@ -122,7 +122,7 @@ function fileDetails(tr: HTMLTableRowElement, row: ModelRow) {
 }
 
 export function mountResourceSync(icons: () => Icon[]) {
-  const section = document.getElementById('ip-step-5');
+  const section = document.getElementById('ip-resources');
   if (!section) return;
   const el = <T extends HTMLElement = HTMLElement>(id: string) => section.querySelector<T>('#ip-s5-' + id)!;
   const group = el<HTMLSelectElement>('group');
@@ -191,6 +191,7 @@ export function mountResourceSync(icons: () => Icon[]) {
   async function compare() {
     if (check.disabled) return;
     check.disabled = save.disabled = true;
+    check.setAttribute('aria-busy', 'true');
     results.hidden = true;
     report = null;
     el('pct').textContent = '';
@@ -211,7 +212,10 @@ export function mountResourceSync(icons: () => Icon[]) {
       state.dataset.state = 'ready';
       meta.textContent = error instanceof Error ? error.message : '清单对比失败。';
     } finally {
-      if (!signal.aborted) check.disabled = false;
+      if (!signal.aborted) {
+        check.disabled = false;
+        check.setAttribute('aria-busy', 'false');
+      }
     }
   }
 

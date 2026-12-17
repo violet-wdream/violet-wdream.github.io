@@ -1,3 +1,4 @@
+import { createFingerprinter, planBatch } from './icon-pipeline-scope.mjs';
 import { readResourceReport } from './pipeline-resource-report.mjs';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -143,10 +144,23 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
     logs: [],
   };
 
-  function getExpectedModelCount() {
-    const l2d = safeReadJson(l2dModelsPath, []);
-    const spine = safeReadJson(spineModelsPath, []);
-    return (Array.isArray(l2d) ? l2d.length : 0) + (Array.isArray(spine) ? spine.length : 0);
+  function catalog() {
+    return { live2d: safeReadJson(l2dModelsPath, []), spine: safeReadJson(spineModelsPath, []) };
+  }
+
+  function currentBatch() {
+    const report = safeReadJson(queuesJsonPath, null);
+    if (!report?.scope || !report.items?.length || !fs.existsSync(capturesJsonPath)) return null;
+    const hash = createHash('sha256').update(fs.readFileSync(capturesJsonPath)).digest('hex');
+    return report.captureHash === hash ? report : null;
+  }
+
+  function checkedBatch(body) {
+    const batch = currentBatch();
+    if (!batch || !body.fingerprint || batch.fingerprint !== body.fingerprint) {
+      throw new Error('当前批次已变化，请重新检查预览。');
+    }
+    return batch;
   }
 
   function updateProgressFromLine(part) {
@@ -186,22 +200,24 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
     }
   }
 
-  function startProcess(taskName, command, args, targetTotal = 0, env = process.env) {
+  function startProcess(taskName, command, args, targetTotal, env, next = null, previous = null) {
     if (activeChild) {
       return { ok: false, error: `已有任务正在运行 (${lastJob.task})` };
     }
     finalizedCompleted = false;
 
-    const id = ++jobCounter;
+    const id = previous?.id ?? ++jobCounter;
     lastJob = {
       id,
       task: taskName,
+      batch: next?.batch ?? previous?.batch,
       status: 'running',
       exitCode: null,
-      startedAt: new Date().toISOString(),
+      startedAt: previous?.startedAt ?? new Date().toISOString(),
       finishedAt: null,
       progress: { completed: 0, total: targetTotal, percent: 0, label: '启动中...' },
-      logs: [`$ ${command} ${args.join(' ')}`],
+      logs: [...(previous?.logs ?? []), taskName === 'capture' ? '[1/2] 开始截图' :
+        taskName === 'generate' ? '[2/2] 自动裁剪与分级' : '正在生成正式图标'],
     };
 
     const child = spawn(command, args, {
@@ -218,9 +234,14 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
       appendLog(`[error] ${err.message}`);
       lastJob.status = 'error';
       lastJob.finishedAt = new Date().toISOString();
-      if (activeChild === child) activeChild = null;
     });
     child.on('close', (code, signal) => {
+      if (activeChild !== child) return;
+      activeChild = null;
+      if (next && code === 0 && !signal && lastJob.status === 'running') {
+        startProcess('generate', next.command, next.args, targetTotal, next.env, null, lastJob);
+        return;
+      }
       lastJob.exitCode = code;
       lastJob.finishedAt = new Date().toISOString();
       if (lastJob.status === 'running') {
@@ -239,13 +260,12 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
       if (code === 3228369023) {
         appendLog('[hint] Windows 0xC06D007F：Python 扩展 DLL 加载失败，请确认环境 Library\\bin 或设置 PYTHON_BIN');
       }
-      if (activeChild === child) activeChild = null;
     });
 
     return { ok: true, job: lastJob };
   }
 
-  function buildGenerateArgs(body = {}) {
+  function buildGenerateArgs(body, selected, scope, stage) {
     const high = Number(body.highThreshold ?? 0.78);
     const med = Number(body.mediumThreshold ?? 0.48);
     if (!Number.isFinite(high) || !Number.isFinite(med) || !(0 < med && med < high && high <= 1)) {
@@ -270,7 +290,7 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
       '--medium-threshold',
       String(med),
     ];
-    args.push('--stage', body.stage === 'finalize' ? 'finalize' : 'generate');
+    args.push('--stage', stage, '--selection', selected.join(','), '--scope', JSON.stringify(scope));
     return args;
   }
 
@@ -301,20 +321,29 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
   return {
     name: 'icon-pipeline-dev-api',
     configureServer(server) {
-      server.middlewares.use('/__api/icon-pipeline/files', (req, res, next) => {
-        if (req.method !== 'GET') return next();
-        const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-        const target = path.resolve(capturesDir, '.' + urlPath);
-        if (!target.startsWith(capturesDir + path.sep) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
-          res.statusCode = 404;
-          res.end('Not found');
-          return;
-        }
-        const ext = path.extname(target).toLowerCase();
-        res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
-        res.setHeader('Cache-Control', 'no-store');
-        fs.createReadStream(target).pipe(res);
-      });
+      // The Vite watcher ignores generated files. Serve new icons immediately
+      // without restarting dev or reloading the page during a batch.
+      const serveFiles = (root, allowed) => (req, res, next) => {
+        if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+        let urlPath;
+        try { urlPath = decodeURIComponent((req.url || '/').split('?')[0]); }
+        catch { return sendJson(res, 400, { error: 'Invalid path' }); }
+        if (!allowed.test(urlPath)) return next();
+        const target = path.resolve(root, '.' + urlPath);
+        if (!target.startsWith(root + path.sep)) return next();
+        fs.readFile(target, (err, buffer) => {
+          if (err) return next();
+          res.setHeader('Content-Type', MIME_TYPES[path.extname(target).toLowerCase()]);
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(req.method === 'HEAD' ? undefined : buffer);
+        });
+      };
+      server.middlewares.use('/model-icons', serveFiles(
+        path.resolve(rootDir, 'public/model-icons'), /^\/(?:avatars|thumbs)\/[^/\\:]+\.webp$/i,
+      ));
+      server.middlewares.use('/__api/icon-pipeline/files', serveFiles(
+        capturesDir, /^\/(?:raw\/[^/\\:]+\.png|review-drafts\/(?:avatars|thumbs|auto)\/[^/\\:]+\.webp|review\.html|review-queues\.json|captures\.json)$/i,
+      ));
 
       server.middlewares.use('/__api/icon-pipeline', async (req, res, next) => {
         const subUrl = (req.url || '/').split('?')[0];
@@ -339,12 +368,11 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
           if (fs.existsSync(rawDir)) {
             rawCount = fs.readdirSync(rawDir).filter((f) => f.endsWith('.png')).length;
           }
-          const capturesSummary = summarizeCaptures();
-          const report = safeReadJson(queuesJsonPath, null);
-          const captureHash = fs.existsSync(capturesJsonPath)
-            ? createHash('sha256').update(fs.readFileSync(capturesJsonPath)).digest('hex')
-            : null;
-          const queues = captureHash && report?.captureHash === captureHash ? report : null;
+          // The capture child replaces captures.json after every model. While
+          // preparing, the UI only needs job progress, never a partial batch.
+          const preparing = activeChild !== null && lastJob.task !== 'finalize';
+          const capturesSummary = preparing ? [] : summarizeCaptures();
+          const queues = preparing ? null : currentBatch();
           const overrides = safeReadJson(overridesPath, {});
           const published = safeReadJson(outManifestPath, []);
           const publishedItems = Array.isArray(published) ? published : [];
@@ -352,8 +380,8 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
           return sendJson(res, 200, {
             devApiOnline: true,
             assetsExists: fs.existsSync(assetsDir),
-            expectedTotal: getExpectedModelCount(),
-            capturesReady: fs.existsSync(capturesJsonPath) && capturesSummary.length > 0,
+            expectedTotal: Object.values(catalog()).reduce((sum, models) => sum + models.length, 0),
+            capturesReady: capturesSummary.length > 0,
             captures: capturesSummary,
             rawCount,
             publishedCount: publishedItems.length,
@@ -366,53 +394,53 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
           });
         }
 
-        if (req.method === 'POST' && subUrl === '/capture') {
-          if (!fs.existsSync(assetsDir)) {
-            return sendJson(res, 400, { ok: false, error: '未检测到根目录 assets/ 模型资源目录' });
-          }
-          let body = {};
+        if (req.method === 'POST' && (subUrl === '/capture' || subUrl === '/plan')) {
           try {
-            body = await readJsonBody(req);
+            if (!fs.existsSync(assetsDir)) throw new Error('本地缺少 assets 目录，请先下载模型文件。');
+            const body = await readJsonBody(req);
+            const batch = planBatch(rootDir, body, catalog(), safeReadJson(outManifestPath, []));
+            const { selected, scope } = batch;
+            if (subUrl === '/plan') return sendJson(res, 200, batch);
+            if (activeChild) return sendJson(res, 409, { error: '请等待当前任务结束。' });
+            if (!selected.length) return sendJson(res, 200, { ok: true, skipped: true });
+            const args = ['scripts/capture-model-renders.mjs'];
+            for (const kind of ['live2d', 'spine']) {
+              const indices = selected.filter(key => key.startsWith(kind + ':')).map(key => key.split(':')[1]);
+              if (indices.length) args.push(kind === 'live2d' ? '--l2d' : '--spine', indices.join(','));
+            }
+            if (body.resume !== false) args.push('--resume');
+            const generate = buildGenerateArgs(body, selected, scope, 'generate');
+            const next = {
+              ...resolvePythonRuntime(), args: generate,
+              batch: { scope, thresholds: { high: Number(body.highThreshold ?? 0.78), medium: Number(body.mediumThreshold ?? 0.48) } },
+            };
+            const started = startProcess('capture', process.execPath, args, selected.length, process.env, next);
+            return sendJson(res, started.ok ? 200 : 409, started);
           } catch (err) {
             return sendJson(res, 400, { ok: false, error: err.message });
           }
-          const args = ['scripts/capture-model-renders.mjs'];
-          let targetTotal = getExpectedModelCount();
-          if (body.mode === 'custom') {
-            const l2dStr = String(body.l2d || '').trim();
-            const spineStr = String(body.spine || '').trim();
-            if (!l2dStr && !spineStr) {
-              return sendJson(res, 400, { ok: false, error: '自定义模式下请填写 --l2d 或 --spine 索引' });
-            }
-            const parseCount = (str) =>
-              str
-                .split(',')
-                .map((x) => x.trim())
-                .filter(Boolean).length;
-            targetTotal = (l2dStr ? parseCount(l2dStr) : 0) + (spineStr ? parseCount(spineStr) : 0);
-            if (l2dStr) args.push('--l2d', l2dStr);
-            if (spineStr) args.push('--spine', spineStr);
-          } else {
-            args.push('--all');
-          }
-          if (body.resume) args.push('--resume');
-          const started = startProcess('capture', 'node', args, targetTotal);
-          return sendJson(res, started.ok ? 200 : 409, started);
         }
 
         if (req.method === 'POST' && subUrl === '/generate') {
-          if (!fs.existsSync(capturesJsonPath)) {
-            return sendJson(res, 400, { ok: false, error: '未找到 .tmp-model-captures/captures.json，请先执行 Step 01' });
-          }
-          let body = {};
           try {
-            body = await readJsonBody(req);
-            const args = buildGenerateArgs(body);
-            const caps = safeReadJson(capturesJsonPath, []);
-            const total = Array.isArray(caps) ? caps.length : 0;
-            const taskName = body.stage === 'finalize' ? 'finalize' : 'generate';
-            const pyRuntime = resolvePythonRuntime();
-            const started = startProcess(taskName, pyRuntime.command, args, total, pyRuntime.env);
+            const body = await readJsonBody(req);
+            if (body.stage !== 'finalize') throw new Error('请从第 1 步启动截图与裁剪。');
+            if (activeChild) return sendJson(res, 409, { error: '请等待当前任务结束。' });
+            const batch = checkedBatch(body);
+            const models = catalog();
+            const fingerprint = createFingerprinter(rootDir);
+            const selected = batch.items.map(item => {
+              const model = models[item.kind]?.[item.index];
+              if (!model || model.id !== item.id || fingerprint(item.kind, model) !== item.sourceHash) {
+                throw new Error(`${item.name} 的资源已变化，请重新运行第 1 步。`);
+              }
+              return item.kind + ':' + item.index;
+            });
+            const args = buildGenerateArgs({
+              highThreshold: batch.thresholds.high, mediumThreshold: batch.thresholds.medium,
+            }, selected, batch.scope, 'finalize');
+            const runtime = resolvePythonRuntime();
+            const started = startProcess('finalize', runtime.command, args, selected.length, runtime.env);
             return sendJson(res, started.ok ? 200 : 409, started);
           } catch (err) {
             return sendJson(res, 400, { ok: false, error: err.message });
@@ -431,8 +459,18 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
           if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
             return sendJson(res, 400, { ok: false, error: 'overrides 必须是对象字典' });
           }
-          const sanitized = {};
+          let batch;
+          try { batch = checkedBatch(body); }
+          catch (err) { return sendJson(res, 409, { error: err.message }); }
+          const allowed = new Set(batch.items.map(item => item.baseKey));
+          const sanitized = safeReadJson(overridesPath, {});
+          if (!Array.isArray(body.reset ?? [])) return sendJson(res, 400, { error: '重置列表无效。' });
+          for (const key of body.reset ?? []) {
+            if (!allowed.has(key)) return sendJson(res, 400, { error: '只能重置本批模型。' });
+            delete sanitized[key];
+          }
           for (const [key, val] of Object.entries(incoming)) {
+            if (!allowed.has(key)) return sendJson(res, 400, { error: '只能保存本批模型。' });
             if (!val || typeof val !== 'object') continue;
             const entry = {};
             if (Array.isArray(val.avatarBox) && val.avatarBox.length === 4) {
@@ -461,32 +499,6 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
           fs.renameSync(overridesPath + '.tmp', overridesPath);
           finalizedCompleted = false;
 
-          if (body.rerunGenerate) {
-            if (!fs.existsSync(capturesJsonPath)) {
-              return sendJson(res, 200, {
-                ok: true,
-                savedCount: Object.keys(sanitized).length,
-                warning: '已保存 overrides.json，但未找到 captures.json，未触发再生',
-              });
-            }
-            try {
-              const args = buildGenerateArgs(body);
-              const caps = safeReadJson(capturesJsonPath, []);
-              const total = Array.isArray(caps) ? caps.length : 0;
-              const taskName = body.stage === 'finalize' ? 'finalize' : 'generate';
-              const pyRuntime = resolvePythonRuntime();
-              const started = startProcess(taskName, pyRuntime.command, args, total, pyRuntime.env);
-              return sendJson(res, started.ok ? 200 : 409, {
-                ok: started.ok,
-                savedCount: Object.keys(sanitized).length,
-                job: started.job,
-                error: started.error,
-              });
-            } catch (err) {
-              return sendJson(res, 400, { ok: false, error: err.message });
-            }
-          }
-
           return sendJson(res, 200, {
             ok: true,
             savedCount: Object.keys(sanitized).length,
@@ -513,8 +525,12 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
           if (activeChild) {
             return sendJson(res, 409, { ok: false, error: '请先等待或停止当前运行中的任务' });
           }
-          if (fs.existsSync(capturesDir)) {
-            fs.rmSync(capturesDir, { recursive: true, force: true });
+          // Other tools also keep reports and recovery files in the parent folder.
+          for (const dir of [rawDir, path.join(capturesDir, 'review-drafts')]) {
+            fs.rmSync(dir, { recursive: true, force: true });
+          }
+          for (const file of [capturesJsonPath, queuesJsonPath, path.join(capturesDir, 'review.html')]) {
+            fs.rmSync(file, { force: true });
           }
           finalizedCompleted = false;
           return sendJson(res, 200, { ok: true });

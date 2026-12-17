@@ -1,0 +1,22 @@
+---
+const paths = {
+  run: 'M5 3 17 10 5 17Z',
+  stop: 'M4 4H16V16H4Z',
+  crop: 'M5 2V15H18 M2 5H15V18 M9 11l2-2',
+  image: 'M2 3H18V17H2Z M2 14l5-5 4 4 3-3 4 4 M13 6h2v1h-2Z',
+  approve: 'M2 10l5 5L18 4',
+  reset: 'M3 3v5h5 M3 8a7 7 0 1 1 1 7',
+  save: 'M3 2H14L17 5V18H3Z M6 2V8H13V2 M6 18V12H14V18',
+  next: 'M2 10H17 M11 4l6 6-6 6',
+  output: 'M2 7V2H7 M13 2H18V7 M18 13V18H13 M7 18H2V13 M6 10H14 M10 6V14',
+  clear: 'M2 5H18 M7 5V2H13V5 M4 5l1 13h10l1-13 M8 8v7 M12 8v7',
+  compare: 'M2 6H17L13 2 M18 14H3L7 18',
+  download: 'M10 2V13 M5 8l5 5 5-5 M2 13V18H18V13',
+  busy: 'M10 2a8 8 0 1 1-8 8',
+};
+interface Props { name: keyof typeof paths }
+const { name } = Astro.props;
+---
+<svg data-symbol={name} width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false">
+  <path d={paths[name]} pathLength="1" />
+</svg>

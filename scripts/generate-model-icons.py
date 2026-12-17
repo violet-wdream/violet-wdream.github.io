@@ -1966,6 +1966,8 @@ def publish(items, overrides, drafts, public, manifest_path, catalog):
         if catalog.get(identity) != key:
             raise ValueError(f"{key}: stale model index, recapture before publishing")
         result = {k: item[k] for k in ("kind", "index", "id", "thumb", "avatar", "focus", "coverScale")}
+        if item.get("sourceHash"):
+            result["sourceHash"] = item["sourceHash"]
         result.update(item.get("cropDefaults", {}))
         for k in ("focus", "coverScale"):
             if k in ov:
@@ -2024,6 +2026,8 @@ def main():
     parser.add_argument("--high-threshold", type=float, default=None)
     parser.add_argument("--medium-threshold", type=float, default=None)
     parser.add_argument("--stage", choices=("generate", "finalize"), default="generate")
+    parser.add_argument("--selection", help="Comma-separated engine:index entries in the active batch")
+    parser.add_argument("--scope", type=json.loads, help="UI settings for the active batch")
     parser.add_argument("--max-thumb-side", type=int, default=320)
     args = parser.parse_args()
 
@@ -2034,6 +2038,11 @@ def main():
     raw_dir = cap_dir / "raw"
     captures_bytes = captures_path.read_bytes()
     captures = json.loads(captures_bytes)
+    if args.selection is not None:
+        selected = set(args.selection.split(","))
+        captures = [entry for entry in captures if f"{entry['kind']}:{entry['index']}" in selected]
+        if len(captures) != len(selected):
+            raise ValueError("missing capture in selected batch")
     if not captures:
         raise ValueError("empty capture list")
     overrides = json.loads(Path(args.overrides).read_text(encoding="utf-8")) if args.overrides else {}
@@ -2064,15 +2073,18 @@ def main():
             item = {"baseKey": key, "kind": entry["kind"], "index": entry["index"], "name": name,
                     "error": str(exc), "confidenceScore": 0, "confidence": "low", "route": "manual-queue"}
         item["id"] = entry.get("id") or name
+        if args.selection is not None and entry.get("fingerprint"):
+            item["sourceHash"] = entry["fingerprint"]
         items.append(item)
         print(f"[gen] {i}/{len(captures)} {key} {item.get('error') or item['route']}", flush=True)
 
-    fingerprint = digest(json_bytes([version, digest(captures_bytes), thresholds, args.max_thumb_side,
+    fingerprint = digest(json_bytes([version, digest(captures_bytes), thresholds, args.max_thumb_side, args.scope,
+                                     [(m["kind"], m["index"], m["id"]) for m in items],
                                      [cache.get(m["baseKey"], {}).get("source") for m in items]]))
     atomic_write(cache_path, json_bytes(cache))
     if args.stage == "finalize":
         if read_json(queue_path, {}).get("fingerprint") != fingerprint:
-            raise ValueError("captures, algorithm or thresholds changed; run Step 02 again")
+            raise ValueError("captures, selection, algorithm or thresholds changed; run Step 01 again")
         count, writes = publish(items, overrides, drafts, public, manifest_path, model_catalog())
         print(f"[publish] total={count} filesChanged={writes}")
     else:
@@ -2085,6 +2097,7 @@ def main():
                "mediumSpotCheck": len(queues["mediumSpotCheck"]), "lowManualQueue": len(queues["lowManualQueue"]),
                "override": len(queues["override"]), "errors": sum("error" in m for m in items)}
     report = {"fingerprint": fingerprint, "captureHash": digest(captures_bytes), "thresholds": thresholds,
+              "scope": args.scope,
               "summary": summary, "queues": queues, "items": items, "stats": stats}
     atomic_write(queue_path, json_bytes(report))
     if args.review_html:
