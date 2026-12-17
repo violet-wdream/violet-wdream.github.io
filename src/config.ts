@@ -7,7 +7,8 @@ export interface NavItem {
   icon: NavIcon;
 }
 
-const useRemoteInDev = import.meta.env.PUBLIC_ASSET_USE_REMOTE_IN_DEV === '1';
+// Explicit dev modes use the same-origin Vite middleware. Keep legacy direct CDN URLs.
+const useRemoteInDev = !import.meta.env.PUBLIC_ASSET_DEV_MODE && import.meta.env.PUBLIC_ASSET_USE_REMOTE_IN_DEV === '1';
 const rawAssetBaseUrl =
   import.meta.env.DEV && !useRemoteInDev
     ? ''

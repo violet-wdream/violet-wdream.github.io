@@ -7,6 +7,10 @@
     "predev": "node scripts/sync-model-assets.mjs --dev",
     "dev": "astro dev",
     "assets:sync": "node scripts/sync-model-assets.mjs",
+    "assets:status": "node scripts/transfer-model-assets.mjs status",
+    "assets:manifest": "node scripts/transfer-model-assets.mjs manifest",
+    "assets:pull": "node scripts/transfer-model-assets.mjs pull",
+    "assets:push": "node scripts/transfer-model-assets.mjs push",
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check"

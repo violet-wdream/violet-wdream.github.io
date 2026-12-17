@@ -60,6 +60,7 @@ function pngSize(file) {
 
 function measureModel(model) {
   const files = new Set();
+  let incomplete = false;
   let width = 0;
   let height = 0;
 
@@ -67,6 +68,7 @@ function measureModel(model) {
     const file = path.resolve(base, ref);
     if (!file.startsWith(assets + path.sep)) throw new Error('Outside assets: ' + file);
     if (!required && !fs.existsSync(file)) {
+      incomplete = true;
       missing.add(path.relative(root, file));
       return;
     }
@@ -108,7 +110,7 @@ function measureModel(model) {
   }
   if (!width || !height) throw new Error('Missing textures: ' + (model.id ?? model.name));
   const sizeBytes = [...files].reduce((sum, file) => sum + fs.statSync(file).size, 0);
-  return { resolution: `${width}x${height}`, sizeBytes };
+  return { incomplete, resolution: `${width}x${height}`, sizeBytes };
 }
 
 function isLive2DModelJson(filePath, urlPath) {
@@ -357,14 +359,31 @@ function prepareIndex(file, kind, discoveredFiles) {
   if (added.length) {
     console.log(`[assets] Added ${added.length} new ${kind} model(s): ${added.join(', ')}`);
   }
-  for (const model of models) Object.assign(model, measureModel(model));
+  const unavailable = [];
+  for (const model of models) {
+    try {
+      const { incomplete, resolution, sizeBytes } = measureModel(model);
+      // Don't replace complete catalog values with totals from a partial download.
+      if (incomplete && model.sizeBytes != null && model.resolution) continue;
+      Object.assign(model, { resolution, sizeBytes });
+    } catch (error) {
+      if (!['ENOENT', 'ENOTDIR'].includes(error.code)) throw error;
+      unavailable.push(model.id ?? model.name);
+    }
+  }
   const eol = original.includes('\r\n') ? '\r\n' : '\n';
   const output = JSON.stringify(models, null, 2).replaceAll('\n', eol) + (original.endsWith('\n') ? eol : '');
-  return { file, original, output, count: models.length };
+  return { file, original, output, count: models.length, unavailable };
+}
+
+function reportUnavailable(ids) {
+  if (!ids.length) return;
+  const shown = dev ? ids.slice(0, 8) : ids;
+  console.warn(`[assets] Kept catalog metadata for ${ids.length} models missing local files: ${shown.join(', ')}${shown.length < ids.length ? ', …' : ''}`);
 }
 
 function syncAssets() {
-  if (dev && !fs.existsSync(assets)) {
+  if (!fs.existsSync(assets)) {
     console.log('[assets] No local assets/ directory, using existing indexes.');
     return;
   }
@@ -374,8 +393,9 @@ function syncAssets() {
     { kind: 'live2d', file: path.join(root, 'src', 'data', 'live2d-models.json') },
     { kind: 'spine', file: path.join(root, 'src', 'data', 'spine-models.json') },
   ];
-  const previous = readCache();
-  const current = { script: stamp(fileURLToPath(import.meta.url)) };
+  const cache = readCache();
+  const previous = cache.files ?? {};
+  const current = {};
   const l2dRoot = path.join(assets, 'l2d') + path.sep;
   const spineRoot = path.join(assets, 'spine') + path.sep;
   const l2dFiles = [];
@@ -402,6 +422,7 @@ function syncAssets() {
   for (const { file } of indexes) current[file] = stamp(file);
   const keys = Object.keys(current);
   if (keys.length === Object.keys(previous).length && keys.every(key => current[key] === previous[key])) {
+    reportUnavailable(cache.unavailable ?? []);
     console.log(`[assets] Unchanged, skipping sync (${elapsed()}).`);
     return;
   }
@@ -410,6 +431,8 @@ function syncAssets() {
   const prepared = indexes.map(({ kind, file }) =>
     prepareIndex(file, kind, kind === 'live2d' ? l2dFiles : spineFiles)
   );
+  const unavailable = prepared.flatMap(index => index.unavailable);
+  reportUnavailable(unavailable);
   for (const { file, original, output, count } of prepared) {
     if (original !== output) {
       writeAtomic(file, output);
@@ -422,7 +445,7 @@ function syncAssets() {
       dev ? '(run npm run assets:sync for details)' : [...missing].join('\n'));
   }
   fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
-  writeAtomic(cacheFile, JSON.stringify(current));
+  writeAtomic(cacheFile, JSON.stringify({ script: stamp(fileURLToPath(import.meta.url)), files: current, unavailable }));
   console.log(`[assets] JSON checked: ${checked}, compacted: ${changed}, bytes saved: ${saved} (${elapsed()}).`);
 }
 
