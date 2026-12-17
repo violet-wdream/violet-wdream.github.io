@@ -398,6 +398,7 @@ function syncAssets() {
   const current = {};
   const l2dRoot = path.join(assets, 'l2d') + path.sep;
   const spineRoot = path.join(assets, 'spine') + path.sep;
+  const manifest = path.join(assets, 'manifest.json');
   const l2dFiles = [];
   const spineFiles = [];
   let checked = 0;
@@ -407,6 +408,7 @@ function syncAssets() {
   for (const item of fs.readdirSync(assets, { recursive: true, withFileTypes: true })) {
     if (!item.isFile()) continue;
     const file = path.join(item.parentPath, item.name);
+    if (file === manifest) continue;
     if (file.startsWith(l2dRoot)) l2dFiles.push(file);
     else if (file.startsWith(spineRoot)) spineFiles.push(file);
     current[file] = stamp(file);

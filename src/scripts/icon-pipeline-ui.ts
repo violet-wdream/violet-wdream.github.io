@@ -1,3 +1,4 @@
+import { mountResourceSync } from './icon-resource-sync';
 import { modelCatalog } from './model-catalog';
 
 interface CatalogItem {
@@ -133,6 +134,7 @@ export function mountIconPipelinePage() {
   if (!root || root === activeRoot) return;
   unmountIconPipelinePage();
   activeRoot = root;
+  const resources = mountResourceSync(() => publishedItems);
 
   const $ = <T extends Element>(id: string) => document.querySelector<T>(`#${id}`);
 
@@ -1608,6 +1610,7 @@ export function mountIconPipelinePage() {
 
   activeCleanup = () => {
     destroyed = true;
+    resources?.destroy();
     if (pollTimer !== null) window.clearInterval(pollTimer);
     if (approveAnimTimer !== null) window.clearTimeout(approveAnimTimer);
     reticleEl?.removeEventListener('pointerdown', onReticleDown);

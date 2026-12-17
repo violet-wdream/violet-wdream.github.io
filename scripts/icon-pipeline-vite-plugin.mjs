@@ -1,3 +1,4 @@
+import { readResourceReport } from './pipeline-resource-report.mjs';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
@@ -116,8 +117,8 @@ function resolvePythonRuntime(preferredBin = process.env.PYTHON_BIN) {
   return { command: candidates[0], env: buildPythonEnv(candidates[0]) };
 }
 
-export function iconPipelineDevPlugin() {
-  const rootDir = process.cwd();
+export function iconPipelineDevPlugin(rootDir = process.cwd()) {
+  let comparing = null;
   const assetsDir = path.resolve(rootDir, 'assets');
   const capturesDir = path.resolve(rootDir, '.tmp-model-captures');
   const rawDir = path.join(capturesDir, 'raw');
@@ -317,6 +318,21 @@ export function iconPipelineDevPlugin() {
 
       server.middlewares.use('/__api/icon-pipeline', async (req, res, next) => {
         const subUrl = (req.url || '/').split('?')[0];
+
+        if (req.method === 'GET' && subUrl === '/resources/diff') {
+          const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+          const host = req.headers.host;
+          if (!server.config.env.DEV || !local || !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host)
+            || req.headers['sec-fetch-site'] !== 'same-origin') {
+            return sendJson(res, 403, { error: '请从本机开发页面查看清单差异。' });
+          }
+          try {
+            comparing ??= readResourceReport(rootDir).finally(() => { comparing = null; });
+            return sendJson(res, 200, { report: await comparing });
+          } catch (error) {
+            return sendJson(res, 500, { error: error.message });
+          }
+        }
 
         if (req.method === 'GET' && subUrl === '/status') {
           let rawCount = 0;

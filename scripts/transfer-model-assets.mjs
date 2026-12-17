@@ -2,25 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { isDeepStrictEqual, parseArgs, parseEnv } from 'node:util';
+import { parseArgs } from 'node:util';
 import {
-  classify, digest, hashFile, liveFiles, loadState, localFiles, manifestText, matches, parseManifest, saveLocalManifest, saveState,
+  classify, hashFile, liveFiles, loadState, localFiles, matches, parseManifest, readAssetConfig, saveDevManifest, saveLocalManifest, saveState,
 } from './model-asset-manifest.mjs';
-import { modelAssetType } from './model-asset-paths.mjs';
+import { modelDirectories } from './model-asset-paths.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const local = path.join(root, 'assets');
-
-function readConfig() {
-  const envFile = path.join(root, '.env.local');
-  const env = fs.existsSync(envFile) ? parseEnv(fs.readFileSync(envFile, 'utf8')) : {};
-  const remote = (process.env.ASSETS_R2_REMOTE || env.ASSETS_R2_REMOTE || '').replace(/\/+$/, '');
-  if (!/^[\w][\w.-]+:[\w][\w.-]*\/assets$/.test(remote)) {
-    throw new Error('Set ASSETS_R2_REMOTE=remote:bucket/assets in .env.local (see .env.example).');
-  }
-  const bin = process.env.ASSETS_RCLONE_BIN || env.ASSETS_RCLONE_BIN || 'rclone';
-  return { remote, bin };
-}
 
 function rclone(bin, args, input, optional = false) {
   const result = spawnSync(bin, args, {
@@ -49,17 +38,7 @@ function directories({ id, group, engine }) {
     for (const model of JSON.parse(fs.readFileSync(file, 'utf8'))) {
       if ((id && model.id !== id) || (group && model.group !== group)) continue;
       matched++;
-      const urls = kind === 'live2d' ? [model.path].flat() :
-        [model.atlas, model.skel ?? model.json, model.background].filter(Boolean);
-      for (const url of urls) {
-        const key = url.replace(/^\/assets\//, '');
-        if (!modelAssetType(key)) throw new Error('Invalid catalog path: ' + url);
-        // Include both forms and sibling motion/texture directories of nested GFL exports.
-        const gfl = key.match(/^l2d\/GirlsFrontline\/[^/]+\//i);
-        const dir = gfl?.[0] ?? path.posix.dirname(key) + '/';
-        if (dir === engines[kind] + '/') throw new Error('Expected a model directory: ' + url);
-        dirs.add(dir);
-      }
+      for (const dir of modelDirectories(kind, model)) dirs.add(dir);
     }
   }
   if (!dirs.size) throw new Error('No matching model. Check --id, --group and --engine.');
@@ -80,33 +59,6 @@ function readManifest({ bin, remote }) {
 function scan({ bin, remote }, previous) {
   const args = ['lsjson', remote, '--recursive', '--files-only', '--no-modtime', '--no-mimetype', '--hash-type', 'md5'];
   return liveFiles(JSON.parse(rclone(bin, args)), previous);
-}
-
-function condition(md5) {
-  return ['--header-upload', md5 ? `If-Match: "${md5}"` : 'If-None-Match: *', '--retries', '1'];
-}
-
-// One small, single-part PUT. R2's ETag for our manifest is the MD5 of the exact JSON bytes.
-function publish(config, previous, raw) {
-  if (readManifest(config) !== previous) throw new Error('Concurrent manifest update. Retry push.');
-  const { bin, remote } = config;
-  rclone(bin, ['rcat', remote + '/manifest.json', '--no-check-dest', '--size', String(Buffer.byteLength(raw)),
-    '--s3-upload-cutoff', '200Mi', ...condition(previous === null ? null : digest('md5', previous))], raw);
-  if (readManifest(config) !== raw) throw new Error('Manifest read-back mismatch. Check assets:status -- --refresh.');
-}
-
-function upload(config, files, cloud) {
-  const { bin, remote } = config;
-  const added = files.filter(key => !cloud[key]);
-  if (added.length) {
-    rclone(bin, ['copy', local, remote, '--ignore-existing', '--files-from-raw', '-', ...condition(null)],
-      added.join('\n') + '\n');
-  }
-  for (const key of files) {
-    if (!cloud[key]) continue;
-    if (!cloud[key].md5) throw new Error('Cannot conditionally update: ' + key);
-    rclone(bin, ['copyto', path.join(local, key), remote + '/' + key, '--no-check-dest', ...condition(cloud[key].md5)]);
-  }
 }
 
 // Download into a private staging directory and check every hash before touching local models.
@@ -144,20 +96,6 @@ function remember(state, key, localFile, remote) {
   state.base[key] = { size: localFile.size, sha256: localFile.sha256, md5: remote.md5 };
 }
 
-function preparePush(cloud, disk, paths, same, previous) {
-  const next = { ...cloud };
-  for (const key of same) {
-    // Upgrade legacy objects without downloading them if the listed MD5 matches local content.
-    next[key] = { ...cloud[key], sha256: disk[key].sha256 };
-  }
-  for (const key of paths) {
-    const { size, md5, sha256 } = disk[key];
-    next[key] = { size, md5, sha256 };
-  }
-  if (!paths.length && previous && isDeepStrictEqual(previous.files, next)) return null;
-  return manifestText(next, (previous?.revision ?? 0) + 1);
-}
-
 function report(label, paths, verbose) {
   console.log(`[assets] ${label}: ${paths.length}`);
   for (const key of verbose ? paths : paths.slice(0, 8)) console.log('  ' + key);
@@ -172,40 +110,46 @@ function main() {
       id: { type: 'string' }, group: { type: 'string' }, engine: { type: 'string' },
       'dry-run': { type: 'boolean' }, verbose: { type: 'boolean' }, help: { type: 'boolean' },
       refresh: { type: 'boolean' }, update: { type: 'boolean' }, restore: { type: 'boolean' }, local: { type: 'boolean' },
+      dev: { type: 'boolean' },
     },
   });
-  if (!['status', 'pull', 'push', 'manifest'].includes(action)) throw new Error('Unknown asset command');
+  if (!['status', 'pull', 'manifest'].includes(action)) throw new Error('Unknown asset command');
   if (options.help) {
     console.log('npm run assets:' + action + ' -- [--id ID] [--group GROUP] [--engine live2d|spine] [--dry-run] [--verbose]');
-    console.log('--refresh scans R2. --update accepts one-sided changes. --restore restores missing baseline files.');
-    console.log('manifest refreshes both inventories. manifest --local works offline. push publishes after verification.');
+    console.log('status and pull read R2. --refresh scans live files. pull --update accepts remote changes and --restore recovers missing files.');
+    console.log('manifest only rebuilds the local assets/manifest.json.');
     return;
   }
   for (const opt of ['id', 'group', 'engine']) {
     if (options[opt] !== undefined && !options[opt].trim()) throw new Error('Empty --' + opt);
   }
-  const rebuilding = action === 'manifest';
-  const pushing = action === 'push';
-  const writing = pushing || rebuilding;
   const dry = options['dry-run'] || process.env.npm_config_dry_run === 'true';
-  if (rebuilding && (options.id || options.group || options.engine)) throw new Error('Manifest rebuild requires all directories.');
-  if (options.local) {
-    if (!rebuilding) throw new Error('--local is only supported by assets:manifest');
+  if (action === 'manifest') {
+    if (options.id || options.group || options.engine) throw new Error('Manifest rebuild requires all directories.');
+    if (options.refresh || options.update || options.restore) throw new Error('Manifest generation is local only.');
+    if (options.dev) {
+      try {
+        saveDevManifest(local, path.join(root, 'node_modules/.cache/model-manifest-hashes.json'), dry);
+      } catch (error) {
+        console.warn('[assets] Local manifest update failed, continuing dev startup:', error.message);
+      }
+      return;
+    }
     return saveLocalManifest(local, { hashes: {} }, null, dry);
   }
+  if (options.local) throw new Error('--local is only supported by assets:manifest');
   const dirs = directories(options);
-  const config = readConfig();
+  const config = readAssetConfig(root);
   const previousRaw = readManifest(config);
   const previous = previousRaw === null ? null : parseManifest(previousRaw);
-  // Writers always reconcile a full inventory, even on scoped pushes or after an interrupted upload.
-  const refresh = writing || options.refresh || !previous;
+  const refresh = options.refresh || !previous;
   const cloud = refresh ? scan(config, previous?.files ?? {}) : previous.files;
   console.log(`[assets] Manifest revision ${previous?.revision ?? 0}, ${refresh ? 'live R2 scan' : 'manifest lookup'} (${config.remote})`);
   const stateFile = path.join(root, 'node_modules', '.cache', 'assets-sync-state.json');
   const state = loadState(stateFile, config.remote);
-  const disk = localFiles(local, dirs, state, cloud, writing);
+  const disk = localFiles(local, dirs, state, cloud);
   const buckets = {
-    same: [], pull: [], push: [], localChanged: [], remoteChanged: [], deletedLocal: [],
+    same: [], pull: [], localOnly: [], localChanged: [], remoteChanged: [], deletedLocal: [],
     deletedRemote: [], conflict: [], unverified: [], gone: [],
   };
   const keys = new Set([...Object.keys(disk), ...Object.keys(cloud), ...Object.keys(state.base)]);
@@ -220,42 +164,25 @@ function main() {
     }
   }
   const labels = {
-    pull: 'Remote only (pull)', push: 'Local only (push)', localChanged: 'Local changed (push --update)',
+    pull: 'Remote only (pull)', localOnly: 'Local only', localChanged: 'Local changed',
     remoteChanged: 'Remote changed (pull --update)', deletedLocal: 'Missing locally (pull --restore)',
-    deletedRemote: 'Missing on R2 (push --restore)', conflict: 'Different (protected)', unverified: 'Unverified (protected)',
+    deletedRemote: 'Missing on R2', conflict: 'Different (protected)', unverified: 'Unverified (protected)',
   };
   for (const [type, label] of Object.entries(labels)) report(label, buckets[type], options.verbose);
   console.log('[assets] Matching files:', buckets.same.length);
 
-  const paths = rebuilding || action === 'status' ? [] : [...buckets[action]];
-  if (pushing || action === 'pull') {
-    if (options.update) paths.push(...buckets[pushing ? 'localChanged' : 'remoteChanged']);
-    if (options.restore) paths.push(...buckets[pushing ? 'deletedRemote' : 'deletedLocal']);
-    console.log(`[assets] ${action}: ${paths.length} files selected.`);
-  }
-  const planned = writing ? preparePush(cloud, disk, paths, buckets.same, previous) : null;
-  if (writing) console.log('[assets] Manifest:', planned ? `prepared revision ${(previous?.revision ?? 0) + 1}` : 'unchanged');
-  if (dry) {
-    if (rebuilding) saveLocalManifest(local, state, planned ?? previousRaw, true);
-    return console.log('[assets] Dry run. No files copied or state saved.');
-  }
-
-  if (paths.length && pushing) {
-    upload(config, paths, cloud);
-    const expected = JSON.parse(planned).files;
-    const after = scan(config, expected);
-    if (!isDeepStrictEqual(after, expected)) {
-      throw new Error('R2 differs from the upload plan. Manifest not published. Inspect assets:status -- --refresh and retry push.');
+  if (action === 'pull') {
+    const paths = [...buckets.pull];
+    if (options.update) paths.push(...buckets.remoteChanged);
+    if (options.restore) paths.push(...buckets.deletedLocal);
+    console.log(`[assets] pull: ${paths.length} files selected.`);
+    if (!dry) {
+      if (paths.length) download(config, paths, disk, cloud, state);
+      for (const key of paths) remember(state, key, disk[key], cloud[key]);
+      saveLocalManifest(local, state, previousRaw);
     }
-  } else if (paths.length) {
-    download(config, paths, disk, cloud, state);
   }
-  if (planned) {
-    publish(config, previousRaw, planned);
-    console.log('[assets] Published and verified manifest.json');
-  }
-  for (const key of paths) remember(state, key, disk[key], pushing ? disk[key] : cloud[key]);
-  if (action !== 'status') saveLocalManifest(local, state, planned ?? previousRaw);
+  if (dry) return console.log('[assets] Dry run. No files copied or state saved.');
   saveState(stateFile, state);
 }
 

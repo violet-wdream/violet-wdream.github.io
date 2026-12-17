@@ -27,7 +27,7 @@
 | `src/scripts/spine-player.ts` | `SpinePlayer`（`@esotericsoftware/spine-webgl` `3.8`/`4.1` 按需加载） |
 | `src/scripts/model-showcase.ts` | 目录构建、海报焦点（`focus` / `coverScale`）、持久化 view/index 辅助 |
 | `src/components/Comments.astro` | Giscus 评论接入与明暗主题同步 |
-| `src/pages/icon-pipeline.astro` | Dev 专用 4 步模型图标流水线页面（`icon-pipeline-ui.ts` + `scripts/icon-pipeline-vite-plugin.mjs`） |
+| `src/pages/icon-pipeline.astro` | Dev 专用模型图标与清单对比页面（`icon-pipeline-ui.ts`、`icon-resource-sync.ts`、`scripts/icon-pipeline-vite-plugin.mjs`） |
 | `scripts/capture-model-renders.mjs` | 无头 Edge 渲染截图并提取眼睛/面部/骨骼定位信息输出至 `.tmp-model-captures/` |
 | `scripts/generate-model-icons.py` | 头部 Alpha 轮廓裁剪 + 加权核心立绘焦点计算 + `HIGH/MED/LOW` 路由 + `overrides.json` 优先覆盖 |
 | `src/data/*.json` & `public/model-icons/` | Live2D/Spine 清单与已发布 `.webp` 头像/立绘缩略图（构建打包） |
@@ -35,17 +35,20 @@
 ## 3. 模型图标流水线（`/icon-pipeline`）
 
 - **开发启动**：`npm run dev` 先执行 `predev`。首次扫描本地 `assets/`，原地去除 JSON 字符串外的空白并更新两份模型索引。后续按文件大小和时间戳增量检查，只有新增或修改的 JSON 会重新压缩。资源或索引变动时重新统计所有模型。缓存位于 `node_modules/.cache/model-assets.json`。没有本地资源时跳过，同步失败时告警并继续启动。
-- **全量同步**：`npm run assets:sync` 忽略缓存，完整校验并压缩 JSON、刷新索引和缓存，列出缺失的可选引用。开发服务运行中添加或更新资源后，可在截图或上传 R2 前手动执行。同步不会上传文件，静态构建不依赖本地模型。
+- **全量同步**：`npm run assets:sync` 忽略缓存，完整校验并压缩 JSON、刷新索引和缓存，列出缺失的可选引用。开发服务运行中添加或更新资源后，可在截图前手动执行。静态构建不依赖本地模型。
 - **部分资源**：本地缺少已索引模型的入口、服装或必要文件时，保留该模型原有字段并列出 ID，继续处理其他模型。若缺少可选引用且已有尺寸和大小，也保留原统计。新模型的统计排除缺失的可选引用。
 - **队列数据**：`resolution` 为像素面积最大的模型纹理尺寸。`sizeBytes` 为全部服装引用的本地文件去重后的字节数，包含动作、音效和已配置的背景。这个数值表示整套资源大小，首屏按需加载的实际流量会不同。
 - **模型索引**：`src/data/live2d-models.json` 和 `spine-models.json` 中的 `id` 在各自引擎内唯一。改显示名只改 `name`，分类用 `group`。展馆、浮窗和流水线从索引读取分组。Live2D 展馆链接支持 `?engine=live2d&model=95type_405` 及旧数字编号。
-- **资源关联**：前端按引擎和 `id` 查找图标。截图文件名和校准键仍保留历史编号，新增模型建议追加到索引末尾。按分组截取会合并到已有清单，各步预览筛选只影响展示，不改变发布范围。
+- **资源关联** 前端按引擎和 `id` 查找图标。截图文件名和校准键仍保留历史编号，新增模型建议追加到索引末尾。按分组截取会合并到已有清单。前四步的预览筛选只影响展示，第五步的分组选择决定差异表及导出清单的范围。
 
-- **4 步串行流程**（`STEP 01 CAPTURE` → `02 AUTO CROP & SCORE` → `03 CALIBRATE & INSPECT` → `04 FINALIZE & PUBLISH`）：
+- **模型发布流程**
   1. **Capture** 在连续帧可见范围稳定后截取 1024×1024 透明原图与元数据。指定编号会合并到已有清单。`--resume` 检查模型配置及文件名、大小、修改时间。旧缓存首次需要重拍，动画姿态可能变化，重拍后请检查已有校准框。
   2. **Auto Crop & Score** 仅写入 `.tmp-model-captures/`。按 PNG 内容、元数据和算法版本复用分析，按图像和裁剪参数复用 WebP。HIGH、MED、LOW 按自动评分统计，OVR 表示其中有人工记录的项目。更改阈值后需重新运行本步。
   3. **Calibrate** 可分别编辑头像框、焦点和 `coverScale`。`APPROVE` 确认单项，`SAVE` 将编辑或重置结果写入 `scripts/model-icon-overrides.json`。LOW 项必须保存有效头像框。错误项须重新截图或修复输入。
   4. **Apply / Cleanup** 仅 `--stage finalize` 发布。先校验预览指纹和模型身份，再按类型及编号合并，保留未参与生成的已有条目。逐文件原子替换，最后写入 `src/data/model-icons.json`，写入异常时回滚。发布期间不可强制停止。`CLEANUP` 会删除整个缓存目录及其中的评测报告。
+  5. **Manifest Diff** 从本机开发页点击「对比清单」，读取本地和 R2 的 `assets/manifest.json`。表格默认只显示有差异或无法校验的模型，按原因统计文件数。点击文件类型可展开路径、两端大小及字节差值。导出的 JSON 只包含当前分组内有差异的模型、两份清单的修订号和时间、各文件的大小及校验值。未收录到索引的差异目录按路径列出。
+
+第 5 步可以独立使用。它只比较两份清单，不读取实际模型文件、图标或校准记录，也不更新任何清单。`npm run dev` 在 `predev` 中先压缩模型 JSON、更新索引，再执行 `assets:manifest -- --dev` 刷新本地清单。启动后修改模型文件，可手动执行 `npm run assets:manifest` 再对比。提交 Git 时保留模型索引、图标、图标索引和相关校准记录，`assets/` 与截图缓存继续由 Git 忽略。
 
 ### 本地回归
 
@@ -59,7 +62,7 @@
 2. **`<ClientRouter />` 脚本卫兵**：页面内嵌脚本统一监听 `astro:page-load` 并用 `window.__*Bound` / `dataset.bound` 防重复；observer 在 `astro:before-swap` 清理。
 3. **Pixi v8 Live2D 纹理翻转（`FLIP_Y`）**：切换 LOD / Mipmap 禁用时**禁止调用 `src.update()`**（会绕过 `uploadTextureForRender` 的 `UNPACK_FLIP_Y_WEBGL` 导致贴图上下颠倒），仅可更新 `src.style.update()` 或开启 Mipmap 时调用 `src.updateMipmaps?.()`。
 4. **Dev 依赖缓存 `504`**：长时间运行 `astro dev` 并交替执行 `astro build` 后若出现 `.vite/deps` `504`，重启 `npm run dev` 即可；`POSTER` 视图在亮主题下须注意无封面占位卡文字与角标对比度。
-5. **大资源与 Cloudflare R2**：`assets/` 通过 `rclone` 同步至 R2（`cdn.wdream.site`，`endpoint` 不带桶名、Token 需读写权限）；GitHub Pages 使用 `GitHub Actions` 构建源并配置 `PUBLIC_ASSET_BASE_URL=https://cdn.wdream.site`；阿里云 NS 接入 Cloudflare 后 `@`/`www`/`server` 保持灰云 DNS only，仅 R2 自定义域名直连。
+5. **大资源与 Cloudflare R2**：`assets/` 存储在 R2（`cdn.wdream.site`，`endpoint` 不带桶名，项目只需读取和列举权限）；GitHub Pages 使用 `GitHub Actions` 构建源并配置 `PUBLIC_ASSET_BASE_URL=https://cdn.wdream.site`；阿里云 NS 接入 Cloudflare 后 `@`/`www`/`server` 保持灰云 DNS only，仅 R2 自定义域名直连。
 
 ### 4.1 本地资源与 R2
 
@@ -67,7 +70,7 @@
 
 项目根目录 `.env.local` 中可设置 `PUBLIC_ASSET_DEV_MODE=auto`、`local`（仅本地）或 `remote`（仅 CDN），修改后重启开发服务。可用 `PUBLIC_ASSET_BASE_URL` 指定 CDN 域名，不带 `/assets`。未设置新模式时，旧的 `PUBLIC_ASSET_USE_REMOTE_IN_DEV=1` 仍可让浏览器直连已配置的 CDN。正式构建沿用原配置。
 
-**文件传输**。按 [Cloudflare 的说明](https://developers.cloudflare.com/r2/examples/rclone/) 配置 rclone 的 S3 连接。凭据放在 rclone 配置内，禁止使用 `PUBLIC_*` 传递密钥。对比和下载需要读取、列举权限，上传还需要写权限。在 `.env.local` 填入已配置的连接名和真实桶名，示例见 `.env.example`。也可使用同名环境变量，优先于文件。
+**文件传输**。按 [Cloudflare 的说明](https://developers.cloudflare.com/r2/examples/rclone/) 配置 rclone 的 S3 连接。凭据放在 rclone 配置内，禁止使用 `PUBLIC_*` 传递密钥。项目只读取 R2，建议为 rclone 配置只读凭据。在 `.env.local` 填入已配置的连接名和真实桶名，示例见 `.env.example`。也可使用同名环境变量，优先于文件。
 
 ```dotenv
 ASSETS_R2_REMOTE=r2:your-bucket/assets
@@ -80,37 +83,31 @@ npm run assets:status
 npm run assets:pull -- --id 88type_5308 --dry-run
 npm run assets:pull -- --id 88type_5308
 npm run assets:sync
-npm run assets:push -- --group GirlsFrontline --dry-run
-npm run assets:push -- --group GirlsFrontline
+npm run assets:manifest
 ```
 
-- 三个远程命令均支持 `--id`、`--group`、`--engine live2d|spine` 组合筛选。ID 和分组按索引精确匹配，范围为模型所在目录，包含多套服装。同目录共用资源一起传输。无筛选时涵盖两个资源树中支持的模型文件，包括尚未入索引的文件。隐藏文件和非模型扩展名会被跳过。加 `--verbose` 查看全部差异路径。
+- `assets:status` 和 `assets:pull` 均支持 `--id`、`--group`、`--engine live2d|spine` 组合筛选。ID 和分组按索引精确匹配，范围为模型所在目录，包含多套服装。同目录共用资源一起传输。无筛选时涵盖两个资源树中支持的模型文件，包括尚未入索引的文件。隐藏文件和非模型扩展名会被跳过。加 `--verbose` 查看全部差异路径。
 - `assets:status` 和 `assets:pull` 默认读取 R2 上的 `assets/manifest.json`。首次无清单时自动列举对象。加 `--refresh` 可绕过清单核实现状。加 `--dry-run` 只列计划，不改本地基准或 R2。远程命令不改模型索引。
-- 换设备后先拉取 Git 索引。展馆可直接预览，Pipeline 截图依赖本地资源指纹，截图前先下载对应模型。新增本地模型先执行 `assets:sync`，再按 ID 上传并核对，最后提交索引。
+- 换设备后先拉取 Git 索引。展馆可直接预览，Pipeline 截图依赖本地资源指纹，截图前先下载对应模型。新增本地模型先执行 `assets:sync` 更新索引，再用 `assets:manifest` 生成本地清单。
 - 本地回归测试可运行 `node scripts/test-model-assets.mjs`，使用临时目录和 rclone 的 local 后端，不连接真实桶。测试时 rclone 需在 PATH 或由进程环境变量 `ASSETS_RCLONE_BIN` 指定。
 
 ### 4.2 Manifest 与同步基准
 
-本地和 R2 分别保存一份 `assets/manifest.json`。每份清单只记录对应端的模型文件，包含格式版本、修订号、更新时间和各文件的相对路径、大小及校验值。清单自身不参与统计。两端记录完全相同时，本地沿用远端修订号和时间，文件逐字节一致。部分下载时本地清单只列实际存在的文件，修订号可与远端不同。公开桶中的清单同样可能被公开读取，清单不包含本地绝对路径、凭据或同步基准。
+本地和 R2 各有一份 `assets/manifest.json`。清单按相对路径记录文件大小、SHA-256 和 MD5 校验值。清单自身不参与统计。两份清单可以独立更新，修订号相同也要逐文件对比。
 
-- `npm run assets:manifest -- --local` 离线重算本地清单，无需 rclone。
-- `npm run assets:manifest` 刷新两端清单，不传输模型文件。加 `--dry-run` 只预览。无变化时不重复发布。
-- `assets:push` 成功后更新两端清单，`assets:pull` 成功后只更新本地清单。即使只传输单个模型，也会保留其他模型的记录。`assets:status` 不写清单。
+- `npm run assets:manifest` 离线全量校验并重建本地清单，保留 `--local` 兼容写法。加 `--dry-run` 可预览。没有变化时保留原文件。开发启动时通过 `node_modules/.cache/model-manifest-hashes.json` 复用未变文件的校验值，不连接 R2。没有本地资源目录时跳过，清单更新失败时告警并继续启动。
+- `assets:pull` 下载到临时目录，校验成功后再写入本地，随后更新完整的本地清单。文件记录完全一致时沿用 R2 清单的修订号和时间。
+- R2 清单由外部维护。发现远端清单过期时，运行 `npm run assets:status -- --refresh` 核对实际文件。该命令不会更改清单。
+- STEP 05 只读取两份清单，缺失或格式无效时提示错误。先比较文件大小，再优先比较双方都有的 SHA-256，其次是 MD5。大小相同但没有共同的校验值时，结果为「无法校验」。只存在于一端的文件会标明所在端。仅凭两份清单无法判断哪一端更新。
 
-**推送顺序**。即使指定了单个模型，`push` 也会先核对完整 R2 列表，在内存中生成下一版完整清单。上传文件后再次核对实际对象和计划，确认一致后才发布清单并回读校验。采用 [R2 条件写入](https://developers.cloudflare.com/r2/api/s3/conditional-operations/)，新建使用 `If-None-Match: *`，修改使用 `If-Match`。本机用 rclone 1.76.1 验证过请求头。按单段 PUT 的 ETag 校验，分段对象的 ETag 可能不同，条件不符会拒绝覆盖。
+**下载保护** 本机在 `node_modules/.cache/assets-sync-state.json` 保存文件指纹、校验值和最近一次确认两端相同的版本。正常执行 `status` 可更新本地缓存。清除缓存或更换远程后，同名文件有差异时会跳过下载。下载不会删除本地文件。
 
-**冲突和恢复**。文件与清单分别写入，不能跨对象原子提交。若网络中断、校验失败或遇到 412，部分模型文件可能已经上传。先执行 `npm run assets:status -- --refresh` 核对，确认后重新执行 `assets:push` 或 `assets:manifest`。通过其他工具改过 R2 也应刷新清单。下载在本地临时目录完成校验后再写入目标路径。
-
-**三方比较**。本机在 `node_modules/.cache/assets-sync-state.json` 保存文件指纹、哈希和最近确认两端相同的基准。正常执行 `status` 只更新本地缓存，`pull` 和 `push` 成功后才记录传输结果。清除缓存或更换远程后，已有同名差异按冲突保护。默认只补新增文件，任何命令都不会向另一端传播删除操作。
-
-| 两端状态 | 行为 |
+| 文件状态 | 下载行为 |
 |---|---|
-| 仅一端新增 | 用 `push` 或 `pull` 补齐 |
-| 仅一端改动，另一端仍与基准相同 | 用 `push -- --update` 或 `pull -- --update` 明确允许单向更新 |
-| 已同步文件一端消失，另一端未变 | 用对应方向的 `--restore` 恢复缺失文件 |
-| 双方改动不一致、删除与修改并存、无基准的差异、无可用哈希 | 跳过，需人工核对，`--update` 不强制覆盖 |
-
-**哈希选择**。优先比较 SHA-256。旧对象先用 R2 返回的 MD5 和大小与本地核对，匹配时在下次发布清单时补入本地 SHA-256。仅在远程的旧文件保留 MD5，无需下载整个桶。MD5 用于兼容和普通文件差异检测，不能作为防篡改证明。首次可能同时算两种哈希，后续复用本地指纹未变的结果。
+| 仅 R2 有，之前未同步 | 默认下载 |
+| 仅 R2 有修改，本地仍与上次同步的版本相同 | 加 `--update` 下载新版 |
+| 本地文件已删除，R2 文件未变 | 加 `--restore` 恢复 |
+| 仅本地有、两端修改冲突、删除与修改并存、无基准的同名差异或无法校验 | 跳过，保留本地现状 |
 
 ## 5. 后续待办
 

@@ -1,25 +1,36 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { isDeepStrictEqual } from 'node:util';
+import { isDeepStrictEqual, parseEnv } from 'node:util';
 import { modelAssetType } from './model-asset-paths.mjs';
 
 const md5Pattern = /^[a-f0-9]{32}$/;
 const shaPattern = /^[a-f0-9]{64}$/;
 export const digest = (algorithm, data) => createHash(algorithm).update(data).digest('hex');
 
+export function readAssetConfig(root) {
+  const envFile = path.join(root, '.env.local');
+  const env = fs.existsSync(envFile) ? parseEnv(fs.readFileSync(envFile, 'utf8')) : {};
+  const remote = (process.env.ASSETS_R2_REMOTE || env.ASSETS_R2_REMOTE || '').replace(/\/+$/, '');
+  if (!/^[\w][\w.-]+:[\w][\w.-]*\/assets$/.test(remote)) {
+    throw new Error('Set ASSETS_R2_REMOTE=remote:bucket/assets in .env.local (see .env.example).');
+  }
+  const bin = process.env.ASSETS_RCLONE_BIN || env.ASSETS_RCLONE_BIN || 'rclone';
+  return { remote, bin };
+}
+
 export function parseManifest(raw) {
   const manifest = JSON.parse(raw);
   const { version, revision, files } = manifest;
   if (version !== 1 || !Number.isSafeInteger(revision) || revision < 1 ||
       !files || typeof files !== 'object' || Array.isArray(files)) {
-    throw new Error('Unsupported or malformed remote manifest');
+    throw new Error('Unsupported or malformed manifest');
   }
   for (const [key, row] of Object.entries(files)) {
     if (!modelAssetType(key) || !Number.isSafeInteger(row?.size) || row.size < 0 ||
         (row.md5 != null && !md5Pattern.test(row.md5)) ||
         (row.sha256 != null && !shaPattern.test(row.sha256))) {
-      throw new Error('Invalid remote manifest entry: ' + key);
+      throw new Error('Invalid manifest entry: ' + key);
     }
   }
   return manifest;
@@ -72,7 +83,7 @@ function writeAtomic(file, data) {
 // A scoped transfer must still describe the entire local tree, never the remote-only files.
 export function saveLocalManifest(root, state, remoteRaw = null, dry = false) {
   const file = path.join(root, 'manifest.json');
-  const disk = localFiles(root, ['l2d/', 'spine/'], state, {}, false);
+  const disk = localFiles(root, ['l2d/', 'spine/'], state, {});
   const files = {};
   for (const [key, { size, md5, sha256 }] of Object.entries(disk)) {
     files[key] = { size, md5, sha256 };
@@ -89,6 +100,25 @@ export function saveLocalManifest(root, state, remoteRaw = null, dry = false) {
   }
   if (old !== raw && !dry) writeAtomic(file, raw);
   console.log(`[assets] Local manifest: ${Object.keys(files).length} files, ${old === raw ? 'unchanged' : dry ? 'preview' : 'saved'}`);
+  return disk;
+}
+
+// Keep dev fingerprints separate from the last verified R2 download baseline.
+export function saveDevManifest(root, cacheFile, dry) {
+  if (!fs.existsSync(root)) return;
+  const start = performance.now();
+  let previous;
+  let hashes;
+  try {
+    previous = fs.readFileSync(cacheFile, 'utf8');
+    hashes = JSON.parse(previous);
+  } catch {
+    // First startup or an invalid cache. Recompute every file.
+  }
+  const disk = saveLocalManifest(root, { hashes: hashes ?? {} }, null, dry);
+  const current = JSON.stringify(disk);
+  if (current !== previous && !dry) writeAtomic(cacheFile, current);
+  console.log(`[assets] Local manifest checked in ${Math.round(performance.now() - start)} ms.`);
 }
 
 function stamp(file) {
@@ -106,7 +136,7 @@ export function hashFile(file, cached, needMD5) {
   return result;
 }
 
-export function localFiles(root, dirs, state, cloud, pushing) {
+export function localFiles(root, dirs, state, cloud) {
   const files = {};
   if (!fs.existsSync(root)) return files;
   for (const entry of fs.readdirSync(root, { recursive: true, withFileTypes: true })) {
@@ -115,10 +145,7 @@ export function localFiles(root, dirs, state, cloud, pushing) {
     const key = path.relative(root, file).split(path.sep).join('/');
     if (!modelAssetType(key) || !dirs.some(dir => key.startsWith(dir))) continue;
     const remote = cloud[key];
-    const row = hashFile(file, state.hashes[key], !remote?.sha256);
-    // A changed upload needs an MD5 as well, to verify it against R2's inventory.
-    files[key] = state.hashes[key] = pushing && remote?.sha256 !== row.sha256 && !row.md5
-      ? hashFile(file, row, true) : row;
+    files[key] = state.hashes[key] = hashFile(file, state.hashes[key], !remote?.sha256);
   }
   return files;
 }
@@ -136,7 +163,7 @@ export function classify(local, remote, base) {
     return matches(base, remote) ? 'deletedLocal' : 'conflict';
   }
   if (!remote) {
-    if (!base) return 'push';
+    if (!base) return 'localOnly';
     return local.sha256 === base.sha256 ? 'deletedRemote' : 'conflict';
   }
   if (matches(local, remote)) return 'same';

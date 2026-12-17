@@ -418,6 +418,49 @@ import { modelGroups } from '../scripts/model-catalog';
         </div>
         <pre id="ip-s4-log" class="ip-log-box font-mono">等待运行第 4 步...</pre>
       </section>
+
+      {import.meta.env.DEV && <>
+        <div class="ip-connector font-mono">▼ NEXT // STEP 05</div>
+        <section id="ip-step-5" class="ip-step surface-card cut-frame">
+          <div class="ip-step-head">
+            <div class="ip-step-title-wrap">
+              <span class="ip-step-index font-mono">05</span>
+              <div>
+                <div class="en-sub">STEP 05 // MANIFEST DIFF</div>
+                <h2 class="ip-step-title">对比本地与 R2 模型清单</h2>
+              </div>
+            </div>
+            <span id="ip-s5-state" class="ip-step-state font-mono" data-state="ready">READY</span>
+          </div>
+          <div class="ip-s5-toolbar font-mono">
+            <ModelGroupSelect id="ip-s5-group" />
+            <button type="button" id="ip-s5-check" class="btn ip-btn-accent">对比清单</button>
+          </div>
+          <div class="ip-progress-block font-mono">
+            <div class="ip-progress-head">
+              <span id="ip-s5-meta" role="status">只读取本地和 R2 的 manifest.json，按模型列出文件差异。</span>
+              <strong id="ip-s5-pct"></strong>
+            </div>
+            <div class="ip-progress-track"><div id="ip-s5-fill" class="ip-progress-fill" style="width:0%"></div></div>
+          </div>
+          <div id="ip-s5-results" hidden>
+            <div class="ip-s5-toolbar font-mono">
+              <span id="ip-s5-summary"></span>
+              <label><input type="checkbox" id="ip-s5-pending" checked />只看差异</label>
+            </div>
+            <div class="ip-s5-table">
+              <table aria-label="模型清单对比结果">
+                <thead><tr><th>模型 // MODEL</th><th>分组</th><th>本地文件数</th><th>R2 文件数</th><th>对比结果</th><th>文件明细</th></tr></thead>
+                <tbody id="ip-s5-rows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="ip-s5-toolbar font-mono">
+            <span id="ip-s5-hint">开发服务启动时会自动更新本地清单。启动后如有改动，可运行 <code>npm run assets:manifest</code> 刷新。</span>
+            <button type="button" class="btn ip-btn-accent" id="ip-s5-export" disabled>导出差异 JSON</button>
+          </div>
+        </section>
+      </>}
     </div>
   </div>
 </BaseLayout>
@@ -533,6 +576,69 @@ import { modelGroups } from '../scripts/model-catalog';
     background-color: var(--bg-card);
     border: 1px solid var(--line);
   }
+
+  #ip-step-5 { font-variant-numeric: tabular-nums; }
+  .ip-s5-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .ip-s5-toolbar > :last-child { margin-left: auto; }
+  .ip-s5-toolbar > label { display: inline-flex; gap: 6px; align-items: center; }
+  .ip-s5-toolbar input { accent-color: var(--accent); }
+  .ip-s5-table { overflow: auto; max-height: 345px; border: 1px solid var(--line); margin: 8px 0; }
+  .ip-s5-table > table { width: 100%; min-width: 780px; border-spacing: 0; font-size: 12px; text-align: left; }
+  .ip-s5-table th, #ip-s5-rows > :global(tr > td) { padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  .ip-s5-table th { position: sticky; top: 0; z-index: 1; background-color: var(--bg-code); font-size: 11px; }
+  #ip-s5-rows > :global(tr:not(.ip-diff-panel) > td:first-child) { font-weight: 600; overflow-wrap: anywhere; }
+  #ip-s5-rows > :global(tr > td:nth-child(2)) { color: var(--text-secondary); }
+  #ip-s5-rows > :global(tr > td:nth-child(5)) { white-space: nowrap; line-height: 1.7; }
+  #ip-s5-rows > :global(tr[data-pending] > td:nth-child(5)) { color: var(--accent-text); font-weight: 600; }
+  #ip-s5-rows > :global(tr[data-pending] > td:first-child) { border-left: 2px solid var(--accent-line); }
+  #ip-s5-rows > :global(tr:not(.ip-diff-panel):hover) { background-color: var(--accent-soft); }
+  .ip-s5-table :global(img) { width: 28px; height: 28px; vertical-align: middle; margin-right: 8px; }
+  .ip-s5-table :global(.ip-diff-toggle) {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 28px;
+    padding: 2px 6px;
+    border: 1px solid transparent;
+    background-color: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .ip-s5-table :global(.ip-diff-toggle)::before { content: '▸'; color: var(--accent-text); }
+  .ip-s5-table :global(.ip-diff-toggle[aria-expanded=true])::before { content: '▾'; }
+  .ip-s5-table :global(.ip-diff-toggle[aria-expanded=true]) { border-color: var(--accent-line); }
+  .ip-s5-table :global(.ip-diff-toggle:is(:hover, :focus-visible)) { color: var(--bg-card); background-color: var(--text); }
+  .ip-s5-table :global(.ip-diff-toggle:is(:hover, :focus-visible))::before { color: inherit; }
+  #ip-s5-rows > :global(.ip-diff-panel > td) {
+    border-left: 2px solid var(--accent-line);
+    background-color: var(--bg-code);
+    padding: 4px 10px;
+  }
+  .ip-s5-table :global(.ip-diff-files) {
+    border-spacing: 0;
+    width: 100%;
+    font-size: 11px;
+    color: var(--text-secondary);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .ip-s5-table :global(.ip-diff-files :is(td, th)) { padding: 6px 8px; }
+  .ip-s5-table :global(.ip-diff-files th) { font-weight: 500; }
+  .ip-s5-table :global(.ip-diff-files td) { border-top: 1px solid var(--line); }
+  .ip-s5-table :global(.ip-diff-files tr > :first-child) { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .ip-s5-table :global(.ip-diff-files td:first-child) { font-family: monospace; }
+  .ip-s5-table :global(.ip-diff-files strong) { color: var(--text); }
+  .ip-s5-table :global(.ip-diff-files tbody tr:hover) { background-color: var(--accent-soft); }
+  #ip-s5-hint { flex: 1 1 240px; overflow-wrap: anywhere; }
 
   .ip-step.is-locked {
     opacity: 0.72;
