@@ -49,17 +49,17 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
 
     <div id="ip-workflow" class="ip-vertical-pipeline">
       <!-- ==================== STEP 01 ==================== -->
-      <section id="ip-step-1" class="ip-step surface-card cut-frame">
-        <div class="ip-step-head">
-          <div class="ip-step-title-wrap">
+      <details id="ip-step-1" class="ip-step surface-card cut-frame" open>
+        <summary class="ip-step-head">
+          <h2 class="ip-step-title-wrap">
             <span class="ip-step-index font-mono">01</span>
-            <div>
-              <div class="en-sub">STEP 01 // CAPTURE &amp; CROP</div>
-              <h2 class="ip-step-title">截图、自动裁剪与分级</h2>
-            </div>
-          </div>
+            <span>
+              <span class="en-sub">STEP 01 // CAPTURE &amp; CROP</span>
+              <span class="ip-step-title">截图、自动裁剪与分级</span>
+            </span>
+          </h2>
           <span id="ip-s1-state" class="ip-step-state font-mono" data-state="ready">READY</span>
-        </div>
+        </summary>
 
         <div class="ip-progress-block font-mono">
           <div class="ip-progress-head">
@@ -156,22 +156,22 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
           <summary title="查看截图与裁剪日志">RUN LOG</summary>
           <pre id="ip-s1-log" class="ip-log-box font-mono">等待开始处理</pre>
         </details>
-      </section>
+      </details>
 
       <div class="ip-connector font-mono">▼ NEXT // STEP 02</div>
 
       <!-- ==================== STEP 02 ==================== -->
-      <section id="ip-step-2" class="ip-step surface-card cut-frame is-locked">
-        <div class="ip-step-head">
-          <div class="ip-step-title-wrap">
+      <details id="ip-step-2" class="ip-step surface-card cut-frame is-locked">
+        <summary class="ip-step-head">
+          <h2 class="ip-step-title-wrap">
             <span class="ip-step-index font-mono">02</span>
-            <div>
-              <div class="en-sub">STEP 02 // CALIBRATION</div>
-              <h2 class="ip-step-title">校准头像与立绘焦点</h2>
-            </div>
-          </div>
+            <span>
+              <span class="en-sub">STEP 02 // CALIBRATION</span>
+              <span class="ip-step-title">校准头像与立绘焦点</span>
+            </span>
+          </h2>
           <span id="ip-s3-state" class="ip-step-state font-mono" data-state="locked">LOCKED</span>
-        </div>
+        </summary>
 
         <div id="ip-s3-lock" class="ip-lock-banner font-mono">
           第 1 步完成后，可在这里抽查 MED 项并校准 LOW 项。
@@ -306,22 +306,22 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
           <div id="ip-s3-diff" class="ip-s3-diff-status">暂无未保存修改</div>
           <button type="button" id="ip-save-ovr-btn" class="ip-hero-btn ip-hero-confirm ip-action" aria-label="保存并确认本批校准" title="保存并确认本批校准" disabled><PipelineIcon name="save" /><span>SAVE &amp; CONTINUE</span><PipelineIcon name="next" /></button>
         </div>
-      </section>
+      </details>
 
       <div class="ip-connector font-mono">▼ NEXT // STEP 03</div>
 
       <!-- ==================== STEP 03 ==================== -->
-      <section id="ip-step-3" class="ip-step surface-card cut-frame is-locked">
-        <div class="ip-step-head">
-          <div class="ip-step-title-wrap">
+      <details id="ip-step-3" class="ip-step surface-card cut-frame is-locked">
+        <summary class="ip-step-head">
+          <h2 class="ip-step-title-wrap">
             <span class="ip-step-index font-mono">03</span>
-            <div>
-              <div class="en-sub">STEP 03 // GENERATE ICONS</div>
-              <h2 class="ip-step-title">生成并核对正式图标</h2>
-            </div>
-          </div>
+            <span>
+              <span class="en-sub">STEP 03 // GENERATE ICONS</span>
+              <span class="ip-step-title">生成并核对正式图标</span>
+            </span>
+          </h2>
           <span id="ip-s4-state" class="ip-step-state font-mono" data-state="locked">LOCKED</span>
-        </div>
+        </summary>
 
         <div id="ip-s4-lock" class="ip-lock-banner font-mono">
           请先在第 2 步保存并确认本批校准结果。
@@ -347,14 +347,15 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
 
           <div class="ip-step-preview-col">
             <div class="ip-preview-bar font-mono">
-              <span id="ip-s4-preview-stat">正式图标效果预览</span>
-              <input id="ip-s4-search" type="search" class="ip-search font-mono" placeholder="FILTER INDEX / FILE..." />
+              <ModelGroupSelect id="ip-s4-group" />
+              <span id="ip-s4-preview-stat" role="status">正式图标效果预览</span>
+              <input id="ip-s4-search" type="search" class="ip-search font-mono" aria-label="搜索预览模型" placeholder="FILTER INDEX / FILE..." />
             </div>
             <div id="ip-s4-preview-grid" class="ip-s4-preview-grid"></div>
           </div>
         </div>
         <pre id="ip-s4-log" class="ip-log-box font-mono">等待生成正式图标</pre>
-      </section>
+      </details>
 
     </div>
     {import.meta.env.DEV && (
@@ -682,6 +683,41 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
     border-color: var(--line);
   }
 
+  details.ip-step { display: block; }
+  details.ip-step > :not(summary) { margin-top: 12px; }
+  details.ip-step:not([open]) > summary {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  summary.ip-step-head {
+    cursor: pointer;
+    list-style: none;
+  }
+  summary.ip-step-head::-webkit-details-marker { display: none; }
+  summary.ip-step-head:focus-visible {
+    outline: 1px solid var(--accent-line);
+    outline-offset: 5px;
+  }
+  summary.ip-step-head::after {
+    content: '';
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-right: 4px;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: rotate(-45deg);
+  }
+  details[open] > summary.ip-step-head::after { transform: rotate(45deg); }
+  summary.ip-step-head:is(:hover, :focus-visible)::after { color: var(--accent-text); }
+  @media (prefers-reduced-motion: no-preference) {
+    summary.ip-step-head::after { transition: transform 160ms var(--ease); }
+  }
+
+  summary .ip-step-title-wrap { margin: 0 auto 0 0; }
+  summary .en-sub, summary .ip-step-title { display: block; }
+
   .ip-step-head {
     display: flex;
     justify-content: space-between;
@@ -952,6 +988,20 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
     gap: 8px;
     max-height: 360px;
     overflow-y: auto;
+  }
+
+  .ip-s4-preview-grid :global(.ip-s4-card) {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .ip-s4-preview-grid :global(.ip-s4-card:is(:hover, :focus-visible) .ip-poster-tile) {
+    border-color: var(--accent-line);
   }
 
   :global(.ip-poster-tile) {

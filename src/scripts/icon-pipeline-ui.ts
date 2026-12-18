@@ -163,8 +163,9 @@ export function mountIconPipelinePage() {
   const toastEl = $<HTMLElement>('ip-toast');
 
   const captureState = $<HTMLElement>('ip-s1-state')!;
-  const reviewStep = $<HTMLElement>('ip-step-2')!;
-  const outputStep = $<HTMLElement>('ip-step-3')!;
+  const reviewStep = $<HTMLDetailsElement>('ip-step-2')!;
+  const reviewControls = reviewStep.querySelectorAll<HTMLElement>('.ip-wb-topbar, .ip-wb-wrap, .ip-s3-footer');
+  const outputStep = $<HTMLDetailsElement>('ip-step-3')!;
   const reviewState = $<HTMLElement>('ip-s3-state')!;
   const outputState = $<HTMLElement>('ip-s4-state')!;
   const controls = $<HTMLElement>('ip-workflow')!;
@@ -265,6 +266,7 @@ export function mountIconPipelinePage() {
   const s4FinalizeBtn = $<HTMLButtonElement>('ip-finalize-btn');
   const cleanupBtn = $<HTMLButtonElement>('ip-cleanup-btn');
   const s4LogEl = $<HTMLElement>('ip-s4-log');
+  const s4Group = $<HTMLSelectElement>('ip-s4-group')!;
   const s4SearchEl = $<HTMLInputElement>('ip-s4-search');
   const s4PreviewGrid = $<HTMLElement>('ip-s4-preview-grid');
   const s4PreviewStat = $<HTMLElement>('ip-s4-preview-stat');
@@ -514,22 +516,31 @@ export function mountIconPipelinePage() {
         </div>
         <div class="ip-s2-sub font-mono">${escapeHtml(m.method || '-')} · CONF ${m.confidenceScore ?? '-'}</div>
       `;
-      card.addEventListener('click', () => {
-        if (reviewStep.classList.contains('is-locked')) return;
-        if (!getFilteredItems().includes(m)) {
-          if (searchInput) searchInput.value = '';
-          searchTerm = '';
-          setQueueFilter('all');
-        }
-        setViewMode(false);
-        selectItem(m.baseKey);
-        reviewStep.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+      card.addEventListener('click', () => openReviewItem(m.baseKey));
       s2PreviewGrid.appendChild(card);
     }
   }
 
   // ------- Calibration workbench -------
+  function openReviewItem(baseKey: string) {
+    if (reviewStep.classList.contains('is-locked')) return;
+    reviewStep.open = true;
+    setViewMode(false);
+    if (!getFilteredItems().some(item => item.baseKey === baseKey)) {
+      if (searchInput) searchInput.value = '';
+      searchTerm = '';
+      setQueueFilter('all');
+    }
+    selectItem(baseKey);
+    const row = queueListEl?.querySelector<HTMLButtonElement>('.ip-q-item.selected');
+    if (row && queueListEl) {
+      row.focus({ preventScroll: true });
+      const offset = row.getBoundingClientRect().top - queueListEl.getBoundingClientRect().top;
+      queueListEl.scrollTop += offset - (queueListEl.clientHeight - row.offsetHeight) / 2;
+    }
+    reviewStep.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+  }
+
   function setViewMode(gridOn: boolean) {
     workbenchEl?.classList.toggle('is-grid', gridOn);
     toggleViewBtn?.classList.toggle('is-grid-active', gridOn);
@@ -834,7 +845,9 @@ export function mountIconPipelinePage() {
           };
         });
     }
+    const group = s4Group.value;
     const filtered = entries.filter((e) => {
+      if (group && e.group !== group) return false;
       if (!q) return true;
       return (
         e.displayTitle.toLowerCase().includes(q) ||
@@ -846,13 +859,16 @@ export function mountIconPipelinePage() {
     });
 
     s4PreviewStat.textContent = !items.length ? '本批暂无预览' :
-      `${batchGroup.value || '全部分组'} · 本批 ${items.length} 项 · ${isFinalized ? '已生成' : '待生成'} ${entries.length} 项`;
+      `预览 ${filtered.length} 项 · 本批${isFinalized ? '已生成' : '待生成'} ${entries.length} 项`;
 
     s4PreviewGrid.innerHTML = '';
-    const slice = filtered.slice(0, 60);
-    for (const e of slice) {
-      const card = document.createElement('div');
+    for (const e of filtered) {
+      const card = document.createElement('button');
+      card.type = 'button';
       card.className = 'ip-s4-card';
+      card.title = `在第 2 步校准 ${e.displayTitle}`;
+      card.setAttribute('aria-label', card.title);
+      card.addEventListener('click', () => openReviewItem(e.baseKey));
       const avMarkup = e.avatarBox
         ? '<canvas class="ip-tile-av" width="56" height="56"></canvas>'
         : `<img class="ip-tile-av" src="${e.avatarUrl}" loading="lazy" alt="" />`;
@@ -877,12 +893,6 @@ export function mountIconPipelinePage() {
         paintBoxToCanvas(avCanvas, e.rawUrl, e.avatarBox, 56);
       }
       s4PreviewGrid.appendChild(card);
-    }
-    if (filtered.length > slice.length) {
-      const more = document.createElement('div');
-      more.className = 'ip-mini-more font-mono';
-      more.textContent = `当前仅预览前 ${slice.length} 项，可通过右上角搜索筛选其余 ${filtered.length} 项`;
-      s4PreviewGrid.appendChild(more);
     }
   }
 
@@ -970,8 +980,12 @@ export function mountIconPipelinePage() {
   }
 
   function badge(element: HTMLElement, text: string, state = text.toLowerCase()) {
+    // Keep manual toggles across polls until the step changes state.
+    if (element.textContent === text && element.dataset.state === state) return;
     element.textContent = text;
     element.dataset.state = state;
+    const step = element.closest('details');
+    if (step) step.open = state !== 'done' && state !== 'locked';
   }
 
   function updateStepProgressAndLocks(data: StatusResponse) {
@@ -1013,7 +1027,7 @@ export function mountIconPipelinePage() {
     const open = Boolean(ready);
     const confirmed = open && !remaining.length && !dirty && (reviewConfirmed || data.finalizedCompleted);
     reviewStep.classList.toggle('is-locked', !open);
-    reviewStep.inert = !open || busy;
+    reviewControls.forEach(control => { control.inert = !open || busy; });
     $<HTMLElement>('ip-s3-lock')!.hidden = open;
     if (saveOvrBtn) {
       saveOvrBtn.disabled = busy || !open || (!!remaining.length && !dirty) || confirmed;
@@ -1096,6 +1110,12 @@ export function mountIconPipelinePage() {
       rawImageCache.clear();
       queueThumbs.clear();
       items = batch?.items?.map(withCatalogInfo) || [];
+      const groups = new Set(items.map(item => item.group));
+      for (const option of s4Group.options) {
+        option.hidden = !!option.value && !groups.has(option.value);
+      }
+      if (changed || !groups.has(s4Group.value)) s4Group.value = batchGroup.value;
+      s4Group.disabled = !items.length;
       const keys = new Set(items.map(m => m.kind + ':' + m.index));
       captures = data.captures.filter(c => keys.has(c.kind + ':' + c.index)).map(withCatalogInfo);
       if (!items.some(m => m.baseKey === selectedKey)) {
@@ -1415,6 +1435,7 @@ export function mountIconPipelinePage() {
     renderStep2Preview();
   });
 
+  s4Group.addEventListener('change', renderStep4Preview);
   s4SearchEl?.addEventListener('input', () => {
     s4Search = s4SearchEl.value;
     renderStep4Preview();
@@ -1448,6 +1469,7 @@ export function mountIconPipelinePage() {
       return;
     }
     reviewConfirmed = true;
+    if (lastStatus) updateStepProgressAndLocks(lastStatus);
     showToast('校准已确认，请核对本批图标。');
     outputStep.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
