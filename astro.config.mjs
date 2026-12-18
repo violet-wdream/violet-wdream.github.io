@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import sitemap from '@astrojs/sitemap';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
@@ -14,13 +15,15 @@ export default defineConfig({
     }),
   ],
   markdown: {
-    remarkPlugins: [remarkMath],
-    rehypePlugins: [
-      [rehypeKatex, {
-        // Preserve existing display-math line breaks and report other KaTeX warnings.
-        strict: (code) => code === 'newLineInDisplayMode' ? 'ignore' : 'warn',
-      }],
-    ],
+    processor: unified({
+      remarkPlugins: [remarkMath],
+      rehypePlugins: [
+        [rehypeKatex, {
+          // Preserve existing display-math line breaks and report other KaTeX warnings.
+          strict: (code) => code === 'newLineInDisplayMode' ? 'ignore' : 'warn',
+        }],
+      ],
+    }),
     shikiConfig: {
       themes: {
         light: 'github-light',
