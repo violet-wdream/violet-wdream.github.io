@@ -30,7 +30,16 @@
 | `src/pages/icon-pipeline.astro` | Dev 专用模型图标与清单对比页面（`icon-pipeline-ui.ts`、`icon-resource-sync.ts`、`scripts/icon-pipeline-vite-plugin.mjs`） |
 | `scripts/capture-model-renders.mjs` | 无头 Edge 渲染截图并提取眼睛/面部/骨骼定位信息输出至 `.tmp-model-captures/` |
 | `scripts/generate-model-icons.py` | 头部 Alpha 轮廓裁剪 + 加权核心立绘焦点计算 + `HIGH/MED/LOW` 路由 + `overrides.json` 优先覆盖 |
-| `src/data/*.json` & `public/model-icons/` | Live2D/Spine 清单与已发布 `.webp` 头像/立绘缩略图（构建打包） |
+| `src/data/*-models.json`、`src/data/model-icons.json`、`public/model-icons/` | Live2D/Spine 清单与已发布 `.webp` 头像/立绘缩略图（构建打包） |
+| `src/pages/anime.astro`、`src/components/anime/` | 番剧档案，追番台、时间轴和海报墙共用 `src/data/anime.json` |
+
+### 番剧档案
+
+- 在根目录 `.env.local` 中设置 `BANGUMI_USERNAME`，填入 Bangumi 个人主页 `/user/` 后的字符串（可用数字 ID）。无需令牌。进程环境变量优先于本地配置。
+- `npm run anime:sync` 分页拉取公开动画收藏，更新 `src/data/anime.json`。`.env.local` 和快照都由 Git 忽略。账号、进度、个人评分和公开短评会在页面展示。封面由浏览器从 Bangumi 加载。
+- `npm run dev` 启动前自动同步，失败时沿用当前账号的本地快照。切换账号后重启开发服务。单独运行 `npm run build` 只读本地快照，缺少快照或账号不匹配时显示空状态。
+- GitHub Pages 使用仓库的 Actions 变量 `BANGUMI_USERNAME`。部署时重新拉取公开收藏，未配置或在全新环境同步失败时显示空状态。可手动触发 Pages 工作流刷新线上内容。
+- `/anime` 优先展示在看作品，无在看时优先显示最近更新的看过作品。`/anime#timeline` 按收藏更新时间（UTC+8）或首播日期分月，和 `/anime#collection` 共用搜索、状态筛选与排序。
 
 ## 3. 模型图标流水线（`/icon-pipeline`）
 

@@ -18,6 +18,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      BANGUMI_USERNAME: ${{ vars.BANGUMI_USERNAME }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -30,6 +32,10 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Refresh public anime collection
+        if: env.BANGUMI_USERNAME != ''
+        run: npm run anime:sync -- --optional
 
       - name: Build Astro site
         env:

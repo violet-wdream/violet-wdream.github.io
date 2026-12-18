@@ -19,6 +19,7 @@ dist/
 .env
 .env.*
 !.env.example
+/src/data/anime.json
 /assets/
 /.tmp-model-captures/
 __pycache__/

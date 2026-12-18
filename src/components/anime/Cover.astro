@@ -1,0 +1,14 @@
+---
+import type { Anime } from '../../utils/anime';
+interface Props { item: Anime; hero?: boolean }
+const { item, hero = false } = Astro.props;
+const src = hero ? item.large : item.cover;
+const fallback = hero ? item.cover : item.large;
+---
+<span class:list={['an-cover', { 'an-art': hero, 'is-missing': !src }]}>
+  {src && (
+    <img src={src} data-fallback={fallback !== src ? fallback : undefined} alt=""
+      referrerpolicy="no-referrer" loading={hero ? 'eager' : 'lazy'} decoding="async" />
+  )}
+  <slot />
+</span>

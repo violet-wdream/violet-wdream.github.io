@@ -1,0 +1,17 @@
+---
+const paths = {
+  watching: 'M3 4h18v13H3zM8 21h8M10 8l5 3-5 3z',
+  timeline: 'M5 2v5m0 4v4m0 4v3M3 7h4v4H3zM3 15h4v4H3zm8-6h10m-10 8h7',
+  collection: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  external: 'M6 18 18 6M6 6h12v12',
+  prev: 'M15 6l-6 6 6 6',
+  next: 'M9 6l6 6-6 6',
+  down: 'M6 9l6 6 6-6',
+  close: 'M5 5l14 14M5 19 19 5',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+};
+interface Props { name: keyof typeof paths }
+---
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+  <path d={paths[Astro.props.name]} />
+</svg>
