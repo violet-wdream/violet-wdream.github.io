@@ -10,6 +10,8 @@ import { writeCaptureFile } from './capture-files.mjs';
 import { createFingerprinter, planBatch } from './icon-pipeline-scope.mjs';
 import { iconPipelineDevPlugin } from './icon-pipeline-vite-plugin.mjs';
 import { compareManifests } from './pipeline-resource-report.mjs';
+import { createUsageReader, periodStart, summarizeUsage } from './r2-usage.mjs';
+import { formatOperationUsage } from '../src/scripts/r2-usage.ts';
 import { classify, manifestText, parseManifest, liveFiles, digest } from './model-asset-manifest.mjs';
 
 const scripts = fileURLToPath(new URL('.', import.meta.url));
@@ -278,6 +280,117 @@ test('Manifest panel groups costumes and unindexed files and compares the strong
   assert.equal(unknown.differences[0].status, 'remoteOnly');
 });
 
+test('R2 Standard metrics use UTC cycles, latest bucket samples and separate daily peaks', () => {
+  const now = new Date('2026-03-01T09:30:00Z');
+  const start = periodStart(now, 31);
+  assert.equal(start.toISOString(), '2026-02-28T00:00:00.000Z');
+  assert.equal(periodStart(new Date('2028-03-01'), 30).toISOString().slice(0, 10), '2028-02-29');
+  assert.equal(periodStart(new Date('2026-01-01'), 2).toISOString().slice(0, 10), '2025-12-02');
+  const sample = (bucketName, datetime, payloadSize) => ({
+    dimensions: { bucketName, datetime }, max: { payloadSize, metadataSize: 100 },
+  });
+  const storage = [
+    sample('a', '2026-03-01T09:20:00Z', 7_999_999_900),
+    sample('a', '2026-03-01T08:00:00Z', 8_499_999_900),
+    sample('b', '2026-03-01T09:15:00Z', 1_499_999_900),
+    sample('a', '2026-02-28T08:00:00Z', 4_999_999_900),
+  ];
+  const op = (actionType, requests) => ({ dimensions: { actionType }, sum: { requests } });
+  const operations = [op('ListObjects', 10), op('PutObject', 5), op('GetObject', 100), op('HeadObject', 3),
+    op('DeleteObject', 20), op('NewAction', 2)];
+  const usage = summarizeUsage({ storage, operations }, start, now);
+  assert.deepEqual(usage.limits, { storage: 10_000_000_000, threshold: 9_500_000_000, classA: 1_000_000, classB: 10_000_000 });
+  assert.equal(usage.storage, 9_500_000_000);
+  assert.equal(usage.storage, usage.limits.threshold);
+  assert.equal(usage.monthGB, 0.5);
+  assert.equal(usage.classA, 15);
+  assert.equal(usage.classB, 103);
+  assert.equal(usage.unknown, 2);
+  assert.equal(summarizeUsage({ storage: [], operations: [] }, start, now).storage, null);
+  assert.equal(summarizeUsage({ storage: storage.slice(3), operations }, start, now).storage, null);
+  assert.equal(summarizeUsage({ storage: storage.slice(0, 1), operations }, start, now).monthGB, null);
+  const truncated = [...storage.slice(0, 3), ...Array(9997).fill(storage[3])];
+  const partial = summarizeUsage({ storage: truncated, operations }, start, now);
+  assert.equal(partial.storage, usage.storage);
+  assert.equal(partial.monthGB, null);
+  assert.throws(() => summarizeUsage({ storage, operations: [op('GetObject', -1)] }, start, now));
+});
+
+test('R2 operation counts display completed hundredths of a million without rounding up', () => {
+  assert.equal(formatOperationUsage(0), '0.00M');
+  assert.equal(formatOperationUsage(9_999), '<0.01M');
+  assert.equal(formatOperationUsage(10_000), '0.01M');
+  assert.equal(formatOperationUsage(17_041), '0.01M');
+  assert.equal(formatOperationUsage(999_999), '0.99M');
+  assert.equal(formatOperationUsage(1_000_000), '1.00M');
+  assert.equal(formatOperationUsage(10_000_000), '10.00M');
+});
+
+test('R2 API is local dev only and never treats missing credentials as zero usage', async t => {
+  const { root } = fixture(t);
+  const oldEnv = process.env;
+  process.env = {};
+  t.after(() => { process.env = oldEnv; });
+  const start = async DEV => {
+    let handler;
+    iconPipelineDevPlugin(root).configureServer({
+      config: { env: { DEV } },
+      middlewares: { use(route, fn) { if (route === '/__api/icon-pipeline') handler = fn; } },
+    });
+    return await listen(t, (req, res) => handler(req, res, () => { res.statusCode = 404; res.end(); })) + '/resources/usage';
+  };
+  const local = await start(true);
+  const headers = { 'Sec-Fetch-Site': 'same-origin' };
+  assert.equal((await fetch(local)).status, 403);
+  assert.equal((await fetch(local, { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 403);
+  assert.equal((await fetch(await start(false), { headers })).status, 403);
+  const result = await fetch(local, { headers });
+  assert.equal(result.headers.get('cache-control'), 'no-store');
+  assert.equal((await result.json()).status, 'unconfigured');
+});
+
+test('R2 reader deduplicates, expires at cycle boundaries and redacts private errors', async t => {
+  const { root, write } = fixture(t);
+  const oldEnv = process.env;
+  process.env = {};
+  t.after(() => { process.env = oldEnv; });
+  const id = 'a'.repeat(32);
+  write('.env.local', 'CLOUDFLARE_ACCOUNT_ID=' + id + '\nCLOUDFLARE_API_TOKEN=private-test-token\n');
+  let now = new Date('2026-11-30T23:59:50Z');
+  const requests = [];
+  const read = createUsageReader(root, async (url, options) => {
+    requests.push({ url, options });
+    return Response.json({ data: { viewer: { accounts: [{ storage: [], operations: [] }] } } });
+  }, () => now);
+  const [result] = await Promise.all([read(), read()]);
+  assert.equal(result.status, 'ok');
+  assert.equal(result.classA, 0);
+  assert.equal(result.unknown, 0);
+  assert.equal(JSON.stringify(result).includes(id), false);
+  assert.equal(requests[0].url, 'https://api.cloudflare.com/client/v4/graphql');
+  assert.equal(requests[0].options.headers.Authorization, 'Bearer private-test-token');
+  assert.equal(requests[0].options.redirect, 'error');
+  await read();
+  assert.equal(requests.length, 1);
+  now = new Date('2026-12-01T00:00:01Z');
+  await read();
+  assert.equal(requests.length, 2);
+  assert.equal(JSON.parse(requests[1].options.body).variables.start, '2026-12-01T00:00:00.000Z');
+  for (const [status, response] of [
+    ['query', Response.json({ errors: [{ message: 'private-test-token' }] })],
+    ['denied', Response.json({ errors: [{ message: 'private-test-token', extensions: { code: 'authz' } }] })],
+    ['unauthenticated', Response.json({ errors: [{ extensions: { code: 'authn' } }] })],
+    ['unauthenticated', new Response('', { status: 401 })],
+    ['limited', new Response('', { status: 429 })],
+    ['denied', new Response('', { status: 403 })],
+    ['failed', new Response('private-test-token')],
+  ]) {
+    const error = await createUsageReader(root, async () => response)();
+    assert.equal(error.status, status);
+    assert.equal(JSON.stringify(error).includes('private-test-token'), false);
+  }
+});
+
 test('Manifest panel only reads both manifests even when the actual files differ', async t => {
   if (!process.env.ASSETS_RCLONE_BIN && spawnSync('rclone', ['version'], { windowsHide: true }).error?.code === 'ENOENT') {
     return t.skip('Set ASSETS_RCLONE_BIN to run the rclone integration test.');
@@ -311,6 +424,40 @@ test('Manifest panel only reads both manifests even when the actual files differ
   write('assets/manifest.json', local);
   assert.match((await (await compare()).json()).error, /R2 清单/);
   write('bucket/assets/manifest.json', remote);
+  // The no-token fallback includes files outside assets/ but never infers account-wide requests.
+  write('bucket/other/file.txt', 'abc');
+  const usage = async () => (await fetch(origin + '/resources/usage', { headers: { 'Sec-Fetch-Site': 'same-origin' } })).json();
+  const estimate = await usage();
+  assert.equal(estimate.status, 'bucket');
+  assert.equal(estimate.storage, Buffer.byteLength(remote) + Buffer.byteLength('also unlisted') + 3);
+  assert.equal(estimate.classA, undefined);
+  assert.equal(estimate.classB, undefined);
+  assert.equal(estimate.unknown, undefined);
+  write('bucket/other/file.txt', 'changed during cache window');
+  assert.deepEqual(await usage(), estimate);
+  const id = 'b'.repeat(32);
+  write('.env.local', 'CLOUDFLARE_ACCOUNT_ID=' + id + '\nCLOUDFLARE_API_TOKEN=token-one\n');
+  let attempts = 0;
+  const reader = createUsageReader(root, async () => {
+    attempts++;
+    if (attempts <= 2) {
+      return Response.json({ errors: [{ message: 'not authorized for that account', extensions: { code: 'authz' } }] });
+    }
+    return Response.json({ data: { viewer: { accounts: [{ storage: [], operations: [] }] } } });
+  });
+  const degraded = await reader();
+  assert.equal(degraded.status, 'bucket');
+  assert.equal(degraded.warning, 'denied');
+  assert.equal(degraded.classB, undefined);
+  assert.equal(JSON.stringify(degraded).includes(id), false);
+  write('bucket/other/file.txt', 'new contents');
+  assert.deepEqual(await reader(), degraded);
+  assert.equal((await reader()).status, 'ok');
+  assert.equal((await reader()).status, 'ok');
+  assert.equal(attempts, 3);
+  write('.env.local', 'CLOUDFLARE_ACCOUNT_ID=' + id + '\nCLOUDFLARE_API_TOKEN=token-two\n');
+  await reader();
+  assert.equal(attempts, 4);
   const { report } = await (await compare()).json();
   assert.equal(report.rows.length, 1);
   assert.equal(report.rows[0].differences[0].status, 'changed');

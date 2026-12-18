@@ -1,5 +1,6 @@
 import { createFingerprinter, planBatch } from './icon-pipeline-scope.mjs';
 import { readResourceReport } from './pipeline-resource-report.mjs';
+import { createUsageReader } from './r2-usage.mjs';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
@@ -321,6 +322,7 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
   return {
     name: 'icon-pipeline-dev-api',
     configureServer(server) {
+      const readUsage = createUsageReader(rootDir);
       // The Vite watcher ignores generated files. Serve new icons immediately
       // without restarting dev or reloading the page during a batch.
       const serveFiles = (root, allowed) => (req, res, next) => {
@@ -348,13 +350,14 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
       server.middlewares.use('/__api/icon-pipeline', async (req, res, next) => {
         const subUrl = (req.url || '/').split('?')[0];
 
-        if (req.method === 'GET' && subUrl === '/resources/diff') {
+        if (req.method === 'GET' && ['/resources/diff', '/resources/usage'].includes(subUrl)) {
           const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
           const host = req.headers.host;
           if (!server.config.env.DEV || !local || !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host)
             || req.headers['sec-fetch-site'] !== 'same-origin') {
-            return sendJson(res, 403, { error: '请从本机开发页面查看清单差异。' });
+            return sendJson(res, 403, { error: '请从本机开发页面查看资源信息。' });
           }
+          if (subUrl === '/resources/usage') return sendJson(res, 200, await readUsage());
           try {
             comparing ??= readResourceReport(rootDir).finally(() => { comparing = null; });
             return sendJson(res, 200, { report: await comparing });

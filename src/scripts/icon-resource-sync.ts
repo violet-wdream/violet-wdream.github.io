@@ -1,3 +1,5 @@
+import { mountR2Usage } from './r2-usage';
+
 type DifferenceKind = 'localOnly' | 'remoteOnly' | 'changed' | 'unverified';
 type Entry = { size: number; sha256?: string; md5?: string };
 type Snapshot = { revision: number; updatedAt: string | null };
@@ -135,6 +137,7 @@ export function mountResourceSync(icons: () => Icon[]) {
   const state = el('state');
   const controller = new AbortController();
   const { signal } = controller;
+  const loadUsage = mountR2Usage(section, signal);
   let report: Report | null = null;
 
   function selected() {
@@ -235,5 +238,5 @@ export function mountResourceSync(icons: () => Icon[]) {
   pending.addEventListener('change', render, { signal });
   check.addEventListener('click', compare, { signal });
   save.addEventListener('click', exportDiff, { signal });
-  return { destroy() { controller.abort(); } };
+  return { loadUsage, destroy() { controller.abort(); } };
 }

@@ -1,10 +1,10 @@
-# Wdream Blog（Astro 5 + HUD 设计体系）项目记录
+# Wdream Blog（Astro 7 + HUD 设计体系）项目记录
 
 > 精简汇总仓库架构、视觉规则、核心模块、防坑备忘与上线运维信息。
 
 ## 1. 项目概览与分支
 
-- **技术栈**：Astro 5（`astro v5.18.2`）纯静态生成，输出 `35` 个静态路由/端点至 `dist/`。
+- **技术栈** 使用 Astro 7 和 Node.js ≥ 22.23.4。Markdown 通过 `@astrojs/markdown-remark` 的 `unified` 处理器加载原有数学插件。静态构建输出至 `dist/`。
 - **内容**：`src/content/posts/` 共 `26` 篇博文，收敛为 `8` 个标签组。
 - **分支与标签**：
   - `master`：唯一常驻发布分支；特性开发使用短周期 `feat/*` 分支（`merge --no-ff` 合回 `master` 后删除）。
@@ -49,6 +49,19 @@
 **资源检查** 可随时切换到 `MANIFEST` 面板或直接访问 `/icon-pipeline#resources`。点击 `COMPARE` 只读取本地和 R2 的 `assets/manifest.json`，不更新清单，也不校验实际文件。默认只列出有差异或无法校验的模型。展开文件类型可查看路径、两端大小和字节差值。未收录到索引的目录按路径列出。`EXPORT JSON` 只导出当前分组的差异模型，并附两份清单的修订号、时间、文件大小和校验值。
 
 `npm run dev` 在 `predev` 中先压缩模型 JSON、更新索引，再执行 `assets:manifest -- --dev` 刷新本地清单。启动后修改模型文件，可手动执行 `npm run assets:manifest` 再对比。提交 Git 时保留模型索引、图标、图标索引和相关校准记录，`assets/` 与截图缓存继续由 Git 忽略。
+
+### R2 免费额度
+
+在本机开发服务打开 `/icon-pipeline#resources` 时读取用量。该面板只读，不随分组筛选，也不写入差异导出文件。普通工作区、正式页面和构建过程不会查询额度。
+
+1. 在 [Cloudflare 账户设置](https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/api-token-auth/) 创建限定到目标账户、只授予 **Account Analytics Read** 的令牌。将 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN` 写入 Git 忽略的 `.env.local` 并重启开发服务。不要使用 `PUBLIC_` 前缀。
+2. 可设置 `R2_BILLING_DAY` 对齐账单起始日。按 UTC 统计，默认每月 1 日，短月取该月最后一天。账户数据来自 [Cloudflare GraphQL Analytics](https://developers.cloudflare.com/r2/platform/metrics-analytics/)，缓存 1 分钟。
+3. 账户凭据缺失或 Analytics 查询失败时，按 `ASSETS_R2_REMOTE` 对应的整个桶运行只读 `rclone size`。列举会消耗 A 类请求，结果缓存 15 分钟。仅统计对象字节，未计其他桶和元数据，因此显示的是距警戒线剩余空间的上界。操作次数未知时显示 `—`。
+4. Cloudflare 返回 `authz` 时，检查令牌是否包含 R2 所在账户及该账户的 `Account Analytics Read` 权限。令牌处于 `active` 只代表令牌有效。修正权限后点击 `REFRESH` 即可重试，无需等待桶容量缓存过期。
+
+[Standard 免费额度](https://developers.cloudflare.com/r2/pricing/)为每月 10 GB·月、A 类 1M、B 类 10M。容量条采用各桶最近 24 小时内的最新对象和元数据快照之和，按十进制 GB 换算。95%（9.5 GB）仅标记警戒线，不限制外部上传。另按各桶每日峰值之和除以 30 估算本期累计 GB·月，数据缺日或截断时省略。
+
+A/B 已用量以百万（M）为单位，向下保留两位小数，悬停可查看准确次数。进度和剩余额度按原始次数计算。免费删除操作不计入统计，无法归类的请求在「其他操作」中单独显示次数。账户如混用低频存储或遇到统计延迟，请以实际账单为准。
 
 ### 本地回归
 

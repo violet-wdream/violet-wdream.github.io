@@ -374,7 +374,7 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
         </div>
         <div class="ip-progress-block font-mono">
           <div class="ip-progress-head">
-            <span id="ip-s5-meta" role="status">只读取本地和 R2 的 manifest.json，按模型列出文件差异。</span>
+            <span id="ip-s5-meta" role="status">按模型查看文件差异（只读）</span>
             <strong id="ip-s5-pct"></strong>
           </div>
           <div class="ip-progress-track"><div id="ip-s5-fill" class="ip-progress-fill" style="width:0%"></div></div>
@@ -392,9 +392,45 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
           </div>
         </div>
         <div class="ip-s5-toolbar font-mono">
-          <span id="ip-s5-hint">开发服务启动时会自动更新本地清单。启动后如有改动，可运行 <code>npm run assets:manifest</code> 刷新。</span>
+          <span id="ip-s5-hint">启动时自动更新 · 手动刷新 <code>npm run assets:manifest</code></span>
           <button type="button" id="ip-s5-export" class="btn ip-btn-accent ip-action" aria-label="导出当前分组的差异清单" title="导出当前分组的差异清单" disabled><PipelineIcon name="download" /><span>EXPORT JSON</span></button>
         </div>
+        <section class="ip-quota" aria-labelledby="ip-quota-title">
+          <div class="ip-s5-toolbar">
+            <div>
+              <div class="en-sub">R2 // STANDARD</div>
+              <h3 id="ip-quota-title" class="ip-step-title">账户免费额度</h3>
+            </div>
+            <span id="ip-quota-time" class="font-mono"></span>
+            <button id="ip-quota-refresh" type="button" class="btn ip-action" aria-label="刷新 R2 用量">
+              <PipelineIcon name="reset" /><PipelineIcon name="busy" /><span>REFRESH</span>
+            </button>
+          </div>
+          <div class="ip-quota-grid">
+            {[
+              ['storage', '存储空间', 'DATA STORAGE', '10 GB'],
+              ['classA', 'A 类操作', 'CLASS A OPERATIONS', '1M'],
+              ['classB', 'B 类操作', 'CLASS B OPERATIONS', '10M'],
+            ].map(([key, title, label, limit]) => (
+              <div class="ip-quota-item" data-metric={key}>
+                <div class="ip-quota-label"><strong>{title}</strong><span class="font-mono">{label}</span></div>
+                <div class="ip-quota-values font-mono">
+                  <span><b data-used>—</b>{key === 'storage' ? ' / ' : '/'}{limit}</span><strong data-percent>—</strong>
+                </div>
+                <div class="ip-progress-track" role="progressbar" aria-label={title} aria-valuetext="暂无数据">
+                  <div class="ip-progress-fill"></div>
+                  {key === 'storage' && <span class="ip-quota-mark" title="95% 警戒线 · 9.5 GB" aria-hidden="true"></span>}
+                </div>
+                <span data-remaining>{key === 'storage' ? '95% 警戒线 · 9.5 GB' : '本期剩余 —'}</span>
+              </div>
+            ))}
+            <div class="ip-quota-item" data-metric="unknown">
+              <div class="ip-quota-label"><strong>其他操作</strong><span class="font-mono">OTHER OPERATIONS</span></div>
+              <div class="ip-quota-values font-mono"><b data-used>—</b></div>
+            </div>
+          </div>
+          <div id="ip-quota-status" role="status" aria-live="polite"></div>
+        </section>
       </section>
     )}
   </div>
@@ -595,6 +631,51 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
   .ip-s5-table :global(.ip-diff-files strong) { color: var(--text); }
   .ip-s5-table :global(.ip-diff-files tbody tr:hover) { background-color: var(--accent-soft); }
   #ip-s5-hint { flex: 1 1 240px; overflow-wrap: anywhere; }
+  #ip-s5-hint code { white-space: nowrap; }
+
+  .ip-quota {
+    container-type: inline-size;
+    border-top: 1px solid var(--line);
+    margin-top: 4px;
+    padding-top: 16px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+  .ip-quota h3, .ip-quota strong, .ip-quota b { color: var(--text); }
+  .ip-quota-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 12px 0 8px;
+    gap: 1px;
+    border: 1px solid var(--line);
+    background-color: var(--line);
+  }
+  .ip-quota-item { display: grid; align-content: start; gap: 8px; padding: 14px; background-color: var(--bg-card); }
+  .ip-quota-label, .ip-quota-values { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .ip-quota-label span { font-size: 10px; letter-spacing: .06em; }
+  .ip-quota-values { justify-content: space-between; }
+  .ip-quota-values b, .ip-quota-values strong { font-size: 16px; }
+  .ip-quota .ip-progress-track { position: relative; }
+  .ip-quota .ip-progress-fill { width: 0; }
+  .ip-quota-mark {
+    position: absolute;
+    inset: 0 0 0 95%;
+    border-left: 2px solid var(--text);
+    background-image: repeating-linear-gradient(-45deg, var(--line-hover) 0 1px, transparent 1px 3px);
+  }
+  .ip-quota [data-reached] { border-left: 3px solid var(--accent); padding-left: 11px; background-color: var(--bg-code); }
+  .ip-quota [data-reached] [data-remaining] { font-weight: 700; color: var(--text); }
+  #ip-quota-status { overflow-wrap: anywhere; }
+  #ip-quota-time { font-size: 11px; }
+  @container (max-width: 900px) {
+    .ip-quota-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container (max-width: 460px) {
+    .ip-quota-grid { grid-template-columns: 1fr; }
+    #ip-quota-time { order: 1; flex-basis: 100%; }
+    #ip-quota-time:empty { display: none; }
+  }
 
   .ip-step.is-locked {
     opacity: 0.72;
