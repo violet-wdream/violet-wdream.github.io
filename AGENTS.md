@@ -1,17 +1,24 @@
-## 视觉与交互规则
+## Visual & Interaction Rules
 
-- **0px 直角与 45° 切角**：禁用圆角与弥散阴影，采用 0px 直角、45° 切角（`clip-path: polygon(...)`）和 1px 硬边框。
-- **黑白灰 + 单一信号色**：90%+ 冷峻无彩色，仅保留 `#22BBFF`（亮）或 `#FFEE00`（暗，细线/文本 `#8C8900`）作为交互与状态信号色。
-- **中英混排 + `tabular-nums`**：中文标题配全大写拉宽英文副标（如 `ARCHIVE // 02`）；数字、日期、序号均开启 `tabular-nums`。
-- **低干扰 HUD 装饰**：36px 工程网格点阵底纹、`SYS.ONLINE`、右上角指针坐标、`//` 分隔符与低透明度英文水印。
-- **反色微交互**：禁用 `translateY` 上浮，使用反色切换、左侧高亮竖条与四角聚焦框展开。
+- **Geometry**: Zero border-radius and no diffused shadows. Use 0px sharp corners, 45° chamfered cuts (`clip-path: polygon(...)`), and 1px hard borders.
+- **Palette**: 90%+ monochrome grayscale. Use only one signal color: `#22BBFF` (light) or `#FFEE00` (dark; `#8C8900` for thin lines/text) for interactions and status.
+- **Typography**: Pair Chinese headings with tracked uppercase English subtitles (e.g., `ARCHIVE // 02`). Enable `tabular-nums` for all numbers, dates, and indices.
+- **HUD Accents**: Keep subtle—36px grid dot pattern, `SYS.ONLINE`, top-right cursor coordinates, `//` dividers, and low-opacity English watermarks.
+- **Micro-interactions**: Never use `translateY` hover lift. Use color inversion, left accent bars, and expanding corner focus brackets.
 
-## 工程约束与验收
+## Engineering & Verification
 
-- **Dev Edge CDP**：`127.0.0.1:9222`。每轮验证符合需求后，提醒提交 git 并清理临时脚本/截图。
-- **验收两步**：1) `npm run build` 静态构建与规则审计；2) 浏览器预览截图检查（暗/亮双主题）。
-- **分支与资源边界**：`master` 为正式发布分支（Jekyll 基线备份于 tag `jekyll-backup`）；不动 `src/content/posts/`；根目录 `assets/`（已迁至 R2 `cdn.wdream.site`）与 `.tmp-model-captures/` 已加入 `.gitignore`，严禁重新跟踪或拷入 `public/`、`dist/`。
-- **文案与样式禁令**：英文副标保持中性技术风（禁用 RPG 字眼与冗余统计角标）；`.cut-frame` 仅使用 `background-color`（禁用 `background` 简写覆盖斜角边框）。
-- **路由与持久化脚本**：启用 `<ClientRouter />`、`prefetch: true` 及 `Header`/`SearchModal`/`Live2DWidget` 持久化；新增脚本须防重复绑定并在 `astro:before-swap` 清理 observer。
-- **检索与流水线**：`search.json.ts` 使用 `getSearchText()` 全量索引；`/icon-pipeline` 仅在本地 dev 模式下通过 Vite 插件调用脚本，构建期由 `sitemap` 排除。
-- **详细记录与待办**：架构、防坑备忘与部署运维见 [docs/PROJECT_NOTES.md](docs/PROJECT_NOTES.md)，待办见 [TODO.md](TODO.md)。
+- **CDP & Cleanup**: Dev Edge CDP is at `127.0.0.1:9222`. After verification passes, remind to commit to git and remove temporary scripts/screenshots.
+- **Verification**: 1) Run `npm run build` for static build and rule audit. 2) Visually inspect browser screenshots in both dark and light modes.
+- **Branches & Assets**: `master` is production (`jekyll-backup` tag holds the Jekyll baseline). Do not touch `src/content/posts/`. Root `assets/` (migrated to R2 `cdn.wdream.site`) and `.tmp-model-captures/` are gitignored—never re-track or copy them into `public/` or `dist/`.
+- **Copy & CSS Bans**: Keep English subtitles neutral/technical (no RPG terms or redundant stat badges). On `.cut-frame`, use `background-color` only (never `background` shorthand, which overrides chamfered borders).
+- **Routing & Scripts**: `<ClientRouter />`, `prefetch: true`, and persistent `Header`/`SearchModal`/`Live2DWidget` are enabled. Guard new scripts against duplicate bindings and clean up observers on `astro:before-swap`.
+- **Search & Pipeline**: `search.json.ts` indexes full text via `getSearchText()`. `/icon-pipeline` runs only in local dev via Vite plugin and is excluded from `sitemap` during build.
+- **References**: Architecture/ops notes in [docs/PROJECT_NOTES.md](docs/PROJECT_NOTES.md); backlog in [TODO.md](TODO.md).
+## Windows Execution
+
+- **Shell & CWD**: Always run commands from the repo root using `C:\Program Files\PowerShell\7\pwsh.exe -NoProfile -NonInteractive`. Never hardcode versioned Codex runtime paths.
+- **Permissions & State**: Prefer sandboxed execution; request elevation only when required. After any timeout or disconnect, check process/file/Git state before retrying to avoid duplicate commits, pushes, or services.
+- **Dev Server**: Check `http://localhost:4321/__api/icon-pipeline/status` (or actual port from logs) before starting; reuse the running instance. Do not trigger duplicate `predev` hooks or concurrent screenshot writes to the same cache.
+- **Screenshots**: Never delete `captures.json`, temp files, or raw screenshots on write failure. Reuse unchanged raw captures when retrying.
+- **Typecheck**: Check `package.json` and `node_modules/.bin/tsc.cmd` before invoking `tsc`. Report typecheck status separately from build status.
