@@ -41,11 +41,6 @@ const shortcuts = [section('tag', '标签索引'), section('user', '关于我')]
 
     <nav class="home-orbit" aria-label="栏目导航">
       <canvas class="home-field" aria-hidden="true"></canvas>
-      <svg class="home-lines" aria-hidden="true">
-        {models.map(() => (
-          <g><path /><rect width="7" height="7" x="-3.5" y="-3.5" /></g>
-        ))}
-      </svg>
       {models.map(({ model, href, title, en }) => (
         <a href={href} class="home-entry" data-model={model}>
           <span class="home-figure"><canvas aria-hidden="true"></canvas></span>

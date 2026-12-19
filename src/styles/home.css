@@ -128,28 +128,13 @@ home-overview {
   width: 100%;
   height: 100%;
 }
-.home-field,
-.home-lines {
+.home-field {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
   z-index: -1;
-}
-.home-field {
-  opacity: 0.76;
-}
-.home-lines g {
-  stroke: var(--line-hover);
-  fill: var(--bg);
-}
-.home-lines path {
-  fill: none;
-}
-.home-lines g.is-active {
-  stroke: var(--accent-line);
-  fill: var(--accent);
 }
 .home-entry {
   display: flex;

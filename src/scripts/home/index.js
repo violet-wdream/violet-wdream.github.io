@@ -73,21 +73,22 @@ function transition(item, view, signal) {
 function mount(home, signal) {
   const orbit = home.querySelector('.home-orbit');
   const toggle = home.querySelector('.home-motion');
-  const lines = orbit.querySelectorAll('g');
-  const items = Array.from(orbit.querySelectorAll('a[data-model]'), (link, index) => ({
+  const items = Array.from(orbit.querySelectorAll('a[data-model]'), (link) => ({
     link,
     canvas: link.querySelector('canvas'),
-    line: lines[index],
     model: models[link.dataset.model],
     motion: { t: 0, angle: 0, amount: 0 },
     trigger: -1,
     highlight: 0,
+    age: 1,
+    energy: 0,
   }));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const compact = matchMedia('(max-width: 720px)');
   const aim = { x: 0, y: 0 };
   const view = { time: 0, phase: 0.2, phone: compact.matches, pointer: { x: 0, y: 0 }, light: false };
   let active = items.find((item) => item.model === models.sphere) ?? items[0];
+  let hovered, focused;
   let drawField,
     paused = reduced.matches,
     previous = 0,
@@ -99,7 +100,6 @@ function mount(home, signal) {
     if (animate && !paused && view.time - item.trigger > 0.15) item.trigger = view.time;
     for (const other of items) {
       other.link.classList.toggle('is-active', other === item);
-      other.line.classList.toggle('is-active', other === item);
       if (paused || !animate) other.highlight = Number(other === item);
     }
     requestPaint();
@@ -107,7 +107,16 @@ function mount(home, signal) {
 
   function update(item, dt) {
     const { motion, model } = item;
-    const p = (view.time - item.trigger) / model.hover;
+    const heating = item === (hovered ?? focused);
+    if (paused) {
+      item.energy = Number(heating);
+      item.age = 0.72;
+      return;
+    }
+    item.age = view.time - item.trigger;
+    const goal = heating ? ramp(item.age, 0.07, 0.24) : 0;
+    item.energy = mix(item.energy, goal, 1 - Math.exp(-dt * (heating ? 28 : 9)));
+    const p = item.age / model.hover;
     motion.angle += hoverTurn(p) - hoverTurn(p - dt / model.hover);
     motion.amount = Math.sin(clamp(p) * Math.PI) ** 2;
     motion.t = view.time;
@@ -121,7 +130,7 @@ function mount(home, signal) {
     frameId = 0;
     if (!drawField || flight || signal.aborted) return;
     const elapsed = now - previous;
-    const hovering = items.some((item) => view.time - item.trigger < item.model.hover);
+    const hovering = items.some((item) => item.energy > 0.01 || view.time - item.trigger < item.model.hover);
     if (previous && !paused && elapsed < (hovering ? 15 : 32)) return requestPaint();
     const dt = paused || !previous ? 0 : Math.min(0.064, elapsed / 1000);
     previous = now;
@@ -132,10 +141,10 @@ function mount(home, signal) {
       view.phase = mix(view.phase, active.model.phase, 1 - Math.exp(-dt * 3));
     }
     view.light = document.documentElement.dataset.theme === 'light';
-    drawField(view, active);
+    for (const item of items) update(item, dt);
+    drawField(view);
     for (const item of items) {
       const { ctx, art, model, motion } = item;
-      if (!paused) update(item, dt);
       ctx.clearRect(0, 0, art, art);
       ctx.save();
       ctx.translate(art * 0.5, art * 0.51);
@@ -194,11 +203,38 @@ function mount(home, signal) {
     item.link.addEventListener(
       'pointerenter',
       (e) => {
-        if (e.pointerType !== 'touch') select(item);
+        if (e.pointerType === 'touch') return;
+        hovered = item;
+        select(item);
       },
       { signal },
     );
-    item.link.addEventListener('focus', () => select(item), { signal });
+    const leave = () => {
+      if (hovered !== item) return;
+      hovered = undefined;
+      if (focused && focused !== active) select(focused, false);
+      else requestPaint();
+    };
+    item.link.addEventListener('pointerleave', leave, { signal });
+    item.link.addEventListener('pointercancel', leave, { signal });
+    item.link.addEventListener(
+      'focus',
+      () => {
+        if (!item.link.matches(':focus-visible')) return;
+        focused = item;
+        hovered = undefined;
+        select(item);
+      },
+      { signal },
+    );
+    item.link.addEventListener(
+      'blur',
+      () => {
+        if (focused === item) focused = undefined;
+        requestPaint();
+      },
+      { signal },
+    );
   }
   window.addEventListener(
     'pointermove',
