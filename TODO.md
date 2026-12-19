@@ -12,6 +12,7 @@
 - [x] ACG 档案 `/acg` 接入 Bangumi 公开收藏，支持动画、游戏、音乐、书籍和三次元分类、时间轴和海报墙
 
 ## 待办
+- [ ] 继续全站加载优化，补测移动展馆与 Spine、真实 Giscus 和多页缓存，见[性能记录与接续清单](docs/PAGE_LOAD_PERFORMANCE.md#接续清单)
 - [ ] 3D 模型点阵采样渲染实验
 - [ ] 新增 `/game` 游戏评测页、更新 `/tool` 页
 - [ ] 复刻明日方舟官网轮播交互（`ak.hypergryph.com/#more` 风格）
