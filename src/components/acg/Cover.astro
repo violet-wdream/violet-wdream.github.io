@@ -1,6 +1,6 @@
 ---
-import type { Anime } from '../../utils/anime';
-interface Props { item: Anime; hero?: boolean }
+import type { CollectionItem } from '../../utils/acg';
+interface Props { item: CollectionItem; hero?: boolean }
 const { item, hero = false } = Astro.props;
 const src = hero ? item.large : item.cover;
 const fallback = hero ? item.cover : item.large;

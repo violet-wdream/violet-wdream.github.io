@@ -1,62 +1,16 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import Icon from '../components/anime/Icon.astro';
-import Library from '../components/anime/Library.astro';
-import Watching from '../components/anime/Watching.astro';
-import type { Anime } from '../utils/anime';
-import '../styles/anime.css';
-
-const username = import.meta.env.BANGUMI_USERNAME?.trim();
-// A clean checkout can build before the first successful sync.
-const snapshots = import.meta.glob<{ username: string; items: Anime[] }>('../data/anime.json', { eager: true, import: 'default' });
-const snapshot = snapshots['../data/anime.json'];
-const accountMatches = username && snapshot?.username === username;
-const items = accountMatches ? snapshot.items : [];
-const profile = username && 'https://bangumi.tv/user/' + encodeURIComponent(username);
-const views = { watching: '追番台', timeline: '时间轴', collection: '海报墙' } as const;
+import { SITE } from '../config';
 ---
-
-<BaseLayout title="番剧档案" description="Bangumi 公开动画收藏、追番进度与个人评分" watermark="ANIME">
-  <anime-archive data-view="watching">
-    <header class="page-header">
-      <div>
-        <div class="page-eyebrow">ANIME<span class="slash">//</span>04</div>
-        <h1 class="page-title">番剧档案</h1>
-      </div>
-      {items.length > 0 && (
-        <nav aria-label="番剧视图">
-          {Object.entries(views).map(([key, title]) => (
-            <button type="button" data-view-tab={key} aria-pressed={String(key === 'watching')}>
-              <Icon name={key as keyof typeof views} /> {title}
-            </button>
-          ))}
-        </nav>
-      )}
-    </header>
-    {items.length ? (
-      <>
-        <Watching items={items} />
-        <Library items={items} />
-        <dialog aria-label="番剧详情">
-          <button type="button" class="an-close" aria-label="关闭详情"><Icon name="close" /></button>
-          <div class="an-detail"></div>
-        </dialog>
-      </>
-    ) : (
-      <div class="an-empty surface-card">
-        <Icon name="watching" />
-        <h2>{accountMatches ? '还没有公开的动画收藏' : '番剧档案尚未同步'}</h2>
-        {profile && <a class="btn btn-primary" href={profile} target="_blank" rel="noopener noreferrer">查看 Bangumi 主页 <Icon name="external" /></a>}
-      </div>
-    )}
-    {profile && items.length > 0 && (
-      <footer class="an-source">
-        <a href={profile} target="_blank" rel="noopener noreferrer" class="font-mono">BANGUMI // {username} <Icon name="external" /></a>
-      </footer>
-    )}
-  </anime-archive>
-</BaseLayout>
-
-<script>
-  import '../scripts/anime-archive';
-</script>
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>ACG 档案 · {SITE.title}</title>
+    <link rel="canonical" href={new URL('/acg/', SITE.url)} />
+    <script is:inline>
+      location.replace('/acg/' + location.search + location.hash);
+    </script>
+    <noscript><meta http-equiv="refresh" content="0;url=/acg/" /></noscript>
+  </head>
+  <body><a href="/acg/">前往 ACG 档案</a></body>
+</html>

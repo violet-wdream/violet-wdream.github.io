@@ -4,6 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
+import { categories } from '../src/utils/acg.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const endpoint = 'https://api.bgm.tv';
@@ -19,7 +20,7 @@ function readUsername(dir) {
 }
 
 // The collection response also includes unrelated metadata. Only publish the
-// fields displayed by /anime, and only accept images from Bangumi's CDN.
+// fields displayed by /acg, and only accept images from Bangumi's CDN.
 function cover(url) {
   if (!url) return '';
   try {
@@ -30,23 +31,23 @@ function cover(url) {
   }
 }
 
-function animeItem(row) {
+function collectionItem(row, category) {
   const { subject, subject_id: id, updated_at: updatedAt, type } = row;
   if (!count(id) || subject?.id !== id || ![1, 2, 3, 4, 5].includes(type)
       || !Number.isFinite(Date.parse(updatedAt)) || !text(subject.name)) {
-    throw new Error('动画条目不完整');
+    throw new Error(category.label + '条目不完整');
   }
   const images = subject.images ?? {};
   const small = cover(images.common) || cover(images.medium) || cover(images.small);
   const large = cover(images.large) || cover(images.medium);
   return {
-    id, type, updatedAt,
+    id, subjectType: category.id, type, updatedAt,
     title: text(subject.name_cn) || text(subject.name),
     original: text(subject.name),
     date: /^\d{4}-\d{2}-\d{2}$/.test(subject.date) ? subject.date : '',
     cover: small || large, large: large || small,
-    episodes: count(subject.eps),
-    watched: count(row.ep_status),
+    episodes: category.unit ? count(subject.eps) : 0,
+    watched: category.unit ? count(row.ep_status) : 0,
     rating: count(row.rate) <= 10 ? count(row.rate) : 0,
     comment: text(row.comment),
   };
@@ -61,9 +62,10 @@ export async function fetchCollection(username, request = fetch) {
   let offset = 0;
   do {
     const url = new URL('/v0/users/' + username + '/collections', endpoint);
-    url.search = new URLSearchParams({ subject_type: '2', limit: String(pageSize), offset: String(offset) });
+    // Omitting subject_type requests all media in a single paginated collection.
+    url.search = new URLSearchParams({ limit: String(pageSize), offset: String(offset) });
     const response = await request(url, {
-      headers: { 'User-Agent': 'Wdream-Anime/1.0 (https://wdream.site)', Accept: 'application/json' },
+      headers: { 'User-Agent': 'Wdream-ACG/1.0 (https://wdream.site)', Accept: 'application/json' },
       signal: AbortSignal.timeout(12_000),
     });
     if (!response.ok) throw new Error('Bangumi HTTP ' + response.status);
@@ -75,9 +77,10 @@ export async function fetchCollection(username, request = fetch) {
     }
     total = page.total;
     for (const row of page.data) {
-      if (row.private === true || row.subject_type !== 2) continue;
+      const category = categories.find(entry => entry.id === row.subject_type);
+      if (row.private === true || !category) continue;
       if (row.private !== false) throw new Error('无法确认收藏可见性');
-      const entry = animeItem(row);
+      const entry = collectionItem(row, category);
       if (items.has(entry.id)) throw new Error('同步期间收藏顺序发生变化，请重试');
       items.set(entry.id, entry);
     }
@@ -90,7 +93,7 @@ export async function fetchCollection(username, request = fetch) {
 export async function syncBangumi(dir = root, request = fetch) {
   const username = readUsername(dir);
   const snapshot = await fetchCollection(username, request);
-  const target = path.join(dir, 'src/data/anime.json');
+  const target = path.join(dir, 'src/data/acg.json');
   const content = JSON.stringify(snapshot, null, 2) + '\n';
   if (fs.existsSync(target) && fs.readFileSync(target, 'utf8').replaceAll('\r\n', '\n') === content) {
     return { count: snapshot.items.length, changed: false };
@@ -122,9 +125,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (process.argv.includes('--optional') && !readUsername(root)) process.exit(0);
     useWindowsProxy();
     const { count, changed } = await syncBangumi();
-    console.log('[anime] 公开动画 ' + count + ' 部，' + (changed ? '已同步' : '无变化'));
+    console.log('[acg] 公开收藏 ' + count + ' 条，' + (changed ? '已同步' : '无变化'));
   } catch (error) {
-    console.error('[anime] 同步失败，保留本地快照。' + error.message);
+    console.error('[acg] 同步失败，保留本地快照。' + error.message);
     if (!process.argv.includes('--optional')) process.exitCode = 1;
   }
 }

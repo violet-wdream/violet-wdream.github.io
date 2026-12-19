@@ -1,22 +1,23 @@
 ---
-import { hasProgress, statusNames, updatedDay, type Anime } from '../../utils/anime';
+import { hasProgress, statusNames, totalLabel, updatedDay, type Category, type CollectionItem } from '../../utils/acg';
 import Cover from './Cover.astro';
 import Icon from './Icon.astro';
 import Progress from './Progress.astro';
-interface Props { item: Anime }
-const { item } = Astro.props;
+interface Props { item: CollectionItem; category: Category }
+const { item, category } = Astro.props;
+const total = totalLabel(item, category);
 ---
 <div class="an-feature" data-type={item.type}>
   <Cover item={item} hero />
   <div class="an-description">
     <div class="an-kicker font-mono">
-      <strong>{statusNames[item.type]}</strong>
-      {item.date && <span>//　{item.date.slice(0, 7).replace('-', '.')} 首播</span>}
+      <strong>{statusNames(category)[item.type]}</strong>
+      {item.date && <span>//　{item.date.slice(0, 7).replace('-', '.')} {category.release}</span>}
     </div>
     <h2>{item.title}</h2>
     {item.original !== item.title && <p class="an-original" lang="ja">{item.original}</p>}
     <div class="an-meta">
-      {hasProgress(item) ? <Progress item={item} /> : item.episodes > 0 && <span>全 {item.episodes} 话</span>}
+      {hasProgress(item, category) ? <Progress item={item} category={category} /> : total && <span>{total}</span>}
       {item.rating > 0 && <span class="an-rating font-mono" aria-label={`我的评分 ${item.rating} 分`}><b>★</b> {item.rating} / 10</span>}
     </div>
     {item.comment && <p class="an-comment">{item.comment}</p>}

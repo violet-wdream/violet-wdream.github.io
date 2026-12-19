@@ -1,11 +1,21 @@
 // One instance per Astro page. A swap disconnects the old element and all of its listeners.
-class AnimeArchive extends HTMLElement {
+class AcgArchive extends HTMLElement {
   private controller?: AbortController;
 
   connectedCallback() {
-    if (this.controller || !this.querySelector('.an-library')) return;
+    if (this.controller) return;
     const controller = this.controller = new AbortController();
     const { signal } = controller;
+    // Keep the current view when navigating between media, even via an empty shelf.
+    const links = this.querySelectorAll<HTMLAnchorElement>('.an-index a');
+    function syncLinks(hash: string) {
+      links.forEach(link => { link.hash = hash === '#timeline' || hash === '#collection' ? hash : ''; });
+    }
+    if (!this.querySelector('.an-library')) {
+      syncLinks(location.hash);
+      window.addEventListener('hashchange', () => syncLinks(location.hash), { signal });
+      return;
+    }
     const watch = this.querySelector<HTMLElement>('.an-watching')!;
     const library = this.querySelector<HTMLElement>('.an-library')!;
     const results = library.querySelector<HTMLElement>('.an-results')!;
@@ -36,7 +46,7 @@ class AnimeArchive extends HTMLElement {
       if (image.complete && !image.naturalWidth) fallback(image);
     });
 
-    function selectShow(index: number) {
+    function selectItem(index: number) {
       focused = (index + queue.length) % queue.length;
       const target = features.get(queue[focused].dataset.focus)!;
       watch.querySelector('.an-current')!.replaceChildren(target.cloneNode(true));
@@ -91,6 +101,7 @@ class AnimeArchive extends HTMLElement {
 
     const selectView = (name: string) => {
       const view = tabs.some(button => button.dataset.viewTab === name) ? name : 'watching';
+      syncLinks('#' + view);
       this.dataset.view = view;
       watch.hidden = view !== 'watching';
       library.hidden = !watch.hidden;
@@ -110,8 +121,8 @@ class AnimeArchive extends HTMLElement {
       if (!button) return;
       const data = button.dataset;
       if (data.viewTab) navigate(data.viewTab);
-      else if (data.focus) selectShow(queue.indexOf(button));
-      else if (data.step) selectShow(focused + Number(data.step));
+      else if (data.focus) selectItem(queue.indexOf(button));
+      else if (data.step) selectItem(focused + Number(data.step));
       else if (data.detail) {
         this.querySelector('.an-detail')!.replaceChildren(features.get(data.detail)!.cloneNode(true));
         dialog.showModal();
@@ -144,4 +155,4 @@ class AnimeArchive extends HTMLElement {
   }
 }
 
-if (!customElements.get('anime-archive')) customElements.define('anime-archive', AnimeArchive);
+if (!customElements.get('acg-archive')) customElements.define('acg-archive', AcgArchive);

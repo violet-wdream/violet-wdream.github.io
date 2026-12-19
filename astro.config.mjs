@@ -11,7 +11,7 @@ export default defineConfig({
   prefetch: true,
   integrations: [
     sitemap({
-      filter: (page) => !page.endsWith('/icon-pipeline/'),
+      filter: (page) => !page.endsWith('/icon-pipeline/') && !page.endsWith('/anime/'),
     }),
   ],
   markdown: {

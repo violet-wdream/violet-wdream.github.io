@@ -1,4 +1,4 @@
-anime-archive {
+acg-archive {
   --an-signal: var(--accent);
   display: block;
   font-variant-numeric: tabular-nums;
@@ -14,7 +14,7 @@ anime-archive {
     background-color: transparent;
   }
   button, select { cursor: pointer; }
-  button, .an-tools, .an-source a, .an-meta, .an-heading, nav {
+  button, .an-tools, .an-source a, .an-meta, .an-heading, .an-views {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -23,7 +23,46 @@ anime-archive {
   :is(button, a, input, select):focus-visible { outline: 2px solid var(--accent-line); outline-offset: 3px; }
   h2, p { margin: 0; }
   svg { flex: none; }
-  .page-header, .an-filters { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
+  .page-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 20px;
+    border: none;
+    padding: 0;
+  }
+  .an-views { grid-area: 1 / 2; }
+  .an-index {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 1px;
+    background-color: var(--line);
+    border: 1px solid var(--line);
+  }
+  .an-index a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 54px;
+    background-color: var(--bg-card);
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+  .an-index svg { width: 21px; height: 21px; }
+  .an-index .font-mono { color: var(--text-muted); font-size: 11px; letter-spacing: .12em; }
+  .an-index a[aria-current], .an-index a:hover { background-color: var(--text); color: var(--bg); }
+  .an-index a:is([aria-current], :hover) .font-mono { color: inherit; }
+  .an-index a[aria-current]::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background-color: var(--accent);
+  }
   nav button, .an-close, select, .an-find {
     color: var(--text-secondary);
     background-color: var(--bg-card);
@@ -178,7 +217,7 @@ anime-archive {
   .an-wishes svg, .an-card > svg { color: var(--text-muted); }
   .an-more { margin: 12px 0 0 auto; font-size: 13px; padding: 4px 8px; }
 
-  .an-filters { margin-bottom: 20px; align-items: center; }
+  .an-filters { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; margin-bottom: 20px; align-items: center; }
   .an-tabs { display: flex; gap: 5px; }
   .an-tabs button {
     font-size: 14px;
@@ -294,13 +333,16 @@ anime-archive {
   .an-detail h2 { font-size: 23px; margin-top: 10px; }
   .an-detail .an-updated { margin-top: 15px; }
   .an-detail .an-meta { margin-top: 15px; }
+  &[data-category="music"] .an-cover:not(.an-current .an-art) { aspect-ratio: 1; }
 
   /* The shared HUD moves the pointer coordinates down into the title row. */
   @media (min-width: 861px) and (max-width: 1180px) {
-    .page-header { padding-right: 128px; }
+    .an-views { margin-right: 128px; }
   }
 
   @media (max-width: 1030px) {
+    .an-index a { gap: 6px; font-size: 14px; }
+    .an-index .font-mono { font-size: 10px; }
     &[data-view="collection"] .an-results { grid-template-columns: repeat(4,minmax(0,1fr)); }
     &[data-view="timeline"] {
       .an-row { padding-left: 128px; }
@@ -316,7 +358,10 @@ anime-archive {
   }
 
   @media (max-width: 760px) {
-    .page-header { margin-bottom: 16px; }
+    .page-header { margin-bottom: 16px; gap: 14px; }
+    .an-index a { flex-direction: column; gap: 0; min-height: 66px; font-size: 13px; }
+    .an-index svg { width: 17px; height: 17px; }
+    .an-index a[aria-current]::before { inset: auto 0 0; width: auto; height: 3px; }
     nav button { padding: 0 11px; font-size: 13px; min-height: 42px; }
     .an-feature { flex-direction: column; min-height: 0; }
     .an-feature::after { top: 0; width: 36px; height: 3px; }
@@ -359,8 +404,10 @@ anime-archive {
       .an-state .an-bar { display: none; }
     }
   }
-  @media (max-width: 540px) {
-    .page-header { flex-direction: column; align-items: flex-start; }
+  @media (max-width: 580px) {
+    .page-header { grid-template-columns: 1fr; }
+    .an-views { grid-area: auto; gap: 6px; }
+    .an-views button { flex: 1; padding: 0; }
     &[data-view="collection"] {
       .an-results { grid-template-columns: repeat(2,minmax(0,1fr)); }
       .an-name { font-size: 14px; }
@@ -373,4 +420,4 @@ anime-archive {
     .an-tabs button { padding: 9px 3px; }
   }
 }
-[data-theme='light'] anime-archive { --an-signal: var(--accent-text); }
+[data-theme='light'] acg-archive { --an-signal: var(--accent-text); }
