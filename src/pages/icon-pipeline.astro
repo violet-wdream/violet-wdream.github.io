@@ -16,12 +16,16 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
         <h1 class="page-title">模型图标流水线</h1>
       </div>
       <div class="ip-header-meta font-mono">
-        <span id="ip-api-badge" class="ip-status-pill">API.CHECKING</span>
-        <span id="ip-assets-badge" class="ip-status-pill">ASSETS.CHECKING</span>
-        <span class="ip-status-pill">RAW <strong id="ip-raw-count">0</strong></span>
-        <span class="ip-status-pill">PUB <strong id="ip-pub-count">0</strong></span>
-        <span class="ip-status-pill">OVR <strong id="ip-ovr-header-count">0</strong></span>
-        <span id="ip-toast" class="ip-toast"></span>
+        {import.meta.env.DEV && (
+          <>
+            <span id="ip-api-badge" class="ip-status-pill">API.CHECKING</span>
+            <span id="ip-assets-badge" class="ip-status-pill">ASSETS.CHECKING</span>
+            <span class="ip-status-pill">RAW <strong id="ip-raw-count">0</strong></span>
+            <span class="ip-status-pill">PUB <strong id="ip-pub-count">0</strong></span>
+            <span class="ip-status-pill">OVR <strong id="ip-ovr-header-count">0</strong></span>
+            <span id="ip-toast" class="ip-toast"></span>
+          </>
+        )}
         <a href="/gallery" class="btn font-mono">
           <svg class="ip-ico" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M2.5 3.5V12.5" stroke="currentColor" stroke-width="1.5" />
@@ -32,10 +36,10 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
       </div>
     </header>
 
-    <div id="ip-offline-banner" class="ip-offline surface-card cut-frame" hidden>
+    <div id="ip-offline-banner" class="ip-offline surface-card cut-frame" hidden={import.meta.env.DEV}>
       <div class="ip-offline-title font-mono">STATIC.MODE // 需在本地开发模式下运行</div>
       <p>
-        当前为静态预览页面，浏览器无法调用本地脚本或写入配置。请在项目目录启动
+        图标处理和资源检查需要本地开发服务。请在项目目录运行
         <code>npm run dev</code> 后访问 <code>http://localhost:4321/icon-pipeline</code>。
       </p>
     </div>
@@ -47,7 +51,7 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
       </nav>
     )}
 
-    <div id="ip-workflow" class="ip-vertical-pipeline">
+    {import.meta.env.DEV && <div id="ip-workflow" class="ip-vertical-pipeline">
       <!-- ==================== STEP 01 ==================== -->
       <details id="ip-step-1" class="ip-step surface-card cut-frame" open>
         <summary class="ip-step-head">
@@ -357,7 +361,7 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
         <pre id="ip-s4-log" class="ip-log-box font-mono">等待生成正式图标</pre>
       </details>
 
-    </div>
+    </div>}
     {import.meta.env.DEV && (
       <section id="ip-resources" class="ip-step surface-card cut-frame" hidden>
         <div class="ip-step-head">
@@ -440,20 +444,14 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
 <script>
   import { mountIconPipelinePage, unmountIconPipelinePage } from '../scripts/icon-pipeline-ui';
 
-  if (document.getElementById('icon-pipeline-root')) {
+  if (import.meta.env.DEV) {
     mountIconPipelinePage();
-  }
-  const w = window as Window & { __ipPipelineRouterBound?: boolean };
-  if (!w.__ipPipelineRouterBound) {
-    w.__ipPipelineRouterBound = true;
-    document.addEventListener('astro:page-load', () => {
-      if (document.getElementById('icon-pipeline-root')) {
-        mountIconPipelinePage();
-      }
-    });
-    document.addEventListener('astro:before-swap', () => {
-      unmountIconPipelinePage();
-    });
+    const w = window as Window & { __ipPipelineRouterBound?: boolean };
+    if (!w.__ipPipelineRouterBound) {
+      w.__ipPipelineRouterBound = true;
+      document.addEventListener('astro:page-load', mountIconPipelinePage);
+      document.addEventListener('astro:before-swap', unmountIconPipelinePage);
+    }
   }
 </script>
 
