@@ -1,6 +1,7 @@
 import { Application, extensions, Graphics, Rectangle, Text } from 'pixi.js';
 import type { Live2DModel as Live2DModelType } from 'untitled-pixi-live2d-engine';
 import { L2D_STORAGE_KEYS, readStoredLive2DIndex, type ModelGroup } from './model-showcase';
+import type { ModelResources } from '../utils/model-resources';
 
 type EngineModule = typeof import('untitled-pixi-live2d-engine');
 
@@ -22,17 +23,15 @@ async function modelSource(url: string) {
   return { ...settings, url };
 }
 
-export interface RawModelEntry {
+export interface RawModelEntry extends ModelResources {
   id: string;
   name: string;
   group?: ModelGroup;
-  resolution?: string;
-  sizeBytes?: number;
   path: string | string[];
   rotation?: number;
 }
 
-export interface ModelListItem {
+export interface ModelListItem extends ModelResources {
   index: number;
   id: string;
   name: string;
@@ -563,6 +562,8 @@ export class Live2DPlayer {
         id: entry.id ?? entry.name,
         name: entry.name,
         group: entry.group ?? 'Other',
+        resolution: entry.resolution,
+        sizeBytes: entry.sizeBytes,
         costumes,
         cubism: isModern ? 'C3+' : 'C2',
         rotation: typeof entry.rotation === 'number' ? entry.rotation : 0,

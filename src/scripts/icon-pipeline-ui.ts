@@ -1,13 +1,12 @@
 import { mountResourceSync } from './icon-resource-sync';
 import { modelCatalog } from './model-catalog';
+import { formatModelResources, MODEL_RESOURCES_TITLE, type ModelResources } from '../utils/model-resources';
 
-interface CatalogItem {
+interface CatalogItem extends ModelResources {
   kind: 'live2d' | 'spine';
   index: number;
   id?: string;
   group?: string;
-  resolution?: string;
-  sizeBytes?: number;
 }
 
 // Old captures and review queues predate IDs. Use their catalog position as a fallback.
@@ -632,11 +631,10 @@ export function mountIconPipelinePage() {
       btn.className = 'ip-q-item' + (item.baseKey === selectedKey ? ' selected' : '');
       btn.dataset.key = item.baseKey;
       const engine = item.kind === 'live2d' ? 'Live2D' : 'Spine';
-      const resolution = item.resolution?.replace('x', '×') ?? '—';
-      const size = item.sizeBytes == null ? '—' : `${(item.sizeBytes / 1048576).toFixed(2)} MiB`;
+      const { resolution, size } = formatModelResources(item);
       btn.innerHTML = `
         <span class="ip-q-name">[#${item.index}] ${escapeHtml(item.name)} [${engine}]</span>
-        <span class="ip-q-sub font-mono" title="最大纹理分辨率 · 全部服装引用的本地资源总大小（去重）">${escapeHtml(resolution)} · ${size}</span>
+        <span class="ip-q-sub font-mono" title="${MODEL_RESOURCES_TITLE}">${escapeHtml(resolution)} · ${size}</span>
         <span class="ip-badge ${bCls}">${bTxt}</span>
       `;
       btn.prepend(queueThumb(item));

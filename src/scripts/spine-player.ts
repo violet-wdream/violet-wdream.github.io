@@ -1,4 +1,5 @@
 import type { ModelGroup } from './model-showcase';
+import type { ModelResources } from '../utils/model-resources';
 
 export type SpineRuntimeFamily = 'v3' | 'v4';
 export type SpineStageSize = 'sm' | 'md' | 'lg';
@@ -28,12 +29,10 @@ export interface SpineBackgroundRect {
   height: number;
 }
 
-export interface SpineModelEntry {
+export interface SpineModelEntry extends ModelResources {
   id: string;
   name: string;
   group: ModelGroup;
-  resolution?: string;
-  sizeBytes?: number;
   version: string;
   atlas: string;
   skel?: string;

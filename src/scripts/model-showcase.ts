@@ -9,6 +9,7 @@ import type {
 import type { SpineModelInfo } from './spine-player';
 import live2dModelsData from '../data/live2d-models.json';
 import modelIconsData from '../data/model-icons.json';
+import { formatModelResources, MODEL_RESOURCES_TITLE, type ModelResources } from '../utils/model-resources';
 
 export type ModelGroup = 'Azurlane' | 'GirlsFrontline' | 'Arknights' | 'Other';
 
@@ -39,6 +40,8 @@ const cachedLive2DCatalog: ModelListItem[] = live2dEntries.map((entry, index) =>
     id: entry.id,
     name: entry.name,
     group: entry.group ?? 'Other',
+    resolution: entry.resolution,
+    sizeBytes: entry.sizeBytes,
     costumes,
     cubism,
     rotation: typeof entry.rotation === 'number' ? entry.rotation : 0,
@@ -160,10 +163,11 @@ export function filterModelCatalog(prefix: 'gal' | 'l2d', kind: 'live2d' | 'spin
 export function buildModelListItem(
   kind: 'live2d' | 'spine',
   index: number,
-  { name, group, id }: { name: string; group: ModelGroup; id: string },
+  model: { name: string; group: ModelGroup; id: string } & ModelResources,
   ver: string,
-  options?: { includePoster?: boolean }
+  variant: 'gallery' | 'widget' = 'widget'
 ): HTMLButtonElement {
+  const { name, group, id } = model;
   const item = document.createElement('button');
   item.type = 'button';
   item.className = 'l2d-item font-mono';
@@ -177,7 +181,7 @@ export function buildModelListItem(
   const iconMeta = getModelIconMeta(kind, id);
   const pad = kind === 'live2d' ? 3 : 2;
 
-  if (options?.includePoster && iconMeta) {
+  if (variant === 'gallery' && iconMeta) {
     const posterWrap = document.createElement('span');
     posterWrap.className = 'l2d-poster-media';
     posterWrap.setAttribute('aria-hidden', 'true');
@@ -224,6 +228,17 @@ export function buildModelListItem(
   verSpan.className = 'l2d-item-ver';
   verSpan.textContent = ver;
   item.appendChild(verSpan);
+
+  if (variant === 'gallery') {
+    const { resolution, size } = formatModelResources(model);
+    const details = document.createElement('span');
+    details.className = 'l2d-item-sub';
+    details.title = MODEL_RESOURCES_TITLE;
+    const separator = document.createElement('span');
+    separator.textContent = ' · ';
+    details.append(resolution, separator, size);
+    item.appendChild(details);
+  }
 
   return item;
 }
