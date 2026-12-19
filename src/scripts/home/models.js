@@ -28,10 +28,10 @@ function segment(ctx, a, b, color, lw = 1) {
 
 // All four models use a 250-unit local space, both at rest and during navigation.
 export const models = {
-  book: { draw: book, scale: 0.954, hover: 0.72, duration: 1300, fade: 0.76, phase: 0 },
-  film: { draw: film, scale: 0.828, hover: 0.62, duration: 1460, fade: 0.864, phase: 0.94 },
-  helix: { draw: helix, scale: 0.838, hover: 0.77, duration: 930, fade: 0.73, phase: 2.35 },
-  sphere: { draw: sphere, scale: 0.864, hover: 0.68, duration: 1240, fade: 0.86, phase: 1.41 },
+  book: { draw: book, scale: 0.954, hover: 0.72, minFlight: 490, fade: 0.76, phase: 0 },
+  film: { draw: film, scale: 0.828, hover: 0.62, minFlight: 520, fade: 0.864, phase: 0.94 },
+  helix: { draw: helix, scale: 0.838, hover: 0.77, minFlight: 450, fade: 0.73, phase: 2.35 },
+  sphere: { draw: sphere, scale: 0.864, hover: 0.68, minFlight: 480, fade: 0.86, phase: 1.41 },
 };
 
 export function flightSize(model, size, w, h, u) {

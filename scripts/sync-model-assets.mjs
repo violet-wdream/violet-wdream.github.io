@@ -60,6 +60,7 @@ function pngSize(file) {
 
 function measureModel(model) {
   const files = new Set();
+  const atlasPages = [];
   let incomplete = false;
   let width = 0;
   let height = 0;
@@ -105,12 +106,14 @@ function measureModel(model) {
     const atlas = entry(model.atlas);
     // Each Spine atlas page starts with its texture filename after a blank line.
     for (const page of fs.readFileSync(atlas, 'utf8').trim().split(/\r?\n\s*\r?\n/)) {
-      texture(path.dirname(atlas), page.split(/\r?\n/, 1)[0].trim());
+      const filename = page.split(/\r?\n/, 1)[0].trim();
+      texture(path.dirname(atlas), filename);
+      atlasPages.push(filename);
     }
   }
   if (!width || !height) throw new Error('Missing textures: ' + (model.id ?? model.name));
   const sizeBytes = [...files].reduce((sum, file) => sum + fs.statSync(file).size, 0);
-  return { incomplete, resolution: `${width}x${height}`, sizeBytes };
+  return { incomplete, resolution: `${width}x${height}`, sizeBytes, atlasPages };
 }
 
 function isLive2DModelJson(filePath, urlPath) {
@@ -362,10 +365,11 @@ function prepareIndex(file, kind, discoveredFiles) {
   const unavailable = [];
   for (const model of models) {
     try {
-      const { incomplete, resolution, sizeBytes } = measureModel(model);
+      const { incomplete, resolution, sizeBytes, atlasPages } = measureModel(model);
       // Don't replace complete catalog values with totals from a partial download.
       if (incomplete && model.sizeBytes != null && model.resolution) continue;
       Object.assign(model, { resolution, sizeBytes });
+      if (kind === 'spine') model.atlasPages = atlasPages;
     } catch (error) {
       if (!['ENOENT', 'ENOTDIR'].includes(error.code)) throw error;
       unavailable.push(model.id ?? model.name);

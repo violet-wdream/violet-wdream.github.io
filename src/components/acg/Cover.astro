@@ -8,7 +8,8 @@ const fallback = hero ? item.cover : item.large;
 <span class:list={['an-cover', { 'an-art': hero, 'is-missing': !src }]}>
   {src && (
     <img src={src} data-fallback={fallback !== src ? fallback : undefined} alt=""
-      referrerpolicy="no-referrer" loading={hero ? 'eager' : 'lazy'} decoding="async" />
+      referrerpolicy="no-referrer" loading={hero ? 'eager' : 'lazy'} decoding="async"
+      fetchpriority={hero ? 'high' : 'low'} />
   )}
   <slot />
 </span>

@@ -199,8 +199,10 @@ for (const h of filtered) {
     window.__tocBound = true;
 
     let activeObserver = null;
+    let currentToc = null;
 
     function cleanupObserver() {
+      currentToc = null;
       if (activeObserver) {
         activeObserver.disconnect();
         activeObserver = null;
@@ -208,9 +210,11 @@ for (const h of filtered) {
     }
 
     function initToc() {
-      cleanupObserver();
-
       const tocCard = document.getElementById('post-toc');
+      if (!tocCard || tocCard === currentToc) return;
+      cleanupObserver();
+      currentToc = tocCard;
+
       const tocToggle = document.getElementById('toc-toggle');
       if (tocToggle && tocCard && !tocToggle.dataset.bound) {
         tocToggle.dataset.bound = '1';
@@ -236,27 +240,22 @@ for (const h of filtered) {
       const links = Array.from(document.querySelectorAll('.toc-link'));
       if (!links.length) return;
 
-      const headingEls = links
-        .map((link) => {
-          const id = decodeURIComponent((link.getAttribute('href') || '').slice(1));
-          return id ? document.getElementById(id) : null;
-        })
-        .filter(Boolean);
-
-      if (!headingEls.length || !('IntersectionObserver' in window)) return;
-
-      const setActive = (id) => {
-        links.forEach((link) => {
-          const target = decodeURIComponent((link.getAttribute('href') || '').slice(1));
-          link.classList.toggle('is-active', target === id);
-        });
-      };
+      if (!('IntersectionObserver' in window)) return;
+      const byHeading = new Map();
+      for (const link of links) {
+        const id = decodeURIComponent(link.hash.slice(1));
+        const heading = document.getElementById(id);
+        if (heading) byHeading.set(heading, link);
+      }
+      let active;
 
       activeObserver = new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {
             if (entry.isIntersecting) {
-              setActive(entry.target.id);
+              active?.classList.remove('is-active');
+              active = byHeading.get(entry.target);
+              active?.classList.add('is-active');
               break;
             }
           }
@@ -264,7 +263,7 @@ for (const h of filtered) {
         { rootMargin: '-40px 0px -72% 0px', threshold: 0 }
       );
 
-      headingEls.forEach((el) => activeObserver.observe(el));
+      for (const heading of byHeading.keys()) activeObserver.observe(heading);
     }
 
     initToc();

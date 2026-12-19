@@ -33,6 +33,7 @@ home-overview {
 }
 .home-kicker {
   display: flex;
+  min-height: 30px;
   align-items: center;
   gap: 12px;
   font-size: 11px;

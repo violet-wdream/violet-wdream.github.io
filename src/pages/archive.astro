@@ -33,7 +33,7 @@ const years = Array.from(byYear.entries()).sort((a, b) => b[0] - a[0]);
               <a href={getPostUrl(post)} class="item-link">{post.data.title}</a>
               <div class="item-tags">
                 {post.data.tags.slice(0, 3).map((tag) => (
-                  <a href={`/tags#${encodeURIComponent(tag)}`} class="tag-chip">
+                  <a href={`/tags/#${encodeURIComponent(tag)}`} class="tag-chip">
                     #{tag}
                   </a>
                 ))}

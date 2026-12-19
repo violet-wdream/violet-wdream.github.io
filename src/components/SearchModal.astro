@@ -148,7 +148,7 @@
   }
 
   :global(.search-item-meta) {
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
     font-size: 11.5px;
     color: var(--text-muted);
     margin-bottom: 3px;
@@ -182,22 +182,51 @@
     let searchIndex = null;
     let loadingPromise = null;
 
-    function loadIndex() {
+    function loadIndex(priority = 'auto') {
       if (searchIndex) return Promise.resolve(searchIndex);
       if (!loadingPromise) {
-        loadingPromise = fetch('/search.json')
-          .then((res) => res.json())
-          .then((data) => {
-            searchIndex = data;
-            return data;
+        loadingPromise = fetch('/search.json', { priority })
+          .then((res) => {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
           })
-          .catch(() => {
-            resultsEl.innerHTML = '<p class="search-placeholder">索引加载失败，请稍后重试。</p>';
-            return [];
+          .then((data) => {
+            searchIndex = data.map(item => {
+              const title = item.title.toLowerCase();
+              const tags = item.tags.join(' ').toLowerCase();
+              const content = item.content.toLowerCase();
+              return { item, title, tags, content };
+            });
+            return searchIndex;
+          })
+          .finally(() => {
+            loadingPromise = null;
           });
       }
       return loadingPromise;
     }
+
+    // Share a single request with clicks and Ctrl+K, even during a route swap.
+    // Avoid fetching the full archive for visitors who never approach search.
+    let warmTimer;
+    function warmIndex() {
+      const connection = navigator.connection;
+      if (searchIndex || loadingPromise || connection?.saveData || /2g/.test(connection?.effectiveType)) return;
+      loadIndex('low').catch(() => {}); // The next open can retry a failed hint.
+    }
+    document.addEventListener('pointerover', (event) => {
+      const button = event.target.closest?.('[data-search-open]');
+      if (!button || button.contains(event.relatedTarget)) return;
+      clearTimeout(warmTimer);
+      warmTimer = setTimeout(warmIndex, 90);
+    });
+    document.addEventListener('pointerout', (event) => {
+      const button = event.target.closest?.('[data-search-open]');
+      if (button && !button.contains(event.relatedTarget)) clearTimeout(warmTimer);
+    });
+    document.addEventListener('focusin', (event) => {
+      if (event.target.closest?.('[data-search-open]')) warmIndex();
+    });
 
     function escapeHtml(str) {
       return String(str)
@@ -225,9 +254,8 @@
         .join('');
     }
 
-    function buildSnippet(item, terms) {
+    function buildSnippet(item, lower, terms) {
       const content = item.content || '';
-      const lower = content.toLowerCase();
       let bestIdx = -1;
       for (const term of terms) {
         const idx = lower.indexOf(term);
@@ -245,10 +273,18 @@
 
     function openModal() {
       modal.removeAttribute('hidden');
-      loadIndex().then(() => {
-        if (input.value.trim()) renderResults(input.value);
-      });
+      clearTimeout(warmTimer);
+      if (!searchIndex) renderResults(input.value);
+      requestIndex();
       setTimeout(() => input.focus(), 20);
+    }
+
+    function requestIndex() {
+      loadIndex('high').then(() => {
+        if (input.value.trim()) renderResults(input.value);
+      }).catch(() => {
+        resultsEl.innerHTML = '<p class="search-placeholder">索引加载失败，请继续输入或重新打开搜索重试。</p>';
+      });
     }
 
     function closeModal() {
@@ -269,17 +305,13 @@
 
       const terms = Array.from(new Set(q.split(/\s+/).filter(Boolean)));
       const matched = searchIndex
-        .map((item, idx) => {
-          const titleLower = (item.title || '').toLowerCase();
-          const tagsLower = (item.tags || []).join(' ').toLowerCase();
-          const contentLower = (item.content || '').toLowerCase();
-          const haystack = `${titleLower} ${tagsLower} ${contentLower}`;
-          if (!terms.every((t) => haystack.includes(t))) return null;
+        .map(({ item, title, tags, content }, idx) => {
+          if (!terms.every((t) => title.includes(t) || tags.includes(t) || content.includes(t))) return null;
           const score =
-            (terms.some((t) => titleLower.includes(t)) ? 10 : 0) +
-            (terms.some((t) => tagsLower.includes(t)) ? 5 : 0) +
-            (terms.some((t) => contentLower.includes(t)) ? 1 : 0);
-          return { item, score, idx };
+            (terms.some((t) => title.includes(t)) ? 10 : 0) +
+            (terms.some((t) => tags.includes(t)) ? 5 : 0) +
+            (terms.some((t) => content.includes(t)) ? 1 : 0);
+          return { item, content, score, idx };
         })
         .filter(Boolean)
         .sort((a, b) => b.score - a.score || a.idx - b.idx);
@@ -293,9 +325,9 @@
 
       resultsEl.innerHTML = matched
         .slice(0, 30)
-        .map(({ item }) => {
+        .map(({ item, content }) => {
           const tagsText = (item.tags || []).map((t) => `#${t}`).join(' ');
-          const snippet = buildSnippet(item, terms);
+          const snippet = buildSnippet(item, content, terms);
           return `<a class="search-item" href="${escapeHtml(item.url)}">
             <div class="search-item-title">${highlightText(item.title, terms)}</div>
             <div class="search-item-meta">${escapeHtml(item.date)}${tagsText ? ' · ' + escapeHtml(tagsText) : ''}</div>
@@ -316,7 +348,10 @@
 
     document.addEventListener('astro:before-preparation', closeModal);
 
-    input.addEventListener('input', () => renderResults(input.value));
+    input.addEventListener('input', () => {
+      if (!searchIndex && !loadingPromise) requestIndex();
+      renderResults(input.value);
+    });
 
     document.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {

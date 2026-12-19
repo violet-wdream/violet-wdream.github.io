@@ -19,6 +19,7 @@ export const SITE = {
   subtitle: '开发笔记与个人博客',
   description: "The Sky's The Limit.",
   avatar: '/images/avatar.jpg',
+  avatarSrcset: '/images/avatar-152.webp 152w, /images/avatar.jpg 382w',
   avatarDesc: '(❁´◡`❁)',
   url: 'https://wdream.site',
   assetBaseUrl: rawAssetBaseUrl.replace(/\/$/, ''),
@@ -45,12 +46,12 @@ export const SITE = {
   },
   nav: [
     { title: '首页', en: 'HOME', href: '/', icon: 'home' },
-    { title: '文章', en: 'POSTS', href: '/archive', icon: 'archive' },
-    { title: '标签', en: 'TAGS', href: '/tags', icon: 'tag' },
-    { title: 'ACG', en: 'BANGUMI', href: '/acg', icon: 'film' },
-    { title: '工具箱', en: 'TOOLS', href: '/support', icon: 'compass' },
-    { title: '关于我', en: 'ABOUT', href: '/about', icon: 'user' },
-    { title: '展馆', en: 'GALLERY', href: '/gallery', icon: 'gallery' },
+    { title: '文章', en: 'POSTS', href: '/archive/', icon: 'archive' },
+    { title: '标签', en: 'TAGS', href: '/tags/', icon: 'tag' },
+    { title: 'ACG', en: 'BANGUMI', href: '/acg/', icon: 'film' },
+    { title: '工具箱', en: 'TOOLS', href: '/support/', icon: 'compass' },
+    { title: '关于我', en: 'ABOUT', href: '/about/', icon: 'user' },
+    { title: '展馆', en: 'GALLERY', href: '/gallery/', icon: 'gallery' },
   ] satisfies NavItem[],
 };
 
