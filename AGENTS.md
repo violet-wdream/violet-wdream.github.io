@@ -10,7 +10,9 @@
 
 - **Dev Edge CDP**：`127.0.0.1:9222`。每轮验证符合需求后，提醒提交 git 并清理临时脚本/截图。
 - **验收两步**：1) `npm run build` 静态构建与规则审计；2) 浏览器预览截图检查（暗/亮双主题）。
-- **分支与资源边界**：`master` 为正式发布分支（Jekyll 基线备份于 tag `jekyll-backup`）；不动 `src/content/posts/`；根目录 `assets/`（已迁至 R2 `cdn.wdream.site`）与 `.tmp-model-captures/` 已加入 `.gitignore`，严禁重新跟踪或拷入 `public/`、`dist/`。
+- **分支命名**：直接使用 `<type>/<short-description>`，按用途选择 `feat/`、`fix/`、`docs/`、`ci/` 等前缀，不加工具名前缀。
+- **分支同步与合并**：操作前确认当前分支已包含 `master` 的最新提交，落后时先同步。用 `git merge --no-ff` 合回发布分支 `master`，合并后保留 `feat/*` 分支。详见[分支规则](docs/PROJECT_NOTES.md#branches-and-releases)。
+- **资源边界**：Jekyll 基线备份于 tag `jekyll-backup`。不动 `src/content/posts/`。根目录 `assets/`（已迁至 R2 `cdn.wdream.site`）与 `.tmp-model-captures/` 已加入 `.gitignore`，严禁重新跟踪或拷入 `public/`、`dist/`。
 - **文案与样式禁令**：英文副标保持中性技术风（禁用 RPG 字眼与冗余统计角标）；`.cut-frame` 仅使用 `background-color`（禁用 `background` 简写覆盖斜角边框）。
 - **路由与持久化脚本**：启用 `<ClientRouter />`、`prefetch: true` 及 `Header`/`SearchModal`/`Live2DWidget` 持久化；新增脚本须防重复绑定并在 `astro:before-swap` 清理 observer。
 - **检索与流水线**：`search.json.ts` 使用 `getSearchText()` 全量索引；`/icon-pipeline` 仅在本地 dev 模式下通过 Vite 插件调用脚本，构建期由 `sitemap` 排除。
