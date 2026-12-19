@@ -362,7 +362,7 @@ function film(c, { pointer, signal, tone, f, theta, p }) {
       c.fillStyle = tone(0.96);
       c.textAlign = 'center';
       c.globalAlpha *= 1 - ramp(p, 0.773, 0.858);
-      c.fillText('ANIME', 0, 1.48);
+      c.fillText('ACG', 0, 1.48);
     }
     c.restore();
   }

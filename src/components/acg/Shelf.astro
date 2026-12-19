@@ -1,33 +1,36 @@
 ---
-import { watchingShelf, type Anime } from '../../utils/anime';
+import { collectionShelf, hasProgress, totalLabel, updatedDay, type Category, type CollectionItem } from '../../utils/acg';
 import Feature from './Feature.astro';
 import Cover from './Cover.astro';
 import Icon from './Icon.astro';
 import Progress from './Progress.astro';
-interface Props { items: Anime[] }
-const { focus, queue, wanted, others } = watchingShelf(Astro.props.items);
+interface Props { items: CollectionItem[]; category: Category }
+const { items, category } = Astro.props;
+const { focus, queue, wanted, others } = collectionShelf(items);
 ---
-<section class="an-watching" aria-label="追番台">
+<section class="an-watching" aria-label={category.shelf}>
   <div class="an-stage">
-    <div class="an-current" aria-live="polite"><Feature item={focus} /></div>
+    <div class="an-current" aria-live="polite"><Feature item={focus} category={category} /></div>
     {queue.length > 1 && (
       <div class="an-controls">
-        <button type="button" data-step="-1" aria-label="上一部"><Icon name="prev" /></button>
+        <button type="button" data-step="-1" aria-label="上一个"><Icon name="prev" /></button>
         <span class="font-mono"><span data-current>01</span> / {String(queue.length).padStart(2, '0')}</span>
-        <button type="button" data-step="1" aria-label="下一部"><Icon name="next" /></button>
+        <button type="button" data-step="1" aria-label="下一个"><Icon name="next" /></button>
       </div>
     )}
   </div>
   {queue.length > 1 && (
     <>
-      <h2 class="an-heading">正在看 <span class="en-sub">// WATCHING</span></h2>
+      <h2 class="an-heading">正在{category.verb} <span class="en-sub">// {category.active}</span></h2>
       <div class="an-queue">
         {queue.map((item, index) => (
           <button type="button" data-focus={item.id} aria-pressed={index === 0} title={item.title}>
             <Cover item={item} />
             <span class="an-summary">
               <strong class="an-name">{item.title}</strong>
-              <Progress item={item} />
+              {hasProgress(item, category)
+                ? <Progress item={item} category={category} />
+                : <span class="an-minor">更新于 {updatedDay(item)}</span>}
             </span>
           </button>
         ))}
@@ -37,8 +40,8 @@ const { focus, queue, wanted, others } = watchingShelf(Astro.props.items);
   {others.length > 0 && (
     <>
       <h2 class="an-heading">
-        {wanted.length ? '接下来想看' : '其他收藏'}
-        <span class="en-sub">{wanted.length ? '// WATCHLIST' : '// LIBRARY'}</span>
+        {wanted.length ? '接下来想' + category.verb : '其他收藏'}
+        <span class="en-sub">{wanted.length ? '// WISHLIST' : '// LIBRARY'}</span>
       </h2>
       <div class="an-queue an-wishes">
         {others.slice(0, 6).map(item => (
@@ -46,7 +49,7 @@ const { focus, queue, wanted, others } = watchingShelf(Astro.props.items);
             <Cover item={item} />
             <span class="an-summary">
               <strong class="an-name">{item.title}</strong>
-              <span class="an-minor">{[item.date.slice(0, 4), item.episodes ? '全 ' + item.episodes + ' 话' : ''].filter(Boolean).join(' / ')}</span>
+              <span class="an-minor">{[item.date.slice(0, 4), totalLabel(item, category)].filter(Boolean).join(' / ')}</span>
             </span>
             <Icon name="next" />
           </button>

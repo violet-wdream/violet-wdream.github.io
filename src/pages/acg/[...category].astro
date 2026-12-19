@@ -1,0 +1,78 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/acg/Icon.astro';
+import Library from '../../components/acg/Library.astro';
+import Shelf from '../../components/acg/Shelf.astro';
+import { categories, categoryItems, categoryPath, categorySlug, type Category, type Snapshot } from '../../utils/acg';
+import '../../styles/acg.css';
+
+export function getStaticPaths() {
+  return categories.map(category => ({
+    params: { category: categorySlug(category) },
+    props: { category },
+  }));
+}
+
+interface Props { category: Category }
+const { category } = Astro.props;
+const username = import.meta.env.BANGUMI_USERNAME?.trim();
+// A clean checkout can build before the first successful sync.
+const snapshots = import.meta.glob<Snapshot>(['../../data/acg.json', '../../data/anime.json'], { eager: true, import: 'default' });
+const items = categoryItems(category, username, snapshots['../../data/acg.json'], snapshots['../../data/anime.json']);
+const profile = username && 'https://bangumi.tv/user/' + encodeURIComponent(username);
+const views = { watching: category.shelf, timeline: '时间轴', collection: '海报墙' };
+---
+
+<BaseLayout title={`ACG 档案 · ${category.label}`} description={`Bangumi 公开${category.label}收藏、个人评分与短评`} watermark="ACG">
+  <acg-archive data-category={category.key} data-view="watching">
+    <header class="page-header">
+      <div>
+        <div class="page-eyebrow">BANGUMI<span class="slash">//</span>04</div>
+        <h1 class="page-title">ACG 档案</h1>
+      </div>
+      <nav class="an-index" aria-label="ACG 分类">
+        {categories.map(entry => (
+          <a href={categoryPath(entry)} aria-current={entry.id === category.id ? 'page' : undefined}>
+            <Icon name={entry.key} />
+            <span>{entry.label}</span>
+            <span class="font-mono">{entry.key.toUpperCase()}</span>
+          </a>
+        ))}
+      </nav>
+      {!!items?.length && (
+        <nav class="an-views" aria-label={category.label + '视图'}>
+          {Object.entries(views).map(([key, title]) => (
+            <button type="button" data-view-tab={key} aria-pressed={key === 'watching'}>
+              <Icon name={key as keyof typeof views} /> {title}
+            </button>
+          ))}
+        </nav>
+      )}
+    </header>
+    {items?.length ? (
+      <>
+        <Shelf items={items} category={category} />
+        <Library items={items} category={category} />
+        <dialog aria-label={category.label + '详情'}>
+          <button type="button" class="an-close" aria-label="关闭详情"><Icon name="close" /></button>
+          <div class="an-detail"></div>
+        </dialog>
+      </>
+    ) : (
+      <div class="an-empty surface-card">
+        <Icon name={category.key} />
+        <h2>{items ? `还没有公开的${category.label}收藏` : `${category.label}收藏尚未同步`}</h2>
+        {profile && <a class="btn btn-primary" href={profile} target="_blank" rel="noopener noreferrer">查看 Bangumi 主页 <Icon name="external" /></a>}
+      </div>
+    )}
+    {profile && !!items?.length && (
+      <footer class="an-source">
+        <a href={profile} target="_blank" rel="noopener noreferrer" class="font-mono">BANGUMI // {username} <Icon name="external" /></a>
+      </footer>
+    )}
+  </acg-archive>
+</BaseLayout>
+
+<script>
+  import '../../scripts/acg-archive';
+</script>

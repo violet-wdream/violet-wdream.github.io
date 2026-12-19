@@ -1,0 +1,14 @@
+---
+import type { Category, CollectionItem } from '../../utils/acg';
+interface Props { item: CollectionItem; category: Category }
+const { item: { watched, episodes }, category } = Astro.props;
+const percent = episodes ? Math.min(100, watched * 100 / episodes) : 0;
+---
+<span class="an-progress font-mono">
+  <span>已{category.verb} <strong>{String(watched).padStart(2, '0')}</strong>{episodes ? ' / ' + String(episodes).padStart(2, '0') : ''} {category.unit}</span>
+  {episodes > 0 && (
+    <span class:list={['an-bar', { segmented: episodes <= 48 }]} style={`--episodes:${episodes}`} aria-hidden="true">
+      <i style={{ width: percent + '%' }}></i>
+    </span>
+  )}
+</span>

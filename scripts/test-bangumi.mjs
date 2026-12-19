@@ -4,7 +4,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fetchCollection, syncBangumi } from './sync-bangumi.mjs';
-import { hasProgress, updatedDay, watchingShelf } from '../src/utils/anime.ts';
+import {
+  categories, categoryItems, categoryPath, collectionShelf, hasProgress, statusNames, totalLabel, updatedDay,
+} from '../src/utils/acg.ts';
+
+const [animation, game, music, book, real] = categories;
 
 function anime(id, props = {}) {
   return {
@@ -19,34 +23,67 @@ function page(data, total = data.length, offset = 0) {
   return Response.json({ total, offset, data });
 }
 
-test('reads all pages of public anime without credentials and orders by update time', async () => {
+test('reads all media and pages without credentials and orders by update time', async () => {
   const offsets = [];
   const snapshot = await fetchCollection('123', async (url, options) => {
     assert.equal(url.origin + url.pathname, 'https://api.bgm.tv/v0/users/123/collections');
-    assert.equal(url.searchParams.get('subject_type'), '2');
+    assert.equal(url.searchParams.has('subject_type'), false);
     assert.equal(url.searchParams.get('limit'), '50');
     assert.ok(!new Headers(options.headers).has('Authorization'));
     const offset = Number(url.searchParams.get('offset'));
     offsets.push(offset);
     return offset
-      ? page([anime(51, { updated_at: '2026-07-01T08:30:00+08:00' })], 51, 50)
+      ? page([anime(51, { subject_type: 4, updated_at: '2026-07-01T08:30:00+08:00' })], 51, 50)
       : page(Array.from({ length: 50 }, (_, i) => anime(i + 1)), 51);
   });
   assert.deepEqual(offsets, [0, 50]);
   assert.equal(snapshot.items.length, 51);
   assert.equal(snapshot.items[0].id, 51);
+  assert.equal(snapshot.items[0].subjectType, 4);
   assert.equal(updatedDay(snapshot.items[1]), '2026-07-01');
 });
 
 test('excludes private and unrelated items and rejects unknown visibility', async () => {
   const { items } = await fetchCollection('reader', async () => page([
     anime(1, { private: true, comment: 'private' }),
-    anime(2, { subject_type: 1 }),
+    anime(2, { subject_type: 5 }),
     anime(3),
+    anime(4, { subject_type: 4, private: true }),
   ]));
   assert.deepEqual(items.map(item => item.id), [3]);
   await assert.rejects(fetchCollection('reader', async () => page([anime(4, { private: undefined })])), /可见性/);
+  await assert.rejects(fetchCollection('reader', async () => page([anime(5, { subject_type: 3, private: null })])), /可见性/);
   await assert.rejects(fetchCollection('../invalid', assert.fail), /BANGUMI_USERNAME/);
+});
+
+test('indexes five categories by subject type independently of the collection status', async () => {
+  const snapshot = await fetchCollection('reader', async () => page(
+    [1, 2, 3, 4, 6].map(id => anime(id, { subject_type: id, type: 3 })),
+  ));
+  assert.deepEqual(categories.map(categoryPath), ['/acg/', '/acg/game/', '/acg/music/', '/acg/book/', '/acg/real/']);
+  assert.deepEqual(categories.map(c => categoryItems(c, 'reader', snapshot).map(item => item.id)),
+    [[2], [4], [3], [1], [6]]);
+  assert.deepEqual(categories.map(c => statusNames(c)[3]), ['在看', '在玩', '在听', '在读', '在看']);
+  for (const category of [game, music]) {
+    const [item] = categoryItems(category, 'reader', snapshot);
+    assert.equal(item.watched + item.episodes, 0);
+    assert.equal(hasProgress(item, category), false);
+    assert.equal(totalLabel(item, category), '');
+  }
+  for (const category of [animation, book, real]) {
+    const [item] = categoryItems(category, 'reader', snapshot);
+    assert.equal(hasProgress(item, category), true);
+    assert.equal(totalLabel(item, category), '全 12 ' + category.unit);
+  }
+});
+
+test('only uses the matching account and never repopulates an empty sync from legacy anime', () => {
+  const legacy = { username: 'reader', items: [{ id: 11, type: 2 }] };
+  assert.equal(categoryItems(animation, 'reader', undefined, legacy)[0].subjectType, 2);
+  assert.equal(categoryItems(game, 'reader', undefined, legacy), undefined);
+  assert.equal(categoryItems(animation, 'other', legacy, legacy), undefined);
+  assert.equal(categoryItems(animation, '', legacy, legacy), undefined);
+  assert.deepEqual(categoryItems(animation, 'reader', { username: 'reader', items: [] }, legacy), []);
 });
 
 test('handles missing fields and only accepts Bangumi cover URLs', async () => {
@@ -72,7 +109,7 @@ test('an interrupted or inconsistent sync leaves the snapshot intact, a valid em
   fs.writeFileSync(path.join(root, '.env'), 'BANGUMI_USERNAME=ignored\n');
   await assert.rejects(syncBangumi(root, assert.fail), /\.env\.local/);
   fs.writeFileSync(path.join(root, '.env.local'), 'BANGUMI_USERNAME=reader\n');
-  const file = path.join(root, 'src/data/anime.json');
+  const file = path.join(root, 'src/data/acg.json');
   const request = async () => page([anime(1)]);
   assert.deepEqual(await syncBangumi(root, request), { count: 1, changed: true });
   const before = fs.readFileSync(file, 'utf8');
@@ -101,12 +138,13 @@ test('watching takes priority and a completed show never displays zero progress'
   const done = { type: 2, watched: 0 };
   const wish = { type: 1 };
   const now = { type: 3, watched: 0 };
-  assert.equal(watchingShelf([wish, done]).focus, done);
-  assert.deepEqual(watchingShelf([done]).others, []);
-  assert.deepEqual(watchingShelf([wish]).others, []);
-  assert.deepEqual(watchingShelf([done, wish, now]), { focus: now, queue: [now], wanted: [wish], others: [wish] });
-  assert.equal(hasProgress(done), false);
-  assert.equal(hasProgress(now), true);
-  assert.equal(hasProgress({ type: 4, watched: 4 }), true);
-  assert.equal(hasProgress({ type: 5, watched: 0 }), false);
+  assert.equal(collectionShelf([wish, done]).focus, done);
+  assert.deepEqual(collectionShelf([done]).others, []);
+  assert.deepEqual(collectionShelf([wish]).others, []);
+  assert.deepEqual(collectionShelf([done, wish, now]), { focus: now, queue: [now], wanted: [wish], others: [wish] });
+  assert.equal(hasProgress(done, animation), false);
+  assert.equal(hasProgress(now, animation), true);
+  assert.equal(hasProgress({ type: 4, watched: 4 }, animation), true);
+  assert.equal(hasProgress({ type: 5, watched: 0 }, animation), false);
+  assert.equal(hasProgress(now, book), false);
 });

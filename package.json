@@ -4,9 +4,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/sync-model-assets.mjs --dev && npm run assets:manifest -- --dev && npm run anime:sync -- --optional",
+    "predev": "node scripts/sync-model-assets.mjs --dev && npm run assets:manifest -- --dev && npm run acg:sync -- --optional",
     "dev": "astro dev",
-    "anime:sync": "node --use-env-proxy scripts/sync-bangumi.mjs",
+    "acg:sync": "node --use-env-proxy scripts/sync-bangumi.mjs",
+    "anime:sync": "npm run acg:sync --",
     "assets:sync": "node scripts/sync-model-assets.mjs",
     "assets:status": "node scripts/transfer-model-assets.mjs status",
     "assets:manifest": "node scripts/transfer-model-assets.mjs manifest",

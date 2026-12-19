@@ -10,7 +10,9 @@ export default defineConfig({
   site: 'https://wdream.site',
   prefetch: true,
   integrations: [
-    sitemap(),
+    sitemap({
+      filter: (page) => !page.endsWith('/anime/'),
+    }),
     {
       name: 'local-icon-pipeline',
       hooks: {

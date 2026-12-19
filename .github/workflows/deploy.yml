@@ -33,9 +33,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Refresh public anime collection
+      - name: Refresh public Bangumi collections
         if: env.BANGUMI_USERNAME != ''
-        run: npm run anime:sync -- --optional
+        run: npm run acg:sync -- --optional
 
       - name: Build Astro site
         env:

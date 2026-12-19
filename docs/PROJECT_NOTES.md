@@ -33,12 +33,15 @@ The [Pages workflow](../.github/workflows/deploy.yml) deploys on pushes to `mast
 - In PixiJS v8, calling `src.update()` when changing texture quality can flip Live2D textures. Use `src.style.update()` and call `src.updateMipmaps?.()` only when enabling mipmaps.
 
 <a name="番剧档案"></a>
+<a name="anime-archive"></a>
 
-## Anime archive
+## ACG archive
 
 Set `BANGUMI_USERNAME` to the username or ID after `/user/` in the Bangumi profile URL. Use `.env.local` for development and a repository variable for Pages. No token is required. The site displays public collection data, including ratings and comments.
 
-Development startup and Pages deployments refresh the collection. Run `npm run anime:sync` for a manual refresh. The build reads the ignored `src/data/anime.json` snapshot. If it is missing or belongs to another account, `/anime` shows an empty state.
+Development startup and Pages deployments refresh public collections. Run `npm run acg:sync` for a manual refresh. The old `npm run anime:sync` command remains available. The build reads the ignored `src/data/acg.json` snapshot for the configured account. Until the first full sync, the animation page can use a matching legacy `src/data/anime.json` snapshot. Missing data displays an empty state.
+
+The default `/acg/` page shows animation. Games, music, books and live action have separate pages under `/acg/game/`, `/acg/music/`, `/acg/book/` and `/acg/real/`. The old `/anime` route redirects to `/acg/`. Both redirects and category changes preserve the timeline (`#timeline`) or poster grid (`#collection`) view.
 
 ## Model assets
 
