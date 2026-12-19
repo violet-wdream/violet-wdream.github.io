@@ -17,3 +17,11 @@
 - **路由与持久化脚本**：启用 `<ClientRouter />`、`prefetch: true` 及 `Header`/`SearchModal`/`Live2DWidget` 持久化；新增脚本须防重复绑定并在 `astro:before-swap` 清理 observer。
 - **检索与流水线**：`search.json.ts` 使用 `getSearchText()` 全量索引；`/icon-pipeline` 仅在本地 dev 模式下通过 Vite 插件调用脚本，构建期由 `sitemap` 排除。
 - **详细记录与待办**：架构、防坑备忘与部署运维见 [docs/PROJECT_NOTES.md](docs/PROJECT_NOTES.md)，待办见 [TODO.md](TODO.md)。
+
+## Windows 执行规则
+
+- **命令环境** 在仓库根目录使用 `C:\Program Files\PowerShell\7\pwsh.exe -NoProfile -NonInteractive` 执行命令。不要硬编码带版本号的 Codex 运行时路径。
+- **权限与重试** 优先在沙箱内执行，仅在需要时提权。超时或断连后先核对进程、文件和 Git 状态，避免重复提交、推送或启动服务。
+- **开发服务** 启动前检查 `http://localhost:4321/__api/icon-pipeline/status` 或日志中的实际端口。复用现有服务，避免重复触发 `predev` 或并发写入同一截图缓存。
+- **截图** 写入失败时保留 `captures.json`、临时文件和原始截图。重试时复用未变化的原图。
+- **类型检查** 调用 `tsc` 前检查 `package.json` 和 `node_modules/.bin/tsc.cmd`。分别报告类型检查和构建结果。
