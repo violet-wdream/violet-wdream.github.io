@@ -149,17 +149,16 @@ export function mountIconPipelinePage() {
   if (!root || root === activeRoot) return;
   unmountIconPipelinePage();
   activeRoot = root;
-  const resources = import.meta.env.DEV ? mountResourceSync(() => publishedItems) : null;
+  const resources = mountResourceSync(() => publishedItems);
 
   const $ = <T extends Element>(id: string) => document.querySelector<T>(`#${id}`);
 
-  // Header & Banner
+  // Header
   const apiBadge = $<HTMLElement>('ip-api-badge');
   const assetsBadge = $<HTMLElement>('ip-assets-badge');
   const rawCountEl = $<HTMLElement>('ip-raw-count');
   const pubCountEl = $<HTMLElement>('ip-pub-count');
   const ovrHeaderEl = $<HTMLElement>('ip-ovr-header-count');
-  const offlineBanner = $<HTMLElement>('ip-offline-banner');
   const toastEl = $<HTMLElement>('ip-toast');
 
   const captureState = $<HTMLElement>('ip-s1-state')!;
@@ -1084,7 +1083,6 @@ export function mountIconPipelinePage() {
       apiBadge.textContent = 'API.ONLINE';
       apiBadge.classList.add('is-online');
     }
-    if (offlineBanner) offlineBanner.hidden = true;
     if (assetsBadge) {
       assetsBadge.textContent = data.assetsExists ? 'ASSETS.READY' : 'ASSETS.MISSING';
       assetsBadge.classList.toggle('is-online', data.assetsExists);
@@ -1174,10 +1172,9 @@ export function mountIconPipelinePage() {
     } catch {
       if (destroyed || requestId !== statusRequest) return;
       if (apiBadge) {
-        apiBadge.textContent = 'STATIC.MODE';
+        apiBadge.textContent = 'API.OFFLINE';
         apiBadge.classList.remove('is-online');
       }
-      if (offlineBanner) offlineBanner.hidden = false;
       if (capRunBtn) capRunBtn.disabled = true;
       if (saveOvrBtn) saveOvrBtn.disabled = true;
       if (s4FinalizeBtn) s4FinalizeBtn.disabled = true;

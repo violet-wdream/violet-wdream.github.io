@@ -68,7 +68,7 @@ The local `/icon-pipeline#resources` panel compares manifest entries only. For a
 
 Open `/icon-pipeline` on the dev server. Download the target models before capturing. The Python crop script requires NumPy and Pillow. SciPy is optional.
 
-Static builds show local setup instructions and a link back to the gallery. Only the dev server enables the workflow controls and status polling.
+Astro registers `src/dev/icon-pipeline.astro` and its Vite API only during `astro dev`. Static builds omit the route, gallery link and pipeline scripts.
 
 1. **Capture & Crop** — Check the batch scope. Reuse unchanged raw captures. Never run concurrent captures against the same cache or delete files after a failed write.
 2. **Review** — Check the crop, focus and `coverScale`. Confirm low-confidence crops and rerun failures. Save drafts before leaving.
