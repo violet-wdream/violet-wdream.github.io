@@ -28,5 +28,9 @@
   "overrides": {
     "css-what": "^8.1.0",
     "katex": "$katex"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.4",
+    "typescript": "5.9.3"
   }
 }

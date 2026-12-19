@@ -1082,9 +1082,9 @@ import { SITE } from '../config';
     let destroyed = false;
 
     let l2dPlayer: Live2DPlayer | null = null;
-    let l2dInitPromise: Promise<Live2DPlayer> | null = null;
+    let l2dInitPromise: Promise<Live2DPlayer | null> | null = null;
     let spPlayer: SpinePlayer | null = null;
-    let spInitPromise: Promise<SpinePlayer> | null = null;
+    let spInitPromise: Promise<SpinePlayer | null> | null = null;
 
     function showError(msg: string) {
       if (!errorEl) return;
@@ -1364,7 +1364,7 @@ import { SITE } from '../config';
           const { Live2DPlayer: PlayerClass } = await importWithRetry(
             () => import('../scripts/live2d-player')
           );
-          if (destroyed) return null as unknown as Live2DPlayer;
+          if (destroyed) return null;
           const inst = new PlayerClass({
             container: canvasHost!,
             models: live2dEntries,
@@ -1387,7 +1387,7 @@ import { SITE } from '../config';
 
           if (destroyed) {
             inst.destroy();
-            return null as unknown as Live2DPlayer;
+            return null;
           }
           l2dPlayer = inst;
           win.__galleryL2DPlayer = inst;
@@ -1396,7 +1396,7 @@ import { SITE } from '../config';
           if (destroyed) {
             inst.destroy();
             l2dPlayer = null;
-            return null as unknown as Live2DPlayer;
+            return null;
           }
           appendLive2DCatalog(inst.getModels());
           const info = inst.getModelInfo();
@@ -1422,7 +1422,7 @@ import { SITE } from '../config';
           const { SpinePlayer: SpineClass } = await importWithRetry(
             () => import('../scripts/spine-player')
           );
-          if (destroyed) return null as unknown as SpinePlayer;
+          if (destroyed) return null;
           const shared = l2dPlayer?.getRenderSettings() || readSharedRenderSettings();
           const sp = new SpineClass({
             container: spineHost!,
@@ -1452,7 +1452,7 @@ import { SITE } from '../config';
           });
           if (destroyed) {
             sp.destroy();
-            return null as unknown as SpinePlayer;
+            return null;
           }
           spPlayer = sp;
           win.__gallerySpinePlayer = sp;
@@ -1622,7 +1622,8 @@ import { SITE } from '../config';
 
       const exprBtn = target.closest<HTMLElement>('#gal-motion-list .l2d-expr-item');
       if (exprBtn && activeEngine === 'live2d' && l2dPlayer) {
-        void l2dPlayer.playExpression(Number(exprBtn.dataset.exprIndex || '0'));
+        const index = Number(exprBtn.dataset.exprIndex);
+        if (Number.isInteger(index)) void l2dPlayer.setExpression(index);
         return;
       }
 
@@ -1646,8 +1647,8 @@ import { SITE } from '../config';
       }
 
       if (target.closest('#gal-reset-btn')) {
-        if (activeEngine === 'spine') spPlayer?.resetView();
-        else l2dPlayer?.resetView();
+        if (activeEngine === 'spine') spPlayer?.resetTransform();
+        else l2dPlayer?.resetTransform();
         return;
       }
 
