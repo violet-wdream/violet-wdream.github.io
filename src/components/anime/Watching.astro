@@ -23,7 +23,7 @@ const { focus, queue, wanted, others } = watchingShelf(Astro.props.items);
       <h2 class="an-heading">正在看 <span class="en-sub">// WATCHING</span></h2>
       <div class="an-queue">
         {queue.map((item, index) => (
-          <button type="button" data-focus={item.id} aria-pressed={String(index === 0)} title={item.title}>
+          <button type="button" data-focus={item.id} aria-pressed={index === 0} title={item.title}>
             <Cover item={item} />
             <span class="an-summary">
               <strong class="an-name">{item.title}</strong>

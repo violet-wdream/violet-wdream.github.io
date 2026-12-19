@@ -7,7 +7,7 @@
 - [x] 首页 HUD 欢迎区与终端细节打磨
 - [x] 大资源迁出至 Cloudflare R2（`cdn.wdream.site`），仓库移除 `assets/` 跟踪并支持 dev 本地代理
 - [x] 新增独立模型展馆 `/gallery`（`LIST / POSTER` 视图、HitArea、画质预设）
-- [x] 新增模型图标自动化裁剪与人工校准流水线 `/icon-pipeline`（147 个模型图标已全量生成）
+- [x] 新增模型图标自动化裁剪与人工校准流水线 `/icon-pipeline`（已为 165 个模型生成头像和缩略图）
 - [x] 评论系统迁移为 Giscus（支持明暗主题同步）
 - [x] 番剧档案 `/anime` 接入 Bangumi 公开收藏，支持追番台、时间轴和海报墙
 

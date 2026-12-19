@@ -26,7 +26,7 @@ const views = { watching: '追番台', timeline: '时间轴', collection: '海�
       {items.length > 0 && (
         <nav aria-label="番剧视图">
           {Object.entries(views).map(([key, title]) => (
-            <button type="button" data-view-tab={key} aria-pressed={String(key === 'watching')}>
+            <button type="button" data-view-tab={key} aria-pressed={key === 'watching'}>
               <Icon name={key as keyof typeof views} /> {title}
             </button>
           ))}

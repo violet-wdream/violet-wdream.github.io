@@ -11,7 +11,7 @@ const { items } = Astro.props;
   <div class="an-filters">
     <div class="an-tabs" role="group" aria-label="观看状态">
       {[0, 3, 2, 1, 4, 5].map(type => (
-        <button type="button" data-status={type} aria-pressed={String(type === 0)}>{statusNames[type]}</button>
+        <button type="button" data-status={type} aria-pressed={type === 0}>{statusNames[type]}</button>
       ))}
     </div>
     <div class="an-tools">
