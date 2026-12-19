@@ -50,7 +50,7 @@ export function isGalleryRoute(pathname = window.location.pathname): boolean {
 }
 
 function isModelTool(pathname: string) {
-  return isGalleryRoute(pathname) || /^\/icon-pipeline(?:\/index\.html)?\/?$/.test(pathname);
+  return isGalleryRoute(pathname) || (import.meta.env.DEV && /^\/icon-pipeline(?:\/index\.html)?\/?$/.test(pathname));
 }
 
 // Keep the distance to the blog on each history entry, including across reloads.

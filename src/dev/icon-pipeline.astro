@@ -32,20 +32,10 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
       </div>
     </header>
 
-    <div id="ip-offline-banner" class="ip-offline surface-card cut-frame" hidden>
-      <div class="ip-offline-title font-mono">STATIC.MODE // 需在本地开发模式下运行</div>
-      <p>
-        当前为静态预览页面，浏览器无法调用本地脚本或写入配置。请在项目目录启动
-        <code>npm run dev</code> 后访问 <code>http://localhost:4321/icon-pipeline</code>。
-      </p>
-    </div>
-
-    {import.meta.env.DEV && (
-      <nav class="ip-views font-mono" aria-label="工作区">
-        <button type="button" aria-pressed="true" aria-controls="ip-workflow" id="ip-show-workflow">图标处理 <span>// PIPELINE</span></button>
-        <button type="button" aria-pressed="false" aria-controls="ip-resources" id="ip-show-resources">资源检查 <span>// MANIFEST</span></button>
-      </nav>
-    )}
+    <nav class="ip-views font-mono" aria-label="工作区">
+      <button type="button" aria-pressed="true" aria-controls="ip-workflow" id="ip-show-workflow">图标处理 <span>// PIPELINE</span></button>
+      <button type="button" aria-pressed="false" aria-controls="ip-resources" id="ip-show-resources">资源检查 <span>// MANIFEST</span></button>
+    </nav>
 
     <div id="ip-workflow" class="ip-vertical-pipeline">
       <!-- ==================== STEP 01 ==================== -->
@@ -358,102 +348,93 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
       </details>
 
     </div>
-    {import.meta.env.DEV && (
-      <section id="ip-resources" class="ip-step surface-card cut-frame" hidden>
-        <div class="ip-step-head">
-          <div class="ip-step-title-wrap">
-            <div>
-              <div class="en-sub">MANIFEST DIFF</div>
-              <h2 class="ip-step-title">对比本地与 R2 模型清单</h2>
-            </div>
+
+    <section id="ip-resources" class="ip-step surface-card cut-frame" hidden>
+      <div class="ip-step-head">
+        <div class="ip-step-title-wrap">
+          <div>
+            <div class="en-sub">MANIFEST DIFF</div>
+            <h2 class="ip-step-title">对比本地与 R2 模型清单</h2>
           </div>
-          <span id="ip-s5-state" class="ip-step-state font-mono" data-state="ready">READY</span>
         </div>
+        <span id="ip-s5-state" class="ip-step-state font-mono" data-state="ready">READY</span>
+      </div>
+      <div class="ip-s5-toolbar font-mono">
+        <ModelGroupSelect id="ip-s5-group" />
+        <button type="button" id="ip-s5-check" class="btn ip-btn-accent ip-action" aria-label="对比本地和 R2 清单" title="对比本地和 R2 清单"><PipelineIcon name="compare" /><PipelineIcon name="busy" /><span>COMPARE</span></button>
+      </div>
+      <div class="ip-progress-block font-mono">
+        <div class="ip-progress-head">
+          <span id="ip-s5-meta" role="status">按模型查看文件差异（只读）</span>
+          <strong id="ip-s5-pct"></strong>
+        </div>
+        <div class="ip-progress-track"><div id="ip-s5-fill" class="ip-progress-fill" style="width:0%"></div></div>
+      </div>
+      <div id="ip-s5-results" hidden>
         <div class="ip-s5-toolbar font-mono">
-          <ModelGroupSelect id="ip-s5-group" />
-          <button type="button" id="ip-s5-check" class="btn ip-btn-accent ip-action" aria-label="对比本地和 R2 清单" title="对比本地和 R2 清单"><PipelineIcon name="compare" /><PipelineIcon name="busy" /><span>COMPARE</span></button>
+          <span id="ip-s5-summary"></span>
+          <label><input type="checkbox" id="ip-s5-pending" checked />只看差异</label>
         </div>
-        <div class="ip-progress-block font-mono">
-          <div class="ip-progress-head">
-            <span id="ip-s5-meta" role="status">按模型查看文件差异（只读）</span>
-            <strong id="ip-s5-pct"></strong>
-          </div>
-          <div class="ip-progress-track"><div id="ip-s5-fill" class="ip-progress-fill" style="width:0%"></div></div>
+        <div class="ip-s5-table">
+          <table aria-label="模型清单对比结果">
+            <thead><tr><th>模型 // MODEL</th><th>分组</th><th>本地文件数</th><th>R2 文件数</th><th>对比结果</th><th>文件明细</th></tr></thead>
+            <tbody id="ip-s5-rows"></tbody>
+          </table>
         </div>
-        <div id="ip-s5-results" hidden>
-          <div class="ip-s5-toolbar font-mono">
-            <span id="ip-s5-summary"></span>
-            <label><input type="checkbox" id="ip-s5-pending" checked />只看差异</label>
+      </div>
+      <div class="ip-s5-toolbar font-mono">
+        <span id="ip-s5-hint">启动时自动更新 · 手动刷新 <code>npm run assets:manifest</code></span>
+        <button type="button" id="ip-s5-export" class="btn ip-btn-accent ip-action" aria-label="导出当前分组的差异清单" title="导出当前分组的差异清单" disabled><PipelineIcon name="download" /><span>EXPORT JSON</span></button>
+      </div>
+      <section class="ip-quota" aria-labelledby="ip-quota-title">
+        <div class="ip-s5-toolbar">
+          <div>
+            <div class="en-sub">R2 // STANDARD</div>
+            <h3 id="ip-quota-title" class="ip-step-title">账户免费额度</h3>
           </div>
-          <div class="ip-s5-table">
-            <table aria-label="模型清单对比结果">
-              <thead><tr><th>模型 // MODEL</th><th>分组</th><th>本地文件数</th><th>R2 文件数</th><th>对比结果</th><th>文件明细</th></tr></thead>
-              <tbody id="ip-s5-rows"></tbody>
-            </table>
-          </div>
+          <span id="ip-quota-time" class="font-mono"></span>
+          <button id="ip-quota-refresh" type="button" class="btn ip-action" aria-label="刷新 R2 用量">
+            <PipelineIcon name="reset" /><PipelineIcon name="busy" /><span>REFRESH</span>
+          </button>
         </div>
-        <div class="ip-s5-toolbar font-mono">
-          <span id="ip-s5-hint">启动时自动更新 · 手动刷新 <code>npm run assets:manifest</code></span>
-          <button type="button" id="ip-s5-export" class="btn ip-btn-accent ip-action" aria-label="导出当前分组的差异清单" title="导出当前分组的差异清单" disabled><PipelineIcon name="download" /><span>EXPORT JSON</span></button>
-        </div>
-        <section class="ip-quota" aria-labelledby="ip-quota-title">
-          <div class="ip-s5-toolbar">
-            <div>
-              <div class="en-sub">R2 // STANDARD</div>
-              <h3 id="ip-quota-title" class="ip-step-title">账户免费额度</h3>
-            </div>
-            <span id="ip-quota-time" class="font-mono"></span>
-            <button id="ip-quota-refresh" type="button" class="btn ip-action" aria-label="刷新 R2 用量">
-              <PipelineIcon name="reset" /><PipelineIcon name="busy" /><span>REFRESH</span>
-            </button>
-          </div>
-          <div class="ip-quota-grid">
-            {[
-              ['storage', '存储空间', 'DATA STORAGE', '10 GB'],
-              ['classA', 'A 类操作', 'CLASS A OPERATIONS', '1M'],
-              ['classB', 'B 类操作', 'CLASS B OPERATIONS', '10M'],
-            ].map(([key, title, label, limit]) => (
-              <div class="ip-quota-item" data-metric={key}>
-                <div class="ip-quota-label"><strong>{title}</strong><span class="font-mono">{label}</span></div>
-                <div class="ip-quota-values font-mono">
-                  <span><b data-used>—</b>{key === 'storage' ? ' / ' : '/'}{limit}</span><strong data-percent>—</strong>
-                </div>
-                <div class="ip-progress-track" role="progressbar" aria-label={title} aria-valuetext="暂无数据">
-                  <div class="ip-progress-fill"></div>
-                  {key === 'storage' && <span class="ip-quota-mark" title="95% 警戒线 · 9.5 GB" aria-hidden="true"></span>}
-                </div>
-                <span data-remaining>{key === 'storage' ? '95% 警戒线 · 9.5 GB' : '本期剩余 —'}</span>
+        <div class="ip-quota-grid">
+          {[
+            ['storage', '存储空间', 'DATA STORAGE', '10 GB'],
+            ['classA', 'A 类操作', 'CLASS A OPERATIONS', '1M'],
+            ['classB', 'B 类操作', 'CLASS B OPERATIONS', '10M'],
+          ].map(([key, title, label, limit]) => (
+            <div class="ip-quota-item" data-metric={key}>
+              <div class="ip-quota-label"><strong>{title}</strong><span class="font-mono">{label}</span></div>
+              <div class="ip-quota-values font-mono">
+                <span><b data-used>—</b>{key === 'storage' ? ' / ' : '/'}{limit}</span><strong data-percent>—</strong>
               </div>
-            ))}
-            <div class="ip-quota-item" data-metric="unknown">
-              <div class="ip-quota-label"><strong>其他操作</strong><span class="font-mono">OTHER OPERATIONS</span></div>
-              <div class="ip-quota-values font-mono"><b data-used>—</b></div>
+              <div class="ip-progress-track" role="progressbar" aria-label={title} aria-valuetext="暂无数据">
+                <div class="ip-progress-fill"></div>
+                {key === 'storage' && <span class="ip-quota-mark" title="95% 警戒线 · 9.5 GB" aria-hidden="true"></span>}
+              </div>
+              <span data-remaining>{key === 'storage' ? '95% 警戒线 · 9.5 GB' : '本期剩余 —'}</span>
             </div>
+          ))}
+          <div class="ip-quota-item" data-metric="unknown">
+            <div class="ip-quota-label"><strong>其他操作</strong><span class="font-mono">OTHER OPERATIONS</span></div>
+            <div class="ip-quota-values font-mono"><b data-used>—</b></div>
           </div>
-          <div id="ip-quota-status" role="status" aria-live="polite"></div>
-        </section>
+        </div>
+        <div id="ip-quota-status" role="status" aria-live="polite"></div>
       </section>
-    )}
+    </section>
   </div>
 </BaseLayout>
 
 <script>
   import { mountIconPipelinePage, unmountIconPipelinePage } from '../scripts/icon-pipeline-ui';
 
-  if (document.getElementById('icon-pipeline-root')) {
-    mountIconPipelinePage();
-  }
+  mountIconPipelinePage();
   const w = window as Window & { __ipPipelineRouterBound?: boolean };
   if (!w.__ipPipelineRouterBound) {
     w.__ipPipelineRouterBound = true;
-    document.addEventListener('astro:page-load', () => {
-      if (document.getElementById('icon-pipeline-root')) {
-        mountIconPipelinePage();
-      }
-    });
-    document.addEventListener('astro:before-swap', () => {
-      unmountIconPipelinePage();
-    });
+    document.addEventListener('astro:page-load', mountIconPipelinePage);
+    document.addEventListener('astro:before-swap', unmountIconPipelinePage);
   }
 </script>
 
@@ -503,24 +484,6 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
 
   .ip-toast.is-err {
     color: var(--text);
-  }
-
-  .ip-offline {
-    padding: 14px 16px;
-    border: 1px solid var(--accent-line);
-    background-color: var(--bg-card);
-  }
-
-  .ip-offline-title {
-    color: var(--accent-text);
-    font-weight: 700;
-    margin-bottom: 4px;
-  }
-
-  .ip-offline p {
-    margin: 0;
-    font-size: 13px;
-    color: var(--text-secondary);
   }
 
   .ip-views { display: flex; border-bottom: 1px solid var(--line); gap: 8px; }

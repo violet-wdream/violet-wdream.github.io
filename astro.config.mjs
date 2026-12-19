@@ -11,8 +11,21 @@ export default defineConfig({
   prefetch: true,
   integrations: [
     sitemap({
-      filter: (page) => !page.endsWith('/icon-pipeline/') && !page.endsWith('/anime/'),
+      filter: (page) => !page.endsWith('/anime/'),
     }),
+    {
+      name: 'local-icon-pipeline',
+      hooks: {
+        'astro:config:setup'({ command, config, injectRoute, updateConfig }) {
+          if (command !== 'dev') return;
+          injectRoute({
+            pattern: '/icon-pipeline',
+            entrypoint: new URL('./src/dev/icon-pipeline.astro', config.root),
+          });
+          updateConfig({ vite: { plugins: [iconPipelineDevPlugin()] } });
+        },
+      },
+    },
   ],
   markdown: {
     processor: unified({
@@ -40,7 +53,7 @@ export default defineConfig({
   vite: {
     // 隔离 dev 与 build 的 Vite 预打包缓存，避免并发运行或执行 build 后触发 dev 端 504 Outdated Optimize Dep
     cacheDir: process.argv.includes('build') ? 'node_modules/.vite-build' : 'node_modules/.vite-dev',
-    plugins: [modelAssetsDevPlugin(), iconPipelineDevPlugin()],
+    plugins: [modelAssetsDevPlugin()],
     optimizeDeps: {
       include: ['pixi.js', 'untitled-pixi-live2d-engine'],
     },
