@@ -1,41 +1,62 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PostCard from '../components/PostCard.astro';
-import { getSortedPosts } from '../utils/posts';
+import Icon from '../components/anime/Icon.astro';
+import Library from '../components/anime/Library.astro';
+import Watching from '../components/anime/Watching.astro';
+import type { Anime } from '../utils/anime';
+import '../styles/anime.css';
 
-const posts = await getSortedPosts();
-const animePosts = posts.filter((post) =>
-  post.data.tags.some((t) => t === '番剧' || t.toLowerCase() === 'animes' || t.toLowerCase() === 'anime')
-);
+const username = import.meta.env.BANGUMI_USERNAME?.trim();
+// A clean checkout can build before the first successful sync.
+const snapshots = import.meta.glob<{ username: string; items: Anime[] }>('../data/anime.json', { eager: true, import: 'default' });
+const snapshot = snapshots['../data/anime.json'];
+const accountMatches = username && snapshot?.username === username;
+const items = accountMatches ? snapshot.items : [];
+const profile = username && 'https://bangumi.tv/user/' + encodeURIComponent(username);
+const views = { watching: '追番台', timeline: '时间轴', collection: '海报墙' } as const;
 ---
 
-<BaseLayout title="番剧记录" description="动画与番剧观后感、续作记录" watermark="ANIME">
-  <header class="page-header">
-    <div class="page-eyebrow">ANIME<span class="slash">//</span>04</div>
-    <h1 class="page-title">番剧记录</h1>
-  </header>
-
-  {animePosts.length > 0 ? (
-    <div class="anime-grid">
-      {animePosts.map((post) => (
-        <PostCard post={post} />
-      ))}
-    </div>
-  ) : (
-    <div class="empty surface-card">暂无番剧标签的文章。</div>
-  )}
+<BaseLayout title="番剧档案" description="Bangumi 公开动画收藏、追番进度与个人评分" watermark="ANIME">
+  <anime-archive data-view="watching">
+    <header class="page-header">
+      <div>
+        <div class="page-eyebrow">ANIME<span class="slash">//</span>04</div>
+        <h1 class="page-title">番剧档案</h1>
+      </div>
+      {items.length > 0 && (
+        <nav aria-label="番剧视图">
+          {Object.entries(views).map(([key, title]) => (
+            <button type="button" data-view-tab={key} aria-pressed={key === 'watching'}>
+              <Icon name={key as keyof typeof views} /> {title}
+            </button>
+          ))}
+        </nav>
+      )}
+    </header>
+    {items.length ? (
+      <>
+        <Watching items={items} />
+        <Library items={items} />
+        <dialog aria-label="番剧详情">
+          <button type="button" class="an-close" aria-label="关闭详情"><Icon name="close" /></button>
+          <div class="an-detail"></div>
+        </dialog>
+      </>
+    ) : (
+      <div class="an-empty surface-card">
+        <Icon name="watching" />
+        <h2>{accountMatches ? '还没有公开的动画收藏' : '番剧档案尚未同步'}</h2>
+        {profile && <a class="btn btn-primary" href={profile} target="_blank" rel="noopener noreferrer">查看 Bangumi 主页 <Icon name="external" /></a>}
+      </div>
+    )}
+    {profile && items.length > 0 && (
+      <footer class="an-source">
+        <a href={profile} target="_blank" rel="noopener noreferrer" class="font-mono">BANGUMI // {username} <Icon name="external" /></a>
+      </footer>
+    )}
+  </anime-archive>
 </BaseLayout>
 
-<style>
-  .anime-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 16px;
-  }
-
-  .empty {
-    padding: 32px;
-    text-align: center;
-    color: var(--text-muted);
-  }
-</style>
+<script>
+  import '../scripts/anime-archive';
+</script>

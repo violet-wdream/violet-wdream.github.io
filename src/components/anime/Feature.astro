@@ -1,0 +1,28 @@
+---
+import { hasProgress, statusNames, updatedDay, type Anime } from '../../utils/anime';
+import Cover from './Cover.astro';
+import Icon from './Icon.astro';
+import Progress from './Progress.astro';
+interface Props { item: Anime }
+const { item } = Astro.props;
+---
+<div class="an-feature" data-type={item.type}>
+  <Cover item={item} hero />
+  <div class="an-description">
+    <div class="an-kicker font-mono">
+      <strong>{statusNames[item.type]}</strong>
+      {item.date && <span>//　{item.date.slice(0, 7).replace('-', '.')} 首播</span>}
+    </div>
+    <h2>{item.title}</h2>
+    {item.original !== item.title && <p class="an-original" lang="ja">{item.original}</p>}
+    <div class="an-meta">
+      {hasProgress(item) ? <Progress item={item} /> : item.episodes > 0 && <span>全 {item.episodes} 话</span>}
+      {item.rating > 0 && <span class="an-rating font-mono" aria-label={`我的评分 ${item.rating} 分`}><b>★</b> {item.rating} / 10</span>}
+    </div>
+    {item.comment && <p class="an-comment">{item.comment}</p>}
+    <span class="an-updated">收藏更新于 {updatedDay(item)}</span>
+    <a class="btn btn-primary" href={`https://bgm.tv/subject/${item.id}`} target="_blank" rel="noopener noreferrer">
+      Bangumi 条目 <Icon name="external" />
+    </a>
+  </div>
+</div>

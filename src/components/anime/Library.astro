@@ -1,0 +1,66 @@
+---
+import { hasProgress, statusNames, updatedDay, type Anime } from '../../utils/anime';
+import Cover from './Cover.astro';
+import Feature from './Feature.astro';
+import Progress from './Progress.astro';
+import Icon from './Icon.astro';
+interface Props { items: Anime[] }
+const { items } = Astro.props;
+---
+<section class="an-library" aria-label="动画收藏" hidden>
+  <div class="an-filters">
+    <div class="an-tabs" role="group" aria-label="观看状态">
+      {[0, 3, 2, 1, 4, 5].map(type => (
+        <button type="button" data-status={type} aria-pressed={type === 0}>{statusNames[type]}</button>
+      ))}
+    </div>
+    <div class="an-tools">
+      <label class="an-find">
+        <Icon name="search" />
+        <input type="search" aria-label="搜索番剧" placeholder="搜索番剧" autocomplete="off" />
+      </label>
+      <label class="an-order">
+        <select aria-label="时间轴及排序依据">
+          <option value="updated">收藏更新 ↓</option>
+          <option value="premiere">作品首播 ↓</option>
+        </select>
+        <Icon name="down" />
+      </label>
+    </div>
+  </div>
+  <div class="an-results">
+    {items.map(item => (
+      <div class="an-row" data-id={item.id} data-type={item.type} data-updated={updatedDay(item)} data-premiere={item.date}
+        data-query={`${item.title} ${item.original}`.toLowerCase()}>
+        <h2 class="an-month font-mono" hidden></h2>
+        <button class="an-card" type="button" data-detail={item.id} aria-haspopup="dialog" title={item.title}>
+          <Cover item={item}>
+            <span class="an-badge">{statusNames[item.type]}</span>
+            {item.type === 3 && item.episodes > 0 && <span class="an-strip" style={{ width: Math.min(100, item.watched / item.episodes * 100) + '%' }}></span>}
+          </Cover>
+          <span class="an-record">
+            <span class="an-date font-mono">
+              <time></time>
+              {item.date && <span class="an-year">{item.date.slice(0, 4)} 年首播</span>}
+            </span>
+            <strong class="an-name">{item.title}</strong>
+            <span class="an-note">{item.comment || (item.original !== item.title ? item.original : '')}</span>
+          </span>
+          <span class="an-state">
+            <span class="an-tag">{statusNames[item.type]}</span>
+            <span class="an-year">{item.date.slice(0, 4) || '年份待定'}</span>
+            {hasProgress(item) ? <Progress item={item} /> : item.rating > 0
+              ? <span class="an-rating font-mono"><b>★</b> {item.rating} / 10</span>
+              : item.episodes > 0 && <span class="an-minor">全 {item.episodes} 话</span>}
+          </span>
+          <Icon name="next" />
+        </button>
+        <template><Feature item={item} /></template>
+      </div>
+    ))}
+  </div>
+  <div class="an-empty surface-card" hidden>
+    <h2>没有符合条件的番剧</h2>
+    <button type="button" class="btn" data-reset>清除筛选</button>
+  </div>
+</section>
