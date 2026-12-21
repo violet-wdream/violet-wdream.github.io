@@ -6,7 +6,7 @@ import type {
   ModelListItem,
   RawModelEntry,
 } from './live2d-player';
-import { L2D_STORAGE_KEYS } from './model-route';
+import { isWidgetEnabled, L2D_STORAGE_KEYS } from './model-route';
 import type { SpineModelInfo } from './spine-player';
 import live2dModelsData from '../data/live2d-models.json';
 import modelIconsData from '../data/model-icons.json';
@@ -369,7 +369,7 @@ export function prepareGalleryTransition(entering: boolean, signal: AbortSignal)
   const from = source?.getBoundingClientRect();
   if (entering) widget.hidden = true;
   if (!from?.width || !from.height || stage.hidden ||
-      localStorage.getItem(L2D_STORAGE_KEYS.enabled) !== '1' ||
+      !isWidgetEnabled() ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   document.addEventListener('astro:after-swap', () => {

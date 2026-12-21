@@ -1,4 +1,5 @@
 import { clamp, mix, ramp, surface } from './canvas.js';
+import { createFilm } from './acg-film.js';
 import { layout } from './field.js';
 import { drawModel, flightSize, models } from './models.js';
 
@@ -12,7 +13,7 @@ function sizeOf(item) {
 }
 
 // Draw the first transition frame at the exact position and pose of the selected miniature.
-function transition(item, view, signal, preparation) {
+function transition(item, view, signal, preparation, navigation) {
   const { canvas, link, model, motion, highlight } = item;
   const box = canvas.getBoundingClientRect();
   const overlay = document.createElement('canvas');
@@ -24,18 +25,36 @@ function transition(item, view, signal, preparation) {
   const x = box.left + box.width * 0.5,
     y = box.top + box.height * 0.51;
   const start = performance.now();
-  const limit = 680;
-  let ready = Infinity;
+  const film = model === models.film ? createFilm(width, height, view.light) : null;
+  const modelEnd = film ? 0.34 : 1;
+  let ready = false;
   const size = sizeOf(item);
   link.classList.add('is-flying');
 
   return new Promise((resolve) => {
     let id;
-    function finish(complete = false) {
+    function finish(complete = false, fadeTime = 0) {
       cancelAnimationFrame(id);
       signal.removeEventListener('abort', cancel);
       link.classList.remove('is-flying');
-      if (complete) {
+      if (fadeTime) {
+        // Carry the printed frame across the swap and fade over the real page.
+        // A slow load fades back to an interactive home page instead.
+        overlay.style.pointerEvents = 'none';
+        const reveal = () => {
+          clearTimeout(fallback);
+          document.removeEventListener('astro:after-swap', reveal);
+          if (navigation.aborted) return overlay.remove();
+          if (!overlay.isConnected) document.body.append(overlay);
+          const fade = overlay.animate(
+            [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.18)' }],
+            { duration: fadeTime, easing: 'ease-in-out', fill: 'forwards' },
+          );
+          fade.onfinish = fade.oncancel = () => overlay.remove();
+        };
+        const fallback = setTimeout(reveal, complete ? 160 : 0);
+        if (complete) document.addEventListener('astro:after-swap', reveal, { once: true, signal: navigation });
+      } else if (complete) {
         // Keep the last frame through the swap, without covering a stalled navigation.
         overlay.style.pointerEvents = 'none';
         overlay.style.setProperty('--fade', '100%');
@@ -47,30 +66,34 @@ function transition(item, view, signal, preparation) {
       resolve();
     }
     const cancel = () => finish();
-    preparation.then(() => { ready = performance.now() - start; }, cancel);
+    preparation.then(() => { ready = true; }, cancel);
     function frame(now) {
-      const elapsed = now - start;
-      const end = Math.min(limit, Math.max(model.minFlight, ready + 160));
-      if (elapsed >= end) return finish(ready < limit);
-      // Preserve the pose reached while loading. Compress only the remaining frames.
-      const progress = elapsed <= ready
-        ? clamp(elapsed / limit)
-        : mix(ready / limit, 1, (elapsed - ready) / (end - ready));
-      const center = ramp(progress, 0, 0.42);
+      // Prefetch changes when a swap is possible, never the speed of the motion.
+      const progress = clamp((now - start) / model.duration);
+      if (progress >= 1) return finish(ready);
       overlay.style.setProperty('--fade', ramp(progress, 0, 0.28) * 100 + '%');
       ctx.clearRect(0, 0, width, height);
-      ctx.save();
-      ctx.translate(mix(x, width / 2, center), mix(y, height / 2, center));
-      drawModel(
-        ctx,
-        model,
-        flightSize(model, size, width, height, progress),
-        mix(highlight, 1, ramp(progress, 0, 0.22)),
-        motion,
-        view,
-        progress,
-      );
-      ctx.restore();
+      // Unroll the miniature, then crossfade to the horizontal strip.
+      if (progress < modelEnd) {
+        const pose = progress / modelEnd;
+        const center = ramp(progress, 0, film ? 0.27 : 0.42);
+        ctx.save();
+        ctx.translate(mix(x, width / 2, center), mix(y, height / 2, center));
+        drawModel(
+          ctx,
+          model,
+          flightSize(model, size, width, height, pose),
+          mix(highlight, 1, ramp(pose, 0, 0.22)),
+          motion,
+          view,
+          pose,
+        );
+        ctx.restore();
+      }
+      if (film) {
+        film(ctx, progress);
+        if (progress >= 0.82) return finish(ready, (1 - progress) * model.duration);
+      }
       id = requestAnimationFrame(frame);
     }
     signal.addEventListener('abort', cancel, { once: true });
@@ -204,7 +227,7 @@ function mount(home, signal) {
         try {
           const preparation = load();
           // Keep the home surface interactive if the page takes longer than the flight.
-          await Promise.all([preparation, transition(item, view, controller.signal, preparation).finally(resume)]);
+          await Promise.all([preparation, transition(item, view, controller.signal, preparation, event.signal).finally(resume)]);
         } finally {
           event.signal.removeEventListener('abort', stop);
           stop();

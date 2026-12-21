@@ -28,23 +28,17 @@ function segment(ctx, a, b, color, lw = 1) {
 
 // All four models use a 250-unit local space, both at rest and during navigation.
 export const models = {
-  book: { draw: book, scale: 0.954, hover: 0.72, minFlight: 490, fade: 0.76, phase: 0 },
-  film: { draw: film, scale: 0.828, hover: 0.62, minFlight: 520, fade: 0.864, phase: 0.94 },
-  helix: { draw: helix, scale: 0.838, hover: 0.77, minFlight: 450, fade: 0.73, phase: 2.35 },
-  sphere: { draw: sphere, scale: 0.864, hover: 0.68, minFlight: 480, fade: 0.86, phase: 1.41 },
+  book: { draw: book, scale: 0.954, hover: 0.72, duration: 1000, fade: 0.76, phase: 0 },
+  film: { draw: film, scale: 0.828, hover: 0.62, duration: 1160, fade: 0.62, phase: 0.94 },
+  helix: { draw: helix, scale: 0.838, hover: 0.77, duration: 900, fade: 0.73, phase: 2.35 },
+  sphere: { draw: sphere, scale: 0.864, hover: 0.68, duration: 980, fade: 0.86, phase: 1.41 },
 };
 
 export function flightSize(model, size, w, h, u) {
   const center = ramp(u, 0, 0.42);
   if (model === models.book) return mix(size, min(w * 1.03, h * 0.72), center);
   if (model === models.sphere) return mix(size, min(w, h) * 0.74, center);
-  if (model === models.film) {
-    // Zoom through the 63 x 37 window once the countdown reaches its last frame.
-    const gate = min((w * 0.8) / 93, (h * 0.42) / 41);
-    const final = 1.08 * max(w / 63, h / 37);
-    const mid = mix(size / 250, min(w, h) / 430, ramp(u, 0, 0.23));
-    return 250 * mix(mix(mid, gate, ramp(u, 0.19, 0.485)), final, ramp(u, 0.755, 0.986));
-  }
+  if (model === models.film) return mix(size, max(w * 0.47, min(w * 0.85, h * 0.42)), ramp(u, 0, 0.82));
   const big = min(w, h) * 0.64;
   return mix(size, big, center) + max(0, max(w, h) * 0.55 - big) * ramp(u, 0.45, 1);
 }
@@ -235,34 +229,19 @@ function book(c, { pointer, tone, f, theta, amp, p }) {
   }
 }
 
-function film(c, { pointer, signal, tone, f, theta, p }) {
+function film(c, { pointer, tone, f, theta, p }) {
   const count = 16,
     per = 6;
-  const wind = ramp(p, 0.012, 0.45);
-  const turn = f * 0.23 + theta * TAU;
-  const lead = 1.43 + turn,
-    delta = (TAU * 1.27) / count;
-  const focus = min(
-    12,
-    max(
-      4,
-      Math.round(
-        (Math.PI / 2 + Math.round((lead + 8 * delta - Math.PI / 2) / TAU) * TAU - lead) / delta - 0.5,
-      ),
-    ),
-  );
-  const tangent = (focus + 0.5) * delta + lead;
-  const phase = Math.atan2(-cos(tangent), sin(tangent));
+  const wind = ramp(p, 0.012, 0.77);
+  const delta = (TAU * 1.27) / count;
+  const middle = 1.43 + f * 0.23 + theta * TAU + count * 0.5 * delta;
+  const phase = Math.atan2(-cos(middle), sin(middle));
   const fold = 1 - wind;
-  const pitch = mix(0.32 + 0.12 * sin(f * 0.48) + 0.12 * pointer.x, -Math.PI / 2, ramp(p, 0, 0.453));
-  const run = 3 - ramp(p, 0.37, 0.52) - ramp(p, 0.53, 0.655) - ramp(p, 0.66, 0.775);
-  const advance = run * wind;
-  const leader = ramp(p, 0.32, 0.46) * (1 - ramp(p, 0.77, 0.94));
-  const fade = ramp(p, 0.285, 0.405);
+  const pitch = mix(0.32 + 0.12 * sin(f * 0.48) + 0.12 * pointer.x, -0.14, wind);
+  const fade = ramp(p, 0.38, 0.7);
   const face = (u, y) => {
-    const q = u / count,
-      dist = u - focus - 0.5;
-    const a = dist * delta + phase;
+    const q = u / count;
+    const a = (u - count * 0.5) * delta + phase;
     // Keep the arc length along the film while its winding radius grows.
     const t = a * fold;
     const z = cos(t);
@@ -272,7 +251,7 @@ function film(c, { pointer, signal, tone, f, theta, p }) {
     const h =
       fold * ((q - 0.5) * 154 + z * 25 + 5 * sin((t + Math.PI / 2) * 2)) * sc + y * mix(54 * sc, 93, wind);
     const [X, Y] = rotate2(x, h, pitch);
-    return [X, Y + advance * 82 * delta, z];
+    return [X, Y, z];
   };
   // Fit the changing silhouette without resizing the link or moving its label.
   if (p < 0.25) {
@@ -300,7 +279,6 @@ function film(c, { pointer, signal, tone, f, theta, p }) {
       strip.push({ k, d, u, z: face(u + 0.5 / per, 0)[2] });
     }
   strip.sort((a, b) => a.z - b.z);
-  const step = 82 * delta;
   for (const { k, d, u, z } of strip) {
     const q = u + 1 / per;
     const quad = (a, b, y0, y1, col, width) => {
@@ -321,50 +299,6 @@ function film(c, { pointer, signal, tone, f, theta, p }) {
     if (d === 3 && k % 4 === 1 && wind < 0.94) {
       path(c, [face(k + 0.65, -0.13), face(k + 0.65, 0.13), face(k + 0.34, 0)], tone(0.96, 1 - wind));
     }
-  }
-  if (leader < 0.001) return;
-  for (let n = 0; n <= 3; n++) {
-    c.save();
-    const xy = face(focus + 0.5 - n, 0);
-    c.translate(xy[0], xy[1]);
-    c.rotate(pitch + Math.PI / 2);
-    c.globalAlpha *= leader;
-    c.beginPath();
-    c.rect(-31.8, -step * 0.455, 63.6, step * 0.91);
-    c.clip();
-    c.strokeStyle = tone(0.65);
-    c.lineWidth = 0.29;
-    const shade = clamp((p - 0.28 - 0.121 * (3 - n)) / 0.27);
-    c.beginPath();
-    c.moveTo(0, 0);
-    c.arc(0, 0, 43, -Math.PI * 0.5, -Math.PI * 0.5 + shade * TAU);
-    c.closePath();
-    c.fillStyle = tone(0.18, 0.62);
-    c.fill();
-    segment(c, [-32, 0], [32, 0], tone(0.58), 0.24);
-    segment(c, [0, -20], [0, 20], tone(0.58), 0.24);
-    for (const r of [14.1, 16]) {
-      c.beginPath();
-      c.arc(0, 0, r, 0, TAU);
-      c.stroke();
-    }
-    if (n) {
-      c.font = '600 25px Arial';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.fillStyle = tone(0.96);
-      c.fillText(String(n), 0, 1);
-    } else {
-      c.lineWidth = 0.45;
-      c.strokeStyle = signal(0.91);
-      c.strokeRect(-27, -15.15, 54, 30.3);
-      c.font = 'bold 4.8px Consolas';
-      c.fillStyle = tone(0.96);
-      c.textAlign = 'center';
-      c.globalAlpha *= 1 - ramp(p, 0.773, 0.858);
-      c.fillText('ACG', 0, 1.48);
-    }
-    c.restore();
   }
 }
 

@@ -412,7 +412,7 @@ import ModelGroupSelect from './ModelGroupSelect.astro';
 </style>
 
 <script>
-  import { isGalleryRoute, L2D_STORAGE_KEYS, trackHudReturn } from '../scripts/model-route';
+  import { isGalleryRoute, isWidgetEnabled, setWidgetEnabled, trackHudReturn } from '../scripts/model-route';
 
   // The header and widget persist. Only the route bookkeeping and toggle
   // are needed before the first opt-in. The catalog lives in the lazy chunk.
@@ -423,7 +423,7 @@ import ModelGroupSelect from './ModelGroupSelect.astro';
   let pending = false;
 
   function syncWidget() {
-    const enabled = localStorage.getItem(L2D_STORAGE_KEYS.enabled) === '1';
+    const enabled = isWidgetEnabled();
     const gallery = isGalleryRoute();
     if (button) {
       button.hidden = gallery;
@@ -445,19 +445,27 @@ import ModelGroupSelect from './ModelGroupSelect.astro';
       syncWidget(); // Re-read intent after a slow import or navigation.
     }).catch(error => {
       pending = false;
-      localStorage.setItem(L2D_STORAGE_KEYS.enabled, '0');
+      setWidgetEnabled(false);
       syncWidget();
       console.error('无法加载看板娘控件', error);
     });
   }
 
   button?.addEventListener('click', () => {
-    const key = L2D_STORAGE_KEYS.enabled;
-    localStorage.setItem(key, localStorage.getItem(key) === '1' ? '0' : '1');
+    setWidgetEnabled(!isWidgetEnabled());
     syncWidget();
   });
   document.addEventListener('astro:before-swap', event => {
     trackHudReturn(event);
+    // Hide the persisted stage before the first home frame, including gallery returns.
+    if (event.newDocument.querySelector('home-overview')) {
+      if (root) root.hidden = true;
+      if (button) {
+        button.hidden = false;
+        button.setAttribute('aria-pressed', 'false');
+      }
+      return;
+    }
     const entering = isGalleryRoute(event.to.pathname);
     if (entering !== isGalleryRoute(event.from.pathname)) {
       widget?.prepareGalleryTransition(entering, event.signal);

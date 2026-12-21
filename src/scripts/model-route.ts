@@ -7,6 +7,19 @@ export const L2D_STORAGE_KEYS = {
   renderSettings: 'l2d-render-settings',
 } as const;
 
+// The header persists across routes, but each home visit starts with a fresh
+// home-overview. Its toggle must not overwrite the preference for other pages.
+export function isWidgetEnabled(): boolean {
+  const home = document.querySelector('home-overview');
+  return home ? home.hasAttribute('data-l2d-enabled') : localStorage.getItem(L2D_STORAGE_KEYS.enabled) === '1';
+}
+
+export function setWidgetEnabled(enabled: boolean) {
+  const home = document.querySelector('home-overview');
+  if (home) home.toggleAttribute('data-l2d-enabled', enabled);
+  else localStorage.setItem(L2D_STORAGE_KEYS.enabled, enabled ? '1' : '0');
+}
+
 export function isGalleryRoute(pathname = window.location.pathname): boolean {
   return /^\/gallery(?:\/index\.html)?\/?$/.test(pathname);
 }
