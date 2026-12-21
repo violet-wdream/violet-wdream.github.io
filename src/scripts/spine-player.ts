@@ -1,4 +1,5 @@
 import type { ModelGroup } from './model-showcase';
+import { preloadModelAsset } from './model-preload';
 import type { ModelResources } from '../utils/model-resources';
 
 export type SpineRuntimeFamily = 'v3' | 'v4';
@@ -35,6 +36,8 @@ export interface SpineModelEntry extends ModelResources {
   group: ModelGroup;
   version: string;
   atlas: string;
+  /** Optional page names from the atlas. The runtime remains authoritative. */
+  atlasPages?: string[];
   skel?: string;
   json?: string;
   background?: string;
@@ -57,12 +60,23 @@ function buildWorldQuad(rect: SpineBackgroundRect): Float32Array {
   ]);
 }
 
-function loadImageElement(src: string): Promise<HTMLImageElement> {
+function loadImageElement(src: string, signal: AbortSignal): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`Failed to load image: ${src}`));
+    const cancel = () => {
+      img.removeAttribute('src');
+      reject(signal.reason);
+    };
+    signal.addEventListener('abort', cancel, { once: true });
+    img.onload = () => {
+      signal.removeEventListener('abort', cancel);
+      resolve(img);
+    };
+    img.onerror = () => {
+      signal.removeEventListener('abort', cancel);
+      reject(new Error(`Failed to load image: ${src}`));
+    };
     img.src = src;
   });
 }
@@ -340,7 +354,7 @@ export class SpinePlayer {
 
   private active = true;
   private destroyed = false;
-  private loadSeq = 0;
+  private pending?: { index: number; controller: AbortController; result: Promise<SpineModelInfo | null> };
   private rafId = 0;
   private lastTime = 0;
 
@@ -384,7 +398,8 @@ export class SpinePlayer {
   }
 
   private setupDomAndContext(rt: LoadedSpineRuntime, forceRecreateCanvas = false): void {
-    if (!this.canvas || forceRecreateCanvas) {
+    if (!this.canvas || forceRecreateCanvas || (this.runtime && this.runtime !== rt)) {
+      this.stopLoop();
       this.disposeGlResources();
       this.container.textContent = '';
 
@@ -435,6 +450,7 @@ export class SpinePlayer {
     }
     this.assetManager = null;
     if (clearModel) {
+      this.currentInfo = null;
       this.skeleton = null;
       this.animState = null;
       this.animStateData = null;
@@ -444,6 +460,10 @@ export class SpinePlayer {
       this.shader?.dispose?.();
     } catch {
       // 忽略 WebGL 资源释放异常
+    }
+    if (clearModel && this.glCtx) {
+      // This canvas is being retired. Release its context without waiting for GC.
+      this.glCtx.gl?.getExtension('WEBGL_lose_context')?.loseContext();
     }
     this.batcher = null;
     this.shader = null;
@@ -478,74 +498,95 @@ export class SpinePlayer {
     }
   }
 
-  async loadModel(index: number, preserveTransform = false): Promise<SpineModelInfo | null> {
-    if (!this.models.length || this.destroyed) return null;
+  get isLoading() {
+    return !!this.pending;
+  }
 
+  suspend() {
+    this.setActive(false);
+    this.pending?.controller.abort();
+    this.pending = undefined;
+  }
+
+  loadModel(index: number, preserveTransform = false): Promise<SpineModelInfo | null> {
+    if (!this.models.length || this.destroyed) return Promise.resolve(null);
     const safeIndex = ((index % this.models.length) + this.models.length) % this.models.length;
-    const entry = this.models[safeIndex];
-    const seq = ++this.loadSeq;
+    if (this.pending?.index === safeIndex && !preserveTransform) return this.pending.result;
+    this.pending?.controller.abort();
+    const controller = new AbortController();
+    const result = this.load(safeIndex, preserveTransform, controller.signal).finally(() => {
+      // Stop outstanding siblings if a request failed before Promise.all settled.
+      controller.abort();
+      if (this.pending?.controller === controller) {
+        this.pending = undefined;
+        this.onLoadingChange?.(false);
+      }
+    });
+    this.pending = { index: safeIndex, controller, result };
+    return result;
+  }
 
+  private async loadAtlas(entry: SpineModelEntry, signal: AbortSignal) {
+    const url = this.resolveUrl(entry.atlas);
+    const base = new URL(url, location.href);
+    preloadModelAsset(base.href, 'fetch');
+    for (const page of entry.atlasPages ?? []) {
+      preloadModelAsset(new URL(page, base).href, 'image');
+    }
+    const rt = await loadSpineRuntime(entry.version);
+    signal.throwIfAborted();
+    this.setupDomAndContext(rt);
+    const offset = url.lastIndexOf('/') + 1;
+    const file = url.slice(offset);
+    const am = new rt.ns.AssetManager(this.glCtx, url.slice(0, offset));
+    try {
+      am.loadTextureAtlas(file);
+      if (typeof am.loadAll === 'function') await am.loadAll();
+      else await waitV3AssetManager(am);
+      signal.throwIfAborted();
+      const atlas = am.get(file) || am.get(url);
+      if (!atlas) throw new Error(`Spine atlas missing after load: ${url}`);
+      return { rt, am, atlas };
+    } catch (error) {
+      am.dispose?.();
+      throw error;
+    }
+  }
+
+  private async load(safeIndex: number, preserveTransform: boolean, signal: AbortSignal) {
+    const entry = this.models[safeIndex];
     this.onLoadingChange?.(true, entry.name);
     this.ensureObservers();
 
+    // The version-specific global is serialized, but the skeleton and optional
+    // background can arrive while the runtime resolves the atlas textures.
+    const atlasTask = this.loadAtlas(entry, signal);
+    let committed = false;
     try {
-      const rt = await loadSpineRuntime(entry.version);
-      if (seq !== this.loadSeq || this.destroyed) return null;
-
-      this.setupDomAndContext(rt);
-
-      // 当前切换模型时采用模型默认 PMA 配置，同时保留用户速度等设置
-      const effectivePma = typeof entry.pma === 'boolean' ? entry.pma : true;
-      this.settings.pma = effectivePma;
-
-      const atlasFull = this.resolveUrl(entry.atlas);
-      const lastSlash = atlasFull.lastIndexOf('/');
-      const baseDir = lastSlash >= 0 ? atlasFull.slice(0, lastSlash + 1) : '/';
-      const atlasFile = lastSlash >= 0 ? atlasFull.slice(lastSlash + 1) : atlasFull;
-
-      this.assetManager?.dispose?.();
-      const am = new rt.ns.AssetManager(this.glCtx, baseDir);
-      this.assetManager = am;
-      am.loadTextureAtlas(atlasFile);
-
-      if (typeof am.loadAll === 'function') {
-        await am.loadAll();
-      } else {
-        await waitV3AssetManager(am);
-      }
-
-      if (seq !== this.loadSeq || this.destroyed) return null;
-
-      const atlas = am.get(atlasFile) || am.get(`${baseDir}${atlasFile}`);
-      if (!atlas) {
-        throw new Error(`Spine atlas missing after load: ${atlasFull}`);
-      }
+      const source = entry.skel || entry.json;
+      if (!source) throw new Error(`Spine model ${entry.name} has neither skel nor json`);
+      const url = this.resolveUrl(source);
+      const [{ rt, am, atlas }, data, bgImgEl] = await Promise.all([
+        atlasTask,
+        fetch(url, { signal }).then(response => {
+          if (!response.ok) throw new Error(`HTTP ${response.status} (${url})`);
+          return response.arrayBuffer();
+        }),
+        entry.background ? loadImageElement(this.resolveUrl(entry.background), signal) : null,
+      ]);
+      signal.throwIfAborted();
       const attachmentLoader = new rt.core.AtlasAttachmentLoader(atlas);
-
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let skeletonData: any;
       if (entry.skel) {
-        const skelUrl = this.resolveUrl(entry.skel);
-        const resp = await fetch(skelUrl);
-        if (!resp.ok) throw new Error(`HTTP ${resp.status} (${skelUrl})`);
-        const bytes = new Uint8Array(await resp.arrayBuffer());
         const binary = new rt.core.SkeletonBinary(attachmentLoader);
-        skeletonData = binary.readSkeletonData(bytes);
-      } else if (entry.json) {
-        const jsonUrl = this.resolveUrl(entry.json);
-        const resp = await fetch(jsonUrl);
-        if (!resp.ok) throw new Error(`HTTP ${resp.status} (${jsonUrl})`);
-        const parsed = JSON.parse(await resp.text()) as { skeleton?: { spine?: string } };
-        if (parsed?.skeleton?.spine === '3.8.75') {
-          parsed.skeleton.spine = '3.8.76';
-        }
+        skeletonData = binary.readSkeletonData(new Uint8Array(data));
+      } else {
+        const parsed = JSON.parse(new TextDecoder().decode(data));
+        if (parsed?.skeleton?.spine === '3.8.75') parsed.skeleton.spine = '3.8.76';
         const json = new rt.core.SkeletonJson(attachmentLoader);
         skeletonData = json.readSkeletonData(parsed);
-      } else {
-        throw new Error(`Spine model ${entry.name} has neither skel nor json`);
       }
-
-      if (seq !== this.loadSeq || this.destroyed) return null;
 
       const skeleton = new rt.core.Skeleton(skeletonData);
       const skinNames: string[] = (skeletonData.skins || [])
@@ -610,12 +651,10 @@ export class SpinePlayer {
       }
 
       this.disposeBackgroundTexture();
-      let bgImgEl: HTMLImageElement | null = null;
-      if (entry.background) {
-        bgImgEl = await loadImageElement(this.resolveUrl(entry.background));
-        if (seq !== this.loadSeq || this.destroyed) return null;
-      }
-
+      this.assetManager?.dispose?.();
+      this.assetManager = am;
+      committed = true;
+      this.settings.pma = entry.pma ?? true;
       this.skeleton = skeleton;
       this.animState = state;
       this.animStateData = stateData;
@@ -657,15 +696,15 @@ export class SpinePlayer {
 
       return this.currentInfo;
     } catch (err) {
-      if (seq === this.loadSeq) {
+      if (!signal.aborted) {
         const error = err instanceof Error ? err : new Error(String(err));
         this.onError?.(error);
       }
       return null;
     } finally {
-      if (seq === this.loadSeq) {
-        this.onLoadingChange?.(false);
-      }
+      // A failed companion request may finish before the runtime's own
+      // texture loader. Dispose its manager even when that happens later.
+      if (!committed) void atlasTask.then(({ am }) => am.dispose?.(), () => {});
     }
   }
 
@@ -922,8 +961,10 @@ export class SpinePlayer {
   }
 
   destroy(): void {
+    if (this.destroyed) return;
     this.destroyed = true;
-    this.loadSeq++;
+    this.pending?.controller.abort();
+    this.pending = undefined;
     this.stopLoop();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;

@@ -1,9 +1,9 @@
 ---
 import { SITE, type NavIcon } from '../config';
 
-const currentPath = Astro.url.pathname;
+const currentPath = Astro.url.pathname.replace(/(?:\/index\.html|\/)?$/, '/');
 const isActive = (href: string) => {
-  if (href === '/') return currentPath === '/' || currentPath === '/index.html';
+  if (href === '/') return currentPath === '/';
   return currentPath.startsWith(href);
 };
 
@@ -29,7 +29,7 @@ const overlayInitialStyle = activeIndex >= 0
     <div class="rail-backdrop" aria-hidden="true"></div>
     <div class="rail-inner">
       <a href="/" class="brand" title={`${SITE.title} — ${SITE.subtitle}`}>
-        <img src={SITE.avatar} alt={SITE.title} width="36" height="36" />
+        <img src={SITE.avatar} srcset={SITE.avatarSrcset} sizes="36px" alt={SITE.title} width="36" height="36" />
         <span class="brand-copy">
           <strong>{SITE.title}</strong>
           <small>{SITE.subtitle}</small>
@@ -104,7 +104,7 @@ const overlayInitialStyle = activeIndex >= 0
                 <path d="M12 2c3.5 0 5.8 2.4 5.8 6.1 0 .5-.05 1-.14 1.48.95 1.32 1.69 3.25 1.69 4.92 0 1.24-.52 1.85-1.08 1.85-.34 0-.69-.24-.97-.66-.32 1.13-.95 2.04-1.8 2.68.88.28 1.48.72 1.48 1.28 0 .82-1.35 1.45-3.15 1.45-.86 0-1.42-.16-1.83-.39-.41.23-.97.39-1.83.39-1.8 0-3.15-.63-3.15-1.45 0-.56.6-1 1.48-1.28-.85-.64-1.48-1.55-1.8-2.68-.28.42-.63.66-.97.66-.56 0-1.08-.61-1.08-1.85 0-1.67.74-3.6 1.69-4.92A7.5 7.5 0 0 1 6.2 8.1C6.2 4.4 8.5 2 12 2Z" />
               </svg>
             </button>
-            <a href="/feed.xml" class="share-btn" title="RSS 订阅">
+            <a href="/feed.xml" data-astro-reload data-astro-prefetch="false" class="share-btn" title="RSS 订阅">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 11a9 9 0 0 1 9 9"></path>
                 <path d="M4 4a16 16 0 0 1 16 16"></path>
@@ -132,7 +132,7 @@ const overlayInitialStyle = activeIndex >= 0
                 <path d="M12 2c3.5 0 5.8 2.4 5.8 6.1 0 .5-.05 1-.14 1.48.95 1.32 1.69 3.25 1.69 4.92 0 1.24-.52 1.85-1.08 1.85-.34 0-.69-.24-.97-.66-.32 1.13-.95 2.04-1.8 2.68.88.28 1.48.72 1.48 1.28 0 .82-1.35 1.45-3.15 1.45-.86 0-1.42-.16-1.83-.39-.41.23-.97.39-1.83.39-1.8 0-3.15-.63-3.15-1.45 0-.56.6-1 1.48-1.28-.85-.64-1.48-1.55-1.8-2.68-.28.42-.63.66-.97.66-.56 0-1.08-.61-1.08-1.85 0-1.67.74-3.6 1.69-4.92A7.5 7.5 0 0 1 6.2 8.1C6.2 4.4 8.5 2 12 2Z" />
               </svg>
             </button>
-            <a href="/feed.xml" class="share-btn" title="RSS 订阅">
+            <a href="/feed.xml" data-astro-reload data-astro-prefetch="false" class="share-btn" title="RSS 订阅">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 11a9 9 0 0 1 9 9"></path>
                 <path d="M4 4a16 16 0 0 1 16 16"></path>
@@ -226,6 +226,7 @@ const overlayInitialStyle = activeIndex >= 0
       type="button"
       class="l2d-toggle-btn"
       id="l2d-toggle-btn"
+      hidden={currentPath === '/gallery/'}
       title="开启/关闭看板娘"
       aria-label="开启或关闭 Live2D 看板娘"
       aria-pressed="false"
@@ -1280,13 +1281,13 @@ const overlayInitialStyle = activeIndex >= 0
     }
 
     function syncActiveNav() {
-      const path = window.location.pathname;
+      const path = window.location.pathname.replace(/(?:\/index\.html|\/)?$/, '/');
       const links = Array.from(document.querySelectorAll('.rail-header .rail-link'));
       let activeIdx = -1;
 
       links.forEach((link, idx) => {
         const href = link.getAttribute('href') || '/';
-        const active = href === '/' ? path === '/' || path === '/index.html' : path.startsWith(href);
+        const active = href === '/' ? path === '/' : path.startsWith(href);
         link.classList.toggle('is-active', active);
         if (active) {
           link.setAttribute('aria-current', 'page');

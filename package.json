@@ -12,6 +12,8 @@
     "assets:status": "node scripts/transfer-model-assets.mjs status",
     "assets:manifest": "node scripts/transfer-model-assets.mjs manifest",
     "assets:pull": "node scripts/transfer-model-assets.mjs pull",
+    "images:sync": "node --use-env-proxy scripts/sync-post-images.mjs",
+    "test:load": "node --test scripts/test-page-load.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check"
@@ -20,11 +22,15 @@
     "@astrojs/markdown-remark": "^7.4.0",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "astro": "^7.5.2",
     "katex": "^0.19.1",
     "pixi.js": "^8.23.0",
     "rehype-katex": "^7.0.1",
+    "rehype-raw": "^7.0.0",
     "remark-math": "^6.0.0",
+    "unist-util-visit": "^5.2.0",
     "untitled-pixi-live2d-engine": "^1.5.1"
   },
   "overrides": {
@@ -33,6 +39,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.4",
+    "hast-util-from-html": "^2.1.0",
     "typescript": "5.9.3"
   }
 }

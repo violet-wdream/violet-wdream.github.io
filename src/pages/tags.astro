@@ -170,7 +170,7 @@ const tagEntries = getTagMap(posts);
         } catch {
           initialHash = '';
         }
-        if (initialHash && sections.some((s) => s.getAttribute('data-tag-section') === initialHash)) {
+        if (!initialHash || sections.some((s) => s.getAttribute('data-tag-section') === initialHash)) {
           applyFilter(initialHash);
         }
       }
@@ -181,8 +181,11 @@ const tagEntries = getTagMap(posts);
         btn.addEventListener('click', () => {
           const tag = btn.getAttribute('data-tag-filter') || '';
           applyFilter(tag);
-          if (tag) history.replaceState(null, '', '#' + encodeURIComponent(tag));
-          else history.replaceState(null, '', window.location.pathname);
+          const url = new URL(location.href);
+          const resetFromHash = !tag && !!url.hash;
+          url.hash = tag ? encodeURIComponent(tag) : '';
+          history.replaceState(history.state, '', url);
+          if (resetFromHash) window.scrollTo({ top: 0, behavior: 'instant' });
         });
       });
 

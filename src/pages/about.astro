@@ -10,7 +10,7 @@ import { SITE } from '../config';
   </header>
 
   <section class="profile-card surface-card">
-    <img src={SITE.avatar} alt={SITE.title} width="76" height="76" class="profile-avatar" />
+    <img src={SITE.avatar} srcset={SITE.avatarSrcset} sizes="76px" alt={SITE.title} width="76" height="76" class="profile-avatar" />
     <div class="profile-info">
       <h2>{SITE.title}</h2>
       <p>{SITE.subtitle} · {SITE.avatarDesc}</p>

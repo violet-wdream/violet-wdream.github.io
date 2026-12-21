@@ -1,10 +1,71 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/model-catalog.css';
 import ModelGroupSelect from '../components/ModelGroupSelect.astro';
-import { SITE } from '../config';
+import { resolveExternalAsset, SITE } from '../config';
+import live2dModels from '../data/live2d-models.json';
+import spineModels from '../data/spine-models.json';
+import { L2D_STORAGE_KEYS } from '../scripts/model-route';
+
+// Only the gallery needs the small lookup for the first costume and atlas files.
+const live = live2dModels.map(({ id, path }) => [id, resolveExternalAsset(Array.isArray(path) ? path[0] : path)]);
+const spine = spineModels.map(({ atlas, atlasPages, skel, json, background }) => [
+  resolveExternalAsset(atlas), resolveExternalAsset(skel || json || ''),
+  resolveExternalAsset(background || ''), atlasPages,
+]);
 ---
 
 <BaseLayout title="模型展馆" description="Live2D 与 Spine 模型交互展示工坊" watermark="GALLERY">
+  <Fragment slot="head">
+    {SITE.assetBaseUrl && <link rel="preconnect" href={SITE.assetBaseUrl} crossorigin />}
+    <script id="gal-start" is:inline data-astro-rerun define:vars={{ live, spine, keys: L2D_STORAGE_KEYS }}>
+      // Resolve once per visit. The controller consumes this exact choice, even
+      // for legacy numeric links, saved IDs or a same-page query change.
+      const params = new URLSearchParams(location.search);
+      const requested = params.get('engine');
+      const engine = requested === 'spine' || requested === 'live2d'
+        ? requested : localStorage.getItem(keys.engine) === 'spine' ? 'spine' : 'live2d';
+      const model = params.get('model');
+      const numeric = model && /^\d+$/.test(model) ? Number(model) : NaN;
+      const isLive = engine === 'live2d';
+      const entries = isLive ? live : spine;
+      let index = isLive ? live.findIndex(([id]) => id === model) : -1;
+      if (index < 0 && Number.isInteger(numeric) && (!isLive || numeric < live.length)) index = numeric;
+      if (index < 0) {
+        const saved = isLive && localStorage.getItem(keys.live2dId);
+        index = saved ? live.findIndex(([id]) => id === saved)
+          : parseInt(localStorage.getItem(isLive ? keys.live2dIndex : keys.spineIndex), 10);
+      }
+      if (!entries[index]) index = 0;
+      document.currentScript.dataset.engine = engine;
+      document.currentScript.dataset.index = String(index);
+
+      function preload(url, as) {
+        if (!url) return;
+        const hint = document.createElement('link');
+        hint.rel = 'preload';
+        hint.as = as;
+        hint.crossOrigin = 'anonymous';
+        hint.href = url;
+        hint.dataset.galleryAsset = '';
+        hint.onload = hint.onerror = () => hint.remove();
+        document.head.append(hint);
+      }
+      // During SPA swaps the widget can already own these resources.
+      if (document.readyState === 'loading' && entries[index]) {
+        if (isLive) {
+          preload(live[index][1], 'fetch');
+        } else {
+          const [atlas, skeleton, background, pages] = spine[index];
+          preload(atlas, 'fetch');
+          preload(skeleton, 'fetch');
+          const base = new URL(atlas, location.href);
+          for (const page of pages || []) preload(new URL(page, base).href, 'image');
+          preload(background, 'image');
+        }
+      }
+    </script>
+  </Fragment>
   <div class="gallery-workbench" id="gallery-workbench" data-asset-base={SITE.assetBaseUrl}>
     <header class="page-header gal-header">
       <div class="gal-header-main">
@@ -14,7 +75,7 @@ import { SITE } from '../config';
       <div class="gal-header-actions">
         {
           import.meta.env.DEV && (
-            <a href="/icon-pipeline" class="btn font-mono" title="打开模型图标批量生成与人工校正流水线">
+            <a href="/icon-pipeline/" class="btn font-mono" title="打开模型图标批量生成与人工校正流水线">
               <svg class="gal-btn-ico" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <rect x="1.5" y="2" width="4" height="4" stroke="currentColor" stroke-width="1.4" />
                 <rect x="6" y="6" width="4" height="4" stroke="currentColor" stroke-width="1.4" />
@@ -88,7 +149,7 @@ import { SITE } from '../config';
       <section class="gal-stage-panel surface-card" aria-label="模型交互舞台">
         <div class="gal-stage-bar">
           <div class="gal-model-meta">
-            <img id="gal-model-avatar" class="gal-model-avatar" alt="" hidden />
+            <img id="gal-model-avatar" class="gal-model-avatar" alt="" decoding="async" hidden />
             <span id="gal-model-name" class="gal-model-name font-mono">LOADING</span>
             <span id="gal-model-badge" class="gal-badge font-mono">---</span>
           </div>
@@ -130,7 +191,7 @@ import { SITE } from '../config';
             title="拖拽移动 / 滚轮缩放 / 点击切换动作 / 双击复位"
             hidden
           ></div>
-          <div id="gal-loading" class="gal-loading font-mono" hidden>LOADING...</div>
+          <div id="gal-loading" class="gal-loading font-mono" role="status">LOADING // STAGE</div>
           <div id="gal-error" class="gal-error font-mono" hidden></div>
         </div>
 
@@ -1080,6 +1141,8 @@ import { SITE } from '../config';
 </style>
 
 <script>
+  import { isGalleryRoute, L2D_STORAGE_KEYS } from '../scripts/model-route';
+  import { prepareLive2D } from '../scripts/live2d-resources';
   import { navigate } from 'astro:transitions/client';
   import type {
     Live2DModelInfo,
@@ -1096,17 +1159,14 @@ import { SITE } from '../config';
     SpineRenderStats,
   } from '../scripts/spine-player';
   import {
-    L2D_STORAGE_KEYS,
     buildModelListItem,
     filterModelCatalog,
     getLive2DCatalog,
     getModelIconMeta,
     importWithRetry,
-    isGalleryRoute,
     live2dEntries,
+    observeModelImages,
     readSharedRenderSettings,
-    readStoredIndex,
-    readStoredLive2DIndex,
     renderLive2DMotionsList,
     renderSpineAnimationsList,
   } from '../scripts/model-showcase';
@@ -1135,23 +1195,16 @@ import { SITE } from '../config';
     const searchEl = document.getElementById('gal-search') as HTMLInputElement | null;
     const groupEl = document.getElementById('gal-group');
 
-    const params = new URLSearchParams(window.location.search);
-    const paramEngine = params.get('engine');
-    const paramModel = params.get('model');
-    const parsedModel = paramModel && /^\d+$/.test(paramModel) ? Number(paramModel) : NaN;
-
-    let activeEngine: 'live2d' | 'spine' =
-      paramEngine === 'spine' || paramEngine === 'live2d'
-        ? paramEngine
-        : localStorage.getItem(L2D_STORAGE_KEYS.engine) === 'spine'
-          ? 'spine'
-          : 'live2d';
+    const initial = document.getElementById('gal-start')!.dataset;
+    const initialIndex = Number(initial.index);
+    let activeEngine: 'live2d' | 'spine' = initial.engine === 'spine' ? 'spine' : 'live2d';
     let catalogTab: 'live2d' | 'spine' = activeEngine;
     let catalogView: 'list' | 'poster' =
       localStorage.getItem('gal-catalog-view') === 'poster' ? 'poster' : 'list';
     let live2dListBuilt = false;
     let spineListBuilt = false;
     let destroyed = false;
+    let selection = 0;
 
     let l2dPlayer: Live2DPlayer | null = null;
     let l2dInitPromise: Promise<Live2DPlayer | null> | null = null;
@@ -1159,20 +1212,24 @@ import { SITE } from '../config';
     let spInitPromise: Promise<SpinePlayer | null> | null = null;
 
     function showError(msg: string) {
-      if (!errorEl) return;
+      if (destroyed || !errorEl) return;
+      if (loadingEl) loadingEl.hidden = true;
       errorEl.textContent = msg;
       errorEl.removeAttribute('hidden');
     }
 
-    function clearError() {
+    function startLoading(name: string) {
       errorEl?.setAttribute('hidden', '');
+      if (!loadingEl) return;
+      loadingEl.textContent = `LOADING // ${name}`;
+      loadingEl.hidden = false;
     }
 
     function updateUrlParams(engine: 'live2d' | 'spine', model: string | number) {
       const next = new URLSearchParams(window.location.search);
       next.set('engine', engine);
       next.set('model', String(model));
-      const nextUrl = `${window.location.pathname}?${next.toString()}`;
+      const nextUrl = `/gallery/?${next.toString()}${window.location.hash}`;
       window.history.replaceState(window.history.state, '', nextUrl);
     }
 
@@ -1420,9 +1477,8 @@ import { SITE } from '../config';
       });
     }
 
-    async function ensureLive2D(initialIndex?: number): Promise<Live2DPlayer | null> {
+    async function ensureLive2D(): Promise<Live2DPlayer | null> {
       if (destroyed) return null;
-      if (l2dPlayer) return l2dPlayer;
       if (!l2dInitPromise) {
         l2dInitPromise = (async () => {
           const { Live2DPlayer: PlayerClass } = await importWithRetry(
@@ -1433,18 +1489,18 @@ import { SITE } from '../config';
             container: canvasHost!,
             models: live2dEntries,
             assetBaseUrl: assetBase,
-            onLoadingChange: (isLoading) => {
-              if (!loadingEl || activeEngine !== 'live2d') return;
-              if (isLoading) loadingEl.removeAttribute('hidden');
-              else loadingEl.setAttribute('hidden', '');
+            onLoadingChange: (isLoading, name) => {
+              if (!loadingEl || destroyed || activeEngine !== 'live2d') return;
+              if (isLoading) startLoading(name || 'LIVE2D');
+              else loadingEl.hidden = true;
             },
             onModelChange: (info) => {
-              if (!live2dListBuilt && l2dPlayer) appendLive2DCatalog(l2dPlayer.getModels());
               updateLive2DUI(info);
             },
             onMotionPlay: (group, index) => highlightLive2DMotion(group, index),
             onSettingsChange: (s, st) => syncLive2DSettingsUI(s, st),
             onError: () => {
+              if (activeEngine !== 'live2d') return;
               showError('Live2D 模型加载失败，请检查本地 assets/l2d 或线上 PUBLIC_ASSET_BASE_URL 配置。');
             },
           });
@@ -1456,22 +1512,22 @@ import { SITE } from '../config';
           l2dPlayer = inst;
           win.__galleryL2DPlayer = inst;
           syncLive2DSettingsUI(inst.getRenderSettings(), inst.getRenderStats());
-          await inst.init(initialIndex);
+          await inst.init(null);
           if (destroyed) {
             inst.destroy();
             l2dPlayer = null;
             return null;
           }
-          appendLive2DCatalog(inst.getModels());
-          const info = inst.getModelInfo();
-          if (info) updateLive2DUI(info);
+          inst.setActive(activeEngine === 'live2d');
           syncLive2DSettingsUI(inst.getRenderSettings(), inst.getRenderStats());
           return inst;
         })().catch((err) => {
           l2dInitPromise = null;
+          l2dPlayer?.destroy();
+          if (win.__galleryL2DPlayer === l2dPlayer) delete win.__galleryL2DPlayer;
           l2dPlayer = null;
           console.error('Live2D 模块初始化失败:', err);
-          showError('Live2D 运行时模块加载失败，请刷新页面重试。');
+          if (activeEngine === 'live2d') showError('Live2D 运行时模块加载失败，请重新选择模型。');
           return null;
         });
       }
@@ -1499,10 +1555,10 @@ import { SITE } from '../config';
                   antialias: shared.antialias,
                 }
               : undefined,
-            onLoadingChange: (isLoading) => {
-              if (!loadingEl || activeEngine !== 'spine') return;
-              if (isLoading) loadingEl.removeAttribute('hidden');
-              else loadingEl.setAttribute('hidden', '');
+            onLoadingChange: (isLoading, name) => {
+              if (!loadingEl || destroyed || activeEngine !== 'spine') return;
+              if (isLoading) startLoading(name || 'SPINE');
+              else loadingEl.hidden = true;
             },
             onModelChange: (info) => {
               updateSpineUI(info);
@@ -1511,6 +1567,7 @@ import { SITE } from '../config';
             onAnimationPlay: (name) => highlightSpineAnimation(name),
             onSettingsChange: (s, st) => syncSpineSettingsUI(s, st),
             onError: () => {
+              if (activeEngine !== 'spine') return;
               showError('Spine 模型加载失败，请检查 assets/spine 或线上资源配置。');
             },
           });
@@ -1525,7 +1582,7 @@ import { SITE } from '../config';
           spInitPromise = null;
           spPlayer = null;
           console.error('Spine 模块初始化失败:', err);
-          showError('Spine 运行时模块加载失败，请刷新页面重试。');
+          if (activeEngine === 'spine') showError('Spine 运行时模块加载失败，请重新选择模型。');
           return null;
         });
       }
@@ -1533,37 +1590,52 @@ import { SITE } from '../config';
     }
 
     async function switchToLive2D(index: number) {
-      clearError();
+      const request = ++selection;
+      const entry = live2dEntries[index];
+      if (!entry) return;
+      startLoading(entry.name);
       activeEngine = 'live2d';
+      if (!l2dPlayer) prepareLive2D(entry, assetBase, () => !destroyed && selection === request);
       localStorage.setItem(L2D_STORAGE_KEYS.engine, 'live2d');
-      spPlayer?.setActive(false);
+      spPlayer?.suspend();
       updateHostsVisibility();
       syncSettingsScope();
-      const inst = await ensureLive2D(index);
-      if (!inst || destroyed) return;
-      if (inst.getModelInfo()?.index !== index) {
-        await inst.loadModel(index, 0);
+      const inst = await ensureLive2D();
+      if (!inst || destroyed || selection !== request) return;
+      const existing = inst.getModelInfo();
+      if (existing?.index === index && !inst.isLoading) {
+        updateLive2DUI(existing);
+        if (loadingEl) loadingEl.hidden = true;
+      } else {
+        await inst.loadModel(index);
       }
-      if (destroyed) return;
+      if (destroyed || selection !== request) return;
       inst.setActive(true);
       syncSettingsScope();
       syncLive2DSettingsUI(inst.getRenderSettings(), inst.getRenderStats());
     }
 
     async function switchToSpine(index: number) {
-      clearError();
+      const request = ++selection;
       const safeIdx = Number.isInteger(index) && index >= 0 && index < spineEntries.length ? index : 0;
+      startLoading(spineEntries[safeIdx].name);
       activeEngine = 'spine';
       localStorage.setItem(L2D_STORAGE_KEYS.engine, 'spine');
       localStorage.setItem(L2D_STORAGE_KEYS.spineIndex, String(safeIdx));
-      l2dPlayer?.setActive(false);
+      l2dPlayer?.suspend();
       updateHostsVisibility();
       syncSettingsScope();
       ensureSpineCatalogBuilt();
       const sp = await ensureSpine();
-      if (!sp || destroyed) return;
-      await sp.loadModel(safeIdx);
-      if (destroyed) return;
+      if (!sp || destroyed || selection !== request) return;
+      const existing = sp.getModelInfo();
+      if (existing?.index === safeIdx && !sp.isLoading) {
+        updateSpineUI(existing);
+        if (loadingEl) loadingEl.hidden = true;
+      } else {
+        await sp.loadModel(safeIdx);
+      }
+      if (destroyed || selection !== request) return;
       sp.setActive(true);
       syncSettingsScope();
     }
@@ -1851,28 +1923,23 @@ import { SITE } from '../config';
     setCatalogTab(activeEngine);
     appendLive2DCatalog(getLive2DCatalog());
 
-    const initialSpineIdx = Number.isInteger(parsedModel)
-      ? parsedModel
-      : readStoredIndex(L2D_STORAGE_KEYS.spineIndex, spineEntries.length);
-    // Legacy shared links used numeric positions in the catalog.
-    const byId = live2dEntries.findIndex((entry) => entry.id === paramModel);
-    const initialL2dIdx = byId >= 0 ? byId
-      : Number.isInteger(parsedModel) && parsedModel < live2dEntries.length ? parsedModel
-      : readStoredLive2DIndex();
-
     if (activeEngine === 'spine') {
-      void switchToSpine(initialSpineIdx);
+      void switchToSpine(initialIndex);
     } else {
-      void switchToLive2D(initialL2dIdx);
+      void switchToLive2D(initialIndex);
     }
+    const icons = observeModelImages(listEl);
 
     return {
       destroy: () => {
         if (destroyed) return;
         destroyed = true;
+        icons?.disconnect();
         root.removeEventListener('click', handleClick);
         searchEl?.removeEventListener('input', filterList);
         groupEl?.removeEventListener('change', filterList);
+        if (win.__galleryL2DPlayer === l2dPlayer) delete win.__galleryL2DPlayer;
+        if (win.__gallerySpinePlayer === spPlayer) delete win.__gallerySpinePlayer;
         l2dPlayer?.destroy();
         l2dPlayer = null;
         spPlayer?.destroy();

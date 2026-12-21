@@ -12,7 +12,7 @@ function sizeOf(item) {
 }
 
 // Draw the first transition frame at the exact position and pose of the selected miniature.
-function transition(item, view, signal) {
+function transition(item, view, signal, preparation) {
   const { canvas, link, model, motion, highlight } = item;
   const box = canvas.getBoundingClientRect();
   const overlay = document.createElement('canvas');
@@ -24,6 +24,8 @@ function transition(item, view, signal) {
   const x = box.left + box.width * 0.5,
     y = box.top + box.height * 0.51;
   const start = performance.now();
+  const limit = 680;
+  let ready = Infinity;
   const size = sizeOf(item);
   link.classList.add('is-flying');
 
@@ -34,20 +36,26 @@ function transition(item, view, signal) {
       signal.removeEventListener('abort', cancel);
       link.classList.remove('is-flying');
       if (complete) {
-        // Keep the home page covered until Astro replaces the body. Release on a slow request.
+        // Keep the last frame through the swap, without covering a stalled navigation.
         overlay.style.pointerEvents = 'none';
         overlay.style.setProperty('--fade', '100%');
         ctx.clearRect(0, 0, width, height);
-        setTimeout(() => overlay.remove(), 180);
+        setTimeout(() => overlay.remove(), 80);
       } else {
         overlay.remove();
       }
       resolve();
     }
     const cancel = () => finish();
+    preparation.then(() => { ready = performance.now() - start; }, cancel);
     function frame(now) {
-      const progress = clamp((now - start) / model.duration);
-      if (progress >= 1) return finish(true);
+      const elapsed = now - start;
+      const end = Math.min(limit, Math.max(model.minFlight, ready + 160));
+      if (elapsed >= end) return finish(ready < limit);
+      // Preserve the pose reached while loading. Compress only the remaining frames.
+      const progress = elapsed <= ready
+        ? clamp(elapsed / limit)
+        : mix(ready / limit, 1, (elapsed - ready) / (end - ready));
       const center = ramp(progress, 0, 0.42);
       overlay.style.setProperty('--fade', ramp(progress, 0, 0.28) * 100 + '%');
       ctx.clearRect(0, 0, width, height);
@@ -154,8 +162,12 @@ function mount(home, signal) {
     if (!paused) requestPaint();
   }
 
+  let width = 0, height = 0;
   function resize() {
-    if (!orbit.clientWidth || !orbit.clientHeight) return;
+    const w = orbit.clientWidth, h = orbit.clientHeight;
+    if (!w || !h || (width === w && height === h && view.phone === compact.matches)) return;
+    width = w;
+    height = h;
     view.phone = compact.matches;
     drawField = layout(orbit, items, view.phone);
     requestPaint();
@@ -184,15 +196,19 @@ function mount(home, signal) {
         flight = controller;
         const stop = () => controller.abort();
         event.signal.addEventListener('abort', stop, { once: true });
+        const resume = () => {
+          if (flight !== controller) return;
+          flight = undefined;
+          requestPaint();
+        };
         try {
-          await Promise.all([load(), transition(item, view, controller.signal)]);
+          const preparation = load();
+          // Keep the home surface interactive if the page takes longer than the flight.
+          await Promise.all([preparation, transition(item, view, controller.signal, preparation).finally(resume)]);
         } finally {
           event.signal.removeEventListener('abort', stop);
           stop();
-          if (flight === controller) {
-            flight = undefined;
-            requestPaint();
-          }
+          resume();
         }
       };
     },
@@ -279,7 +295,8 @@ function mount(home, signal) {
   );
   select(active, false);
   setPaused(paused);
-  resize();
+  // The initial ResizeObserver notification supplies the first laid-out
+  // orbit. Reading clientWidth here would force layout during page setup.
 }
 
 class HomeOverview extends HTMLElement {

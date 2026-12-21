@@ -19,6 +19,11 @@ const shortcuts = [section('tag', '标签索引'), section('user', '关于我')]
 ---
 
 <BaseLayout>
+  <Fragment slot="head">
+    <script>
+      import '../scripts/home/index.js';
+    </script>
+  </Fragment>
   <home-overview>
     <div class="home-intro">
       <div class="home-kicker font-mono">
@@ -51,7 +56,3 @@ const shortcuts = [section('tag', '标签索引'), section('user', '关于我')]
     </nav>
   </home-overview>
 </BaseLayout>
-
-<script>
-  import '../scripts/home/index.js';
-</script>

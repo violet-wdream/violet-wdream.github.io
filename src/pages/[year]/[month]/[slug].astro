@@ -1,6 +1,6 @@
 ---
 import { render } from 'astro:content';
-import 'katex/dist/katex.min.css';
+import katexStyles from 'katex/dist/katex.min.css?url';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Toc from '../../../components/Toc.astro';
 import Comments from '../../../components/Comments.astro';
@@ -34,6 +34,7 @@ interface Props {
 
 const { post, newerPost, olderPost } = Astro.props;
 const { Content, headings } = await render(post);
+const hasMath = post.rendered?.html?.includes('class="katex') ?? true;
 const dateStr = formatDate(post.data.date);
 const readingTime = getReadingTime(post.body);
 const description = post.data.description || getCleanExcerpt(post.body, post.data.title, 150) || post.data.title;
@@ -41,10 +42,13 @@ const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 4);
 ---
 
 <BaseLayout title={post.data.title} description={description} watermark="POST">
+  <Fragment slot="head">
+    {hasMath && <link rel="stylesheet" href={katexStyles} />}
+  </Fragment>
   <div class="post-breadcrumb font-mono">
     <a href="/">← 返回首页</a>
     <span>/</span>
-    <a href="/archive">全部文章</a>
+    <a href="/archive/">全部文章</a>
   </div>
 
   <div class:list={['post-layout', { 'has-toc': hasToc }]}>
@@ -61,7 +65,7 @@ const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 4);
         {post.data.tags.length > 0 && (
           <div class="post-tags">
             {post.data.tags.map((tag) => (
-              <a href={`/tags#${encodeURIComponent(tag)}`} class="tag-chip">
+              <a href={`/tags/#${encodeURIComponent(tag)}`} class="tag-chip">
                 #{tag}
               </a>
             ))}
@@ -231,51 +235,19 @@ const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 4);
     if (window.__postCodeBound) return;
     window.__postCodeBound = true;
 
-    function initCodeBlocks() {
-      const prose = document.getElementById('post-prose');
-      if (!prose) return;
-      prose.querySelectorAll('pre').forEach(function (pre) {
-        if (pre.parentElement && pre.parentElement.classList.contains('code-block-wrapper')) return;
-
-        const lang = pre.getAttribute('data-language') || 'CODE';
-        const wrapper = document.createElement('div');
-        wrapper.className = 'code-block-wrapper';
-
-        const header = document.createElement('div');
-        header.className = 'code-header';
-
-        const langLabel = document.createElement('span');
-        langLabel.className = 'code-lang';
-        langLabel.textContent = lang;
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'code-copy-btn';
-        btn.textContent = '复制';
-        btn.addEventListener('click', async function () {
-          const code = pre.querySelector('code');
-          const text = code ? code.innerText : pre.innerText;
-          try {
-            await navigator.clipboard.writeText(text);
-            btn.textContent = '已复制';
-            setTimeout(() => {
-              btn.textContent = '复制';
-            }, 1600);
-          } catch {
-            btn.textContent = '失败';
-          }
-        });
-
-        header.appendChild(langLabel);
-        header.appendChild(btn);
-
-        pre.parentNode.insertBefore(wrapper, pre);
-        wrapper.appendChild(header);
-        wrapper.appendChild(pre);
-      });
-    }
-
-    initCodeBlocks();
-    document.addEventListener('astro:page-load', initCodeBlocks);
+    document.addEventListener('click', async (event) => {
+      if (!(event.target instanceof Element)) return;
+      const btn = event.target.closest('#post-prose .code-copy-btn');
+      const pre = btn?.closest('.code-block-wrapper')?.querySelector('pre');
+      if (!pre) return;
+      try {
+        const code = pre.querySelector('code');
+        await navigator.clipboard.writeText((code || pre).innerText);
+        btn.textContent = '已复制';
+      } catch {
+        btn.textContent = '失败';
+      }
+      setTimeout(() => { btn.textContent = '复制'; }, 1600);
+    });
   })();
 </script>

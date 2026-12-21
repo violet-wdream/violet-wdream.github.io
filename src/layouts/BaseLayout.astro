@@ -1,6 +1,8 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import { SITE } from '../config';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -72,15 +74,8 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
     <link rel="canonical" href={canonicalUrl} />
     <link rel="alternate" type="application/rss+xml" title={SITE.title} href={`${SITE.url}/feed.xml`} />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-
-    <ClientRouter />
     <slot name="head" />
+    <ClientRouter />
   </head>
   <body>
     <div class="hud-layer" aria-hidden="true">
@@ -259,36 +254,50 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
         if (window.__hudBaseBound) return;
         window.__hudBaseBound = true;
 
+        const narrow = window.matchMedia('(max-width: 1219px)');
+        const mobile = window.matchMedia('(max-width: 860px)');
+        let railVisible = false;
         function updateRail() {
+          if (!railVisible) return;
           const fill = document.getElementById('scroll-rail-fill');
           const pctEl = document.getElementById('scroll-rail-pct');
           if (!fill || !pctEl) return;
           const doc = document.documentElement;
           const max = doc.scrollHeight - doc.clientHeight;
           const pct = max > 0 ? Math.min(100, Math.max(0, Math.round((window.scrollY / max) * 100))) : 100;
-          fill.style.height = pct + '%';
-          pctEl.textContent = String(pct).padStart(2, '0') + '%';
+          const label = String(pct).padStart(2, '0') + '%';
+          if (pctEl.textContent !== label || !fill.style.height) {
+            fill.style.height = pct + '%';
+            pctEl.textContent = label;
+          }
         }
 
+        // Read scrollHeight after layout. A synchronous read here forced the
+        // parser to lay out the whole article before it could finish the page.
+        const railObserver = new ResizeObserver(updateRail);
+        function observePage() {
+          railObserver.disconnect();
+          railVisible = !narrow.matches && !document.querySelector('.home-orbit, .gallery-workbench');
+          if (railVisible) railObserver.observe(document.body);
+        }
         window.addEventListener('scroll', updateRail, { passive: true });
         window.addEventListener('resize', updateRail, { passive: true });
-        document.addEventListener('astro:page-load', updateRail);
-        updateRail();
+        narrow.addEventListener('change', observePage);
+        document.addEventListener('astro:before-swap', () => railObserver.disconnect());
+        document.addEventListener('astro:after-swap', observePage);
+        observePage();
 
         let raf = 0;
         window.addEventListener(
           'pointermove',
           (e) => {
-            if (raf) return;
+            if (raf || mobile.matches) return;
             raf = requestAnimationFrame(() => {
               raf = 0;
               const coord = document.getElementById('hud-coord');
               if (!coord) return;
-              coord.innerHTML =
-                'X:' +
-                String(Math.round(e.clientX)).padStart(4, '0') +
-                '<span class="slash">//</span>Y:' +
-                String(Math.round(e.clientY + window.scrollY)).padStart(4, '0');
+              coord.firstChild.nodeValue = 'X:' + String(Math.round(e.clientX)).padStart(4, '0');
+              coord.lastChild.nodeValue = 'Y:' + String(Math.round(e.clientY + window.scrollY)).padStart(4, '0');
             });
           },
           { passive: true }

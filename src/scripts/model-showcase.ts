@@ -6,21 +6,13 @@ import type {
   ModelListItem,
   RawModelEntry,
 } from './live2d-player';
+import { L2D_STORAGE_KEYS } from './model-route';
 import type { SpineModelInfo } from './spine-player';
 import live2dModelsData from '../data/live2d-models.json';
 import modelIconsData from '../data/model-icons.json';
 import { formatModelResources, MODEL_RESOURCES_TITLE, type ModelResources } from '../utils/model-resources';
 
 export type ModelGroup = 'Azurlane' | 'GirlsFrontline' | 'Arknights' | 'Other';
-
-export const L2D_STORAGE_KEYS = {
-  enabled: 'l2d-enabled',
-  engine: 'l2d-active-engine',
-  live2dId: 'l2d-model-id',
-  live2dIndex: 'l2d-model-index',
-  spineIndex: 'l2d-spine-index',
-  renderSettings: 'l2d-render-settings',
-} as const;
 
 export type SharedRenderSettings = Pick<
   Live2DRenderSettings,
@@ -47,26 +39,6 @@ const cachedLive2DCatalog: ModelListItem[] = live2dEntries.map((entry, index) =>
     rotation: typeof entry.rotation === 'number' ? entry.rotation : 0,
   };
 });
-
-export function isGalleryRoute(pathname = window.location.pathname): boolean {
-  return /^\/gallery(?:\/index\.html)?\/?$/.test(pathname);
-}
-
-function isModelTool(pathname: string) {
-  return isGalleryRoute(pathname) || (import.meta.env.DEV && /^\/icon-pipeline(?:\/index\.html)?\/?$/.test(pathname));
-}
-
-// Keep the distance to the blog on each history entry, including across reloads.
-// Back/forward already restores that entry's state, so only count new entries.
-export function trackHudReturn(event: DocumentEventMap['astro:before-swap']) {
-  if (event.navigationType !== 'push' || !isModelTool(event.to.pathname)) return;
-  const previous = isModelTool(event.from.pathname) ? history.state?.hudReturnSteps : 0;
-  if (!Number.isSafeInteger(previous) || previous < 0) return;
-
-  document.addEventListener('astro:after-swap', () => {
-    history.replaceState({ ...history.state, hudReturnSteps: previous + 1 }, '');
-  }, { once: true, signal: event.signal });
-}
 
 export function readStoredIndex(key: string, maxLen?: number): number {
   const raw = Number.parseInt(localStorage.getItem(key) || '0', 10);
@@ -187,9 +159,9 @@ export function buildModelListItem(
     posterWrap.setAttribute('aria-hidden', 'true');
     const posterImg = document.createElement('img');
     posterImg.className = 'l2d-poster-img';
-    posterImg.src = `/model-icons/thumbs/${iconMeta.thumb}`;
+    posterImg.dataset.src = `/model-icons/thumbs/${iconMeta.thumb}`;
     posterImg.alt = '';
-    posterImg.loading = 'lazy';
+    posterImg.fetchPriority = 'low';
     posterImg.decoding = 'async';
     const fx = `${iconMeta.focus.x}%`;
     const fy = `${iconMeta.focus.y}%`;
@@ -211,9 +183,9 @@ export function buildModelListItem(
   if (iconMeta) {
     const avatarImg = document.createElement('img');
     avatarImg.className = 'l2d-item-avatar';
-    avatarImg.src = `/model-icons/avatars/${iconMeta.avatar}`;
+    avatarImg.dataset.src = `/model-icons/avatars/${iconMeta.avatar}`;
     avatarImg.alt = '';
-    avatarImg.loading = 'lazy';
+    avatarImg.fetchPriority = 'low';
     avatarImg.decoding = 'async';
     avatarWrap.appendChild(avatarImg);
   }
@@ -241,6 +213,38 @@ export function buildModelListItem(
   }
 
   return item;
+}
+
+// Native lazy loading still fetched dozens of icons beyond this small scroll
+// panel. Observe the actual images so the hidden view and filtered rows wait.
+export function observeModelImages(list: HTMLElement | null) {
+  if (!list) return;
+  const images = list.querySelectorAll<HTMLImageElement>('img[data-src]');
+  function reveal(image: HTMLImageElement) {
+    if (!image.dataset.src) return;
+    image.src = image.dataset.src;
+    delete image.dataset.src;
+  }
+  if (!('IntersectionObserver' in window)) {
+    images.forEach(image => {
+      image.loading = 'lazy';
+      reveal(image);
+    });
+    return;
+  }
+  // On phones the entire gallery list can be below the fold. Use the page
+  // viewport as the root and allow one row of lead time in scroll panels
+  // where scrollMargin is supported.
+  const options = { rootMargin: '48px 0px', scrollMargin: '48px 0px' };
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting || !entry.intersectionRect.height) continue;
+      observer.unobserve(entry.target);
+      reveal(entry.target as HTMLImageElement);
+    }
+  }, options);
+  images.forEach(image => observer.observe(image));
+  return observer;
 }
 
 export function renderLive2DMotionsList(

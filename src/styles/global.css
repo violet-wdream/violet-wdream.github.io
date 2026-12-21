@@ -64,7 +64,7 @@ html {
 
 body {
   margin: 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+  font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   font-size: 15px;
   line-height: 1.65;
@@ -110,7 +110,7 @@ img {
 }
 
 .font-mono {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -148,7 +148,7 @@ img {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
   font-size: 11px;
   letter-spacing: 0.6px;
   color: var(--text-muted);
@@ -199,7 +199,7 @@ img {
 }
 
 .en-sub {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.22em;
@@ -283,7 +283,7 @@ img {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
   font-size: 10.5px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -369,7 +369,7 @@ img {
   align-items: center;
   padding: 3px 9px;
   border-radius: 0;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
   font-size: 0.76rem;
   font-weight: 500;
   background-color: var(--bg-code);
@@ -510,6 +510,11 @@ img {
   background: var(--bg-code);
 }
 
+/* Until the next metadata refresh, reserve space for new remote images. */
+.prose img:not([width]):not([height]) {
+  aspect-ratio: auto 16 / 9;
+}
+
 .prose table {
   width: 100%;
   display: block;
@@ -532,7 +537,7 @@ img {
 }
 
 .prose :not(pre) > code {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.86em;
   padding: 0.16em 0.42em;
   border-radius: 0;
@@ -556,7 +561,7 @@ img {
   padding: 6px 12px;
   background: var(--bg-rail);
   border-bottom: 1px solid var(--line);
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
   font-size: 11px;
   color: var(--text-muted);
 }
@@ -608,7 +613,7 @@ img {
   margin: 0;
   padding: 14px 16px;
   overflow-x: auto;
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13.5px;
   line-height: 1.62;
 }
