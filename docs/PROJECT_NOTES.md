@@ -12,16 +12,23 @@
 
 ## Development and deployment
 
-Use Node.js 22.23.4 or later and run `npm ci`. See [.env.example](../.env.example) for local settings. Restart the dev server after changing `.env.local`.
+Use Node.js 26 LTS for parity with Pages. The project requires Node.js ≥ 22.23.4 with `--use-env-proxy` support and npm ≥ 9.6.5. See [.env.example](../.env.example) for local settings. Restart the dev server after changing `.env.local`.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Refresh local model indexes, the asset manifest and optional Bangumi data before starting Astro. Reuse a running server. |
+| `npm run setup` | On a new machine, run `npm ci --include=dev` if `node_modules/` is absent, create a missing `.env.local`, then check the environment. |
+| `npm run doctor` | Check the local environment without starting Astro, syncing data, writing settings or contacting external services. |
+| `npm run dev` | Check the environment first, then refresh model indexes, the asset manifest and optional Bangumi data before starting Astro. Reuse a running server. |
+| `npm run test:doctor` | Test startup diagnostics, setup and icon tool discovery. |
 | `npm run check` | Run Astro and TypeScript diagnostics. |
 | `npm run build` | Generate `dist/` without requiring local models. |
 | `npm run preview` | Review the build in both themes and at mobile widths. |
 
-The [Pages workflow](../.github/workflows/deploy.yml) deploys on pushes to `master` or manual runs. Set the repository variable `PUBLIC_ASSET_BASE_URL=https://cdn.wdream.site` without an `/assets` suffix.
+Fix any `[必需]` items before starting Astro. The checks cover the runtime, lockfile, installed packages, Astro command and development asset mode. Missing optional tools and settings appear under `[可选]` and do not stop startup. A local check cannot verify network access or cloud permissions. Use `npm run acg:sync` or `npm run assets:status` to test a configured service.
+
+If you need a clean install, back up `node_modules/.cache/assets-sync-state.json` if present. Run `npm ci` and restore the file to preserve the R2 sync baseline.
+
+The [Pages workflow](../.github/workflows/deploy.yml) deploys on pushes to `master` or manual runs. Set the repository variable `PUBLIC_ASSET_BASE_URL=https://cdn.wdream.site` without an `/assets` suffix. For local static previews, set it in `.env.local` before building.
 
 ## Site architecture
 
@@ -69,7 +76,9 @@ The local `/icon-pipeline#resources` panel compares manifest entries only. For a
 
 ## Icon pipeline
 
-Open `/icon-pipeline` on the dev server. Download the target models before capturing. The Python crop script requires NumPy and Pillow. SciPy is optional.
+Open `/icon-pipeline` on the dev server. Download the target models before capturing. Install NumPy and Pillow with `python -m pip install -r requirements.txt` in the Python 3 environment used for cropping. SciPy is optional.
+
+The doctor and pipeline look for Edge, Chrome or Chromium and Python on PATH and in common installation directories. To select a specific executable, set `CAPTURE_BROWSER_BIN` or `PYTHON_BIN` in `.env.local`. Shell settings take priority. The capture CLI also accepts `--edge`. Browser discovery checks the executable without launching a capture.
 
 Astro registers `src/dev/icon-pipeline.astro` and its Vite API only during `astro dev`. Static builds omit the route, gallery link and pipeline scripts.
 

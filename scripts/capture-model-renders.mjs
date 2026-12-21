@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import { createFingerprinter } from './icon-pipeline-scope.mjs';
+import { resolveCaptureBrowser } from './icon-runtime.mjs';
 import { writeCaptureFile } from './capture-files.mjs';
 import path from 'node:path';
 import http from 'node:http';
@@ -38,7 +39,6 @@ function parseArgs(argv) {
     resume: false,
     port: 0,
     cdpPort: 9233,
-    edgePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -581,6 +581,8 @@ async function waitForCdpTarget(cdpPort, timeoutMs = 15000) {
 async function main() {
   const resourceFingerprint = createFingerprinter(ROOT_DIR);
   const opts = parseArgs(process.argv.slice(2));
+  opts.edgePath ??= resolveCaptureBrowser(ROOT_DIR);
+  if (!opts.edgePath) throw new Error('未找到 Edge 或 Chrome，请在 .env.local 指定 CAPTURE_BROWSER_BIN 或传入 --edge。');
   const rawDir = path.join(opts.out, 'raw');
   const userDataDir = path.join(os.tmpdir(), `wdream-model-capture-edge-${opts.cdpPort}`);
   fs.mkdirSync(rawDir, { recursive: true });

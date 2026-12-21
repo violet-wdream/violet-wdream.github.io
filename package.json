@@ -3,8 +3,14 @@
   "type": "module",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=22.23.4",
+    "npm": ">=9.6.5"
+  },
   "scripts": {
-    "predev": "node scripts/sync-model-assets.mjs --dev && npm run assets:manifest -- --dev && npm run acg:sync -- --optional",
+    "setup": "node scripts/doctor.mjs --setup",
+    "doctor": "node scripts/doctor.mjs",
+    "predev": "node scripts/doctor.mjs && node scripts/sync-model-assets.mjs --dev && npm run assets:manifest -- --dev && npm run acg:sync -- --optional",
     "dev": "astro dev",
     "acg:sync": "node --use-env-proxy scripts/sync-bangumi.mjs",
     "anime:sync": "npm run acg:sync --",
@@ -13,6 +19,7 @@
     "assets:manifest": "node scripts/transfer-model-assets.mjs manifest",
     "assets:pull": "node scripts/transfer-model-assets.mjs pull",
     "images:sync": "node --use-env-proxy scripts/sync-post-images.mjs",
+    "test:doctor": "node --test scripts/test-doctor.mjs scripts/test-icon-runtime.mjs",
     "test:load": "node --test scripts/test-page-load.mjs",
     "build": "astro build",
     "preview": "astro preview",

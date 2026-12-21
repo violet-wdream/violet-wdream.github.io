@@ -1,10 +1,11 @@
 import { createFingerprinter, planBatch } from './icon-pipeline-scope.mjs';
+import { probePython } from './icon-runtime.mjs';
 import { readResourceReport } from './pipeline-resource-report.mjs';
 import { createUsageReader } from './r2-usage.mjs';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -57,66 +58,13 @@ function safeReadJson(filePath, fallback = null) {
   }
 }
 
-function buildPythonEnv(exePath, baseEnv = process.env) {
-  const env = { ...baseEnv };
-  if (process.platform !== 'win32' || !path.isAbsolute(exePath)) {
-    return env;
+async function resolvePythonRuntime(root) {
+  const runtime = await probePython(root);
+  if (!runtime.available) throw new Error('无法启动 Python 3，请检查 PYTHON_BIN 并运行 npm run doctor。');
+  if (runtime.missing.length) {
+    throw new Error(`无法导入 ${runtime.missing.join(', ')}，请在对应的 Python 环境运行 python -m pip install -r requirements.txt。`);
   }
-  const exeDir = path.dirname(exePath);
-  const extraDirs = [
-    exeDir,
-    path.join(exeDir, 'Library', 'mingw-w64', 'bin'),
-    path.join(exeDir, 'Library', 'usr', 'bin'),
-    path.join(exeDir, 'Library', 'bin'),
-    path.join(exeDir, 'Scripts'),
-    path.join(exeDir, 'DLLs'),
-  ].filter((dir) => fs.existsSync(dir));
-
-  const rawPath = baseEnv.Path || baseEnv.PATH || '';
-  const seen = new Set();
-  const merged = [];
-  for (const dir of [...extraDirs, ...rawPath.split(';')]) {
-    const trimmed = dir.trim();
-    if (!trimmed) continue;
-    const key = trimmed.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    merged.push(trimmed);
-  }
-  delete env.PATH;
-  delete env.Path;
-  env.Path = merged.join(';');
-  return env;
-}
-
-function resolvePythonRuntime(preferredBin = process.env.PYTHON_BIN) {
-  const candidates = [];
-  if (preferredBin) {
-    candidates.push(preferredBin);
-  } else if (process.platform === 'win32') {
-    const res = spawnSync('where.exe', ['python'], { encoding: 'utf8', windowsHide: true });
-    if (res.status === 0 && res.stdout) {
-      for (const line of res.stdout.split(/\r?\n/)) {
-        const trimmed = line.trim();
-        if (!trimmed || /\\WindowsApps\\python\.exe$/i.test(trimmed)) continue;
-        candidates.push(trimmed);
-      }
-    }
-  }
-  if (!candidates.length) candidates.push('python');
-
-  for (const cand of candidates) {
-    const env = buildPythonEnv(cand);
-    const probe = spawnSync(cand, ['-c', 'import numpy, PIL.Image'], {
-      env,
-      encoding: 'utf8',
-      windowsHide: true,
-    });
-    if (probe.status === 0) {
-      return { command: cand, env };
-    }
-  }
-  return { command: candidates[0], env: buildPythonEnv(candidates[0]) };
+  return runtime;
 }
 
 export function iconPipelineDevPlugin(rootDir = process.cwd()) {
@@ -236,13 +184,23 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
       lastJob.status = 'error';
       lastJob.finishedAt = new Date().toISOString();
     });
-    child.on('close', (code, signal) => {
+    child.on('close', async (code, signal) => {
       if (activeChild !== child) return;
-      activeChild = null;
       if (next && code === 0 && !signal && lastJob.status === 'running') {
-        startProcess('generate', next.command, next.args, targetTotal, next.env, null, lastJob);
-        return;
+        try {
+          // Reserve the job slot while probing, and honor a stop during the probe.
+          const runtime = await resolvePythonRuntime(rootDir);
+          if (lastJob.status === 'running') {
+            activeChild = null;
+            startProcess('generate', runtime.command, next.args, targetTotal, runtime.env, null, lastJob);
+            return;
+          }
+        } catch (err) {
+          appendLog('[error] ' + err.message);
+          if (lastJob.status === 'running') lastJob.status = 'error';
+        }
       }
+      activeChild = null;
       lastJob.exitCode = code;
       lastJob.finishedAt = new Date().toISOString();
       if (lastJob.status === 'running') {
@@ -414,7 +372,7 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
             if (body.resume !== false) args.push('--resume');
             const generate = buildGenerateArgs(body, selected, scope, 'generate');
             const next = {
-              ...resolvePythonRuntime(), args: generate,
+              args: generate,
               batch: { scope, thresholds: { high: Number(body.highThreshold ?? 0.78), medium: Number(body.mediumThreshold ?? 0.48) } },
             };
             const started = startProcess('capture', process.execPath, args, selected.length, process.env, next);
@@ -429,6 +387,7 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
             const body = await readJsonBody(req);
             if (body.stage !== 'finalize') throw new Error('请从第 1 步启动截图与裁剪。');
             if (activeChild) return sendJson(res, 409, { error: '请等待当前任务结束。' });
+            const runtime = await resolvePythonRuntime(rootDir);
             const batch = checkedBatch(body);
             const models = catalog();
             const fingerprint = createFingerprinter(rootDir);
@@ -442,7 +401,6 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
             const args = buildGenerateArgs({
               highThreshold: batch.thresholds.high, mediumThreshold: batch.thresholds.medium,
             }, selected, batch.scope, 'finalize');
-            const runtime = resolvePythonRuntime();
             const started = startProcess('finalize', runtime.command, args, selected.length, runtime.env);
             return sendJson(res, started.ok ? 200 : 409, started);
           } catch (err) {
