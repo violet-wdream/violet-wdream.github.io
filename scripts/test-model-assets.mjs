@@ -58,13 +58,18 @@ async function listen(t, handler) {
 
 test('dev modes serve local and missing assets without forwarding credentials', async t => {
   const { root, write } = fixture(t);
-  let requests = 0;
+  const seen = [];
   const cdn = await listen(t, (req, res) => {
-    requests++;
+    seen.push(req.url);
     assert.equal(req.headers.cookie, undefined);
     assert.equal(req.headers.authorization, undefined);
-    if (req.url.includes('absent')) res.statusCode = 404;
-    res.end(req.url);
+    res.setHeader('Content-Type', 'application/octet-stream');
+    if (req.url.includes('absent')) {
+      res.statusCode = 404;
+      res.end('not found');
+      return;
+    }
+    res.end('cdn-asset');
   });
   const start = async mode => {
     let handler;
@@ -77,15 +82,16 @@ test('dev modes serve local and missing assets without forwarding credentials', 
   const auto = await start();
   const file = '/l2d/A/model.json';
   const response = await fetch(auto + file + '?v=123', { headers: { cookie: 'x', authorization: 'secret' } });
-  assert.equal(await response.text(), '/assets' + file);
+  assert.equal(await response.text(), 'cdn-asset');
   assert.equal(response.headers.get('x-asset-source'), 'cdn');
+  assert.deepEqual(seen, ['/assets' + file]);
   write('assets' + file, 'local');
   assert.equal(await (await fetch(auto + file)).text(), 'local');
   assert.equal((await fetch(auto + '/spine/A/absent.png')).status, 404);
   assert.equal((await fetch(auto + '/l2d/A/%2e%2e%2fsecret.json')).status, 404);
   assert.equal((await fetch(await start('local') + '/spine/A/test.atlas')).status, 404);
   assert.equal((await fetch(await start('remote') + file, { method: 'HEAD' })).headers.get('x-asset-source'), 'cdn');
-  assert.equal(requests, 3);
+  assert.deepEqual(seen, ['/assets' + file, '/assets/spine/A/absent.png', '/assets' + file]);
 });
 
 test('partial checkout preserves missing metadata and still discovers a new model', t => {
