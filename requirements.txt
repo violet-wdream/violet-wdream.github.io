@@ -1,0 +1,3 @@
+# Local icon cropping only. SciPy is optional.
+numpy
+Pillow>=9.1.0
