@@ -24,7 +24,7 @@ Keep `AGENTS.md` in English.
 
 ## Windows execution
 
-- **Shell and working directory.** Run commands from the repository root using `C:\Program Files\PowerShell\7\pwsh.exe -NoProfile -NonInteractive`. Never hardcode versioned Codex runtime paths.
+- **Shell and working directory.** Run commands from the repository root using `pwsh -NoProfile -NonInteractive`. Never hardcode versioned Codex runtime paths.
 - **Permissions and retries.** Prefer sandboxed execution. Request elevation only when necessary. After a timeout or disconnect, check running processes, files, and Git state before retrying to avoid duplicate commits, pushes, or services.
 - **Development server.** Before starting a server, check `http://localhost:4321/__api/icon-pipeline/status` or use the actual port from the logs. Reuse the running instance. Avoid duplicate `predev` hooks and concurrent screenshot writes to the same cache.
 - **Screenshots.** If a write fails, preserve `captures.json`, temporary files, and raw screenshots. Reuse unchanged raw captures on retry.
