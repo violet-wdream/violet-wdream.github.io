@@ -81,167 +81,9 @@ import ModelGroupSelect from './ModelGroupSelect.astro';
     L2D <span class="slash">//</span> DOCKED
   </button>
 
-  <div id="l2d-picker" class="l2d-picker" role="dialog" aria-label="选择模型" hidden>
-    <div class="l2d-picker-head">
-      <span class="en-sub">MODELS<span class="slash">//</span><span id="l2d-total-count">000</span></span>
-      <button type="button" id="l2d-picker-close" class="l2d-btn l2d-btn-icon font-mono" aria-label="关闭模型列表">×</button>
-    </div>
-    <div class="l2d-seg-group l2d-seg-2" role="tablist" aria-label="模型引擎分组">
-      <button type="button" class="l2d-seg-btn font-mono is-active" data-l2d-tab="live2d" role="tab" aria-selected="true">
-        LIVE2D // <span id="l2d-count-live2d">000</span>
-      </button>
-      <button type="button" class="l2d-seg-btn font-mono" data-l2d-tab="spine" role="tab" aria-selected="false">
-        SPINE // <span id="l2d-count-spine">000</span>
-      </button>
-    </div>
+  <template id="l2d-group-template">
     <ModelGroupSelect id="l2d-group" />
-    <input
-      type="search"
-      id="l2d-search"
-      class="l2d-search font-mono"
-      placeholder="搜索名称 / ID / 版本..."
-      autocomplete="off"
-    />
-    <div id="l2d-list" class="l2d-list" role="listbox" aria-label="模型列表"></div>
-  </div>
-
-  <div id="l2d-motion-panel" class="l2d-picker l2d-motion-panel" role="dialog" aria-label="选择动作与表情" hidden>
-    <div class="l2d-picker-head">
-      <span class="en-sub"><span id="l2d-motion-heading">MOTIONS</span><span class="slash">//</span><span id="l2d-motion-count">00</span></span>
-      <div class="l2d-picker-actions">
-        <button type="button" id="l2d-motion-random" class="l2d-btn font-mono" title="随机播放动作">RANDOM</button>
-        <button type="button" id="l2d-motion-close" class="l2d-btn l2d-btn-icon font-mono" aria-label="关闭动作列表">×</button>
-      </div>
-    </div>
-    <div id="l2d-motion-list" class="l2d-list l2d-motion-list" role="listbox" aria-label="动作与表情列表"></div>
-  </div>
-
-  <div id="l2d-settings-panel" class="l2d-picker l2d-settings-panel" role="dialog" aria-label="渲染设置" hidden>
-    <div class="l2d-picker-head">
-      <span class="en-sub">RENDER<span class="slash">//</span>CFG</span>
-      <div class="l2d-picker-actions">
-        <button type="button" id="l2d-settings-reset" class="l2d-btn font-mono" title="恢复默认设置">DEFAULT</button>
-        <button type="button" id="l2d-settings-close" class="l2d-btn l2d-btn-icon font-mono" aria-label="关闭渲染设置">×</button>
-      </div>
-    </div>
-
-    <div class="l2d-settings-body">
-      <div class="l2d-setting-row" data-cfg-scope="live2d">
-        <span class="l2d-setting-label font-mono"><span>PRESET</span><span class="l2d-setting-zh">画质预设</span></span>
-        <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="预设画质">
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-preset="eco">ECO</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-preset="balanced">BALANCED</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-preset="high">HIGH</button>
-        </div>
-      </div>
-
-      <div class="l2d-setting-row">
-        <span class="l2d-setting-label font-mono"><span>STAGE SIZE</span><span class="l2d-setting-zh">画幅大小</span></span>
-        <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="画幅大小">
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-stage="sm">S</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-stage="md">M</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-stage="lg">L</button>
-        </div>
-      </div>
-
-      <div class="l2d-setting-row" data-cfg-scope="live2d">
-        <span class="l2d-setting-label font-mono"><span>MOUSE FOLLOW</span><span class="l2d-setting-zh">鼠标跟随</span></span>
-        <div class="l2d-seg-group l2d-seg-2" role="group" aria-label="鼠标跟随">
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-follow="0">OFF</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-follow="1">ON</button>
-        </div>
-      </div>
-
-      <div class="l2d-setting-row" data-cfg-scope="live2d">
-        <span class="l2d-setting-label font-mono"><span>HIT AREA</span><span class="l2d-setting-zh">点击区域</span></span>
-        <div class="l2d-seg-group l2d-seg-2" role="group" aria-label="显示点击区域">
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-hitarea="0">OFF</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-hitarea="1">ON</button>
-        </div>
-      </div>
-
-      <div class="l2d-setting-row" data-cfg-scope="live2d">
-        <span class="l2d-setting-label font-mono"><span>TEXTURE LOD</span><span class="l2d-setting-zh">贴图压缩</span></span>
-        <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="贴图压缩等级">
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-lod="quarter">1/4</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-lod="half">1/2</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-lod="full">FULL</button>
-        </div>
-      </div>
-
-      <div class="l2d-setting-row" data-cfg-scope="live2d">
-        <span class="l2d-setting-label font-mono"><span>ANISOTROPY</span><span class="l2d-setting-zh">各向异性过滤</span></span>
-        <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="各向异性过滤">
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aniso="1">OFF</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aniso="2">2X</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aniso="4">4X</button>
-        </div>
-      </div>
-
-      <div class="l2d-setting-row" data-cfg-scope="spine" hidden>
-        <span class="l2d-setting-label font-mono"><span>SPEED</span><span class="l2d-setting-zh">播放倍速</span></span>
-        <div class="l2d-seg-group l2d-seg-4" role="group" aria-label="Spine 播放倍速">
-          <button type="button" class="l2d-seg-btn font-mono" data-spine-speed="0.5">0.5x</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-spine-speed="1">1.0x</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-spine-speed="1.5">1.5x</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-spine-speed="2">2.0x</button>
-        </div>
-      </div>
-
-      <div class="l2d-setting-row" data-cfg-scope="spine" hidden>
-        <span class="l2d-setting-label font-mono"><span>LOOP</span><span class="l2d-setting-zh">循环播放</span></span>
-        <div class="l2d-seg-group l2d-seg-2" role="group" aria-label="循环播放">
-          <button type="button" class="l2d-seg-btn font-mono" data-spine-loop="0">OFF</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-spine-loop="1">ON</button>
-        </div>
-      </div>
-
-      <div class="l2d-setting-row" data-cfg-scope="spine" hidden>
-        <span class="l2d-setting-label font-mono"><span>PMA</span><span class="l2d-setting-zh">预乘透明</span></span>
-        <div class="l2d-seg-group l2d-seg-2" role="group" aria-label="预乘 Alpha">
-          <button type="button" class="l2d-seg-btn font-mono" data-spine-pma="0">OFF</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-spine-pma="1">ON</button>
-        </div>
-      </div>
-
-      <div class="l2d-setting-row" data-cfg-scope="spine" hidden>
-        <span class="l2d-setting-label font-mono"><span>MIX TIME</span><span class="l2d-setting-zh">动作融合</span></span>
-        <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="动作混合时间">
-          <button type="button" class="l2d-seg-btn font-mono" data-spine-mix="0">0s</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-spine-mix="0.2">0.2s</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-spine-mix="0.4">0.4s</button>
-        </div>
-      </div>
-
-      <div class="l2d-setting-row" id="l2d-spine-bg-row" data-cfg-scope="spine" hidden>
-        <span class="l2d-setting-label font-mono"><span>BACKGROUND</span><span class="l2d-setting-zh">背景图层</span></span>
-        <div class="l2d-seg-group l2d-seg-2" role="group" aria-label="显示背景图">
-          <button type="button" class="l2d-seg-btn font-mono" data-spine-bg="0">OFF</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-spine-bg="1">ON</button>
-        </div>
-      </div>
-
-      <div class="l2d-setting-row">
-        <span class="l2d-setting-label font-mono"><span>RENDER SCALE</span><span class="l2d-setting-zh">渲染倍率</span></span>
-        <div class="l2d-seg-group l2d-seg-3" role="group" aria-label="画布渲染倍率">
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-scale="1">1.0x</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-scale="1.5">1.5x</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-scale="2">2.0x</button>
-        </div>
-      </div>
-
-      <div class="l2d-setting-row">
-        <span class="l2d-setting-label font-mono"><span>ANTIALIAS</span><span class="l2d-setting-zh">边缘抗锯齿</span></span>
-        <div class="l2d-seg-group l2d-seg-2" role="group" aria-label="WebGL 抗锯齿">
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aa="0">OFF</button>
-          <button type="button" class="l2d-seg-btn font-mono" data-l2d-aa="1">ON</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="l2d-render-stats" class="l2d-render-stats font-mono">CANVAS ---×--- // LOD 1/2</div>
-  </div>
-
+  </template>
   <div id="l2d-toast" class="l2d-toast" hidden></div>
 </div>
 
@@ -269,10 +111,8 @@ import ModelGroupSelect from './ModelGroupSelect.astro';
   .l2d-stage-wrap[hidden],
   .l2d-canvas-host[hidden],
   .l2d-loading[hidden],
-  .l2d-btn[hidden],
+  :global(.l2d-root .l2d-btn[hidden]),
   .l2d-dock-pill[hidden],
-  .l2d-picker[hidden],
-  .l2d-setting-row[hidden],
   .l2d-toast[hidden],
   :global(.l2d-item[hidden]) {
     display: none !important;
@@ -383,7 +223,8 @@ import ModelGroupSelect from './ModelGroupSelect.astro';
     pointer-events: auto;
   }
 
-  .l2d-btn {
+  /* Panel buttons are inserted on demand, outside Astro's scoped markup. */
+  :global(.l2d-root .l2d-btn) {
     --cut: 5px;
     --frame: var(--line);
     height: 28px;
@@ -418,7 +259,7 @@ import ModelGroupSelect from './ModelGroupSelect.astro';
     transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
   }
 
-  .l2d-btn:hover {
+  :global(.l2d-root .l2d-btn:hover) {
     --frame: var(--text);
     border-color: var(--frame);
     background-color: var(--text);
@@ -458,7 +299,7 @@ import ModelGroupSelect from './ModelGroupSelect.astro';
     color: var(--bg);
   }
 
-  .l2d-btn-icon {
+  :global(.l2d-root .l2d-btn-icon) {
     width: 28px;
     padding: 0;
     justify-content: center;
@@ -469,12 +310,12 @@ import ModelGroupSelect from './ModelGroupSelect.astro';
     gap: 3px;
   }
 
-  .l2d-root[data-stage-size='sm'] .l2d-btn {
+  .l2d-root[data-stage-size='sm'] :global(.l2d-btn) {
     padding: 0 5px;
     font-size: 9.5px;
   }
 
-  .l2d-root[data-stage-size='sm'] .l2d-btn-icon {
+  .l2d-root[data-stage-size='sm'] :global(.l2d-btn-icon) {
     width: 24px;
     padding: 0;
   }
@@ -523,305 +364,6 @@ import ModelGroupSelect from './ModelGroupSelect.astro';
     color: var(--bg);
   }
 
-  .l2d-picker {
-    --cut: 10px;
-    --frame: var(--line-hover);
-    position: fixed;
-    right: calc(20px + var(--l2d-w) + 12px);
-    bottom: 14px;
-    width: 284px;
-    max-height: min(470px, calc(100vh - 80px));
-    padding: 10px;
-    border-radius: 0;
-    border: 1px solid var(--frame);
-    background-color: var(--bg-card);
-    background-image:
-      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px)),
-      linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px));
-    background-size: var(--cut) var(--cut);
-    background-position: top right, bottom left;
-    background-repeat: no-repeat;
-    background-origin: border-box;
-    clip-path: polygon(
-      0 0,
-      calc(100% - var(--cut)) 0,
-      100% var(--cut),
-      100% 100%,
-      var(--cut) 100%,
-      0 calc(100% - var(--cut))
-    );
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    pointer-events: auto;
-    box-shadow: none;
-  }
-
-  .l2d-picker-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .l2d-picker-actions {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .l2d-settings-body {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    overflow-y: auto;
-  }
-
-  .l2d-setting-row {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .l2d-setting-label {
-    color: var(--text-muted);
-    font-size: 9.5px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .l2d-setting-zh {
-    font-family: var(--font-sans);
-    font-size: 10px;
-    font-weight: 400;
-    letter-spacing: 0;
-    color: var(--text-muted);
-    opacity: 0.85;
-  }
-
-  .l2d-seg-group {
-    display: grid;
-    gap: 3px;
-  }
-
-  .l2d-seg-3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .l2d-seg-4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .l2d-seg-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .l2d-seg-btn {
-    height: 26px;
-    padding: 0 4px;
-    border-radius: 0;
-    border: 1px solid var(--line);
-    background-color: var(--bg-code);
-    color: var(--text-secondary);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    font-variant-numeric: tabular-nums;
-    cursor: pointer;
-    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
-  }
-
-  .l2d-seg-btn:hover {
-    border-color: var(--text);
-    background-color: var(--text);
-    color: var(--bg);
-  }
-
-  .l2d-seg-btn.is-active {
-    border-color: var(--accent-line);
-    background-color: var(--accent);
-    color: var(--accent-fg);
-  }
-
-  .l2d-render-stats {
-    padding-top: 6px;
-    border-top: 1px solid var(--line);
-    color: var(--text-muted);
-    font-size: 9.5px;
-    letter-spacing: 0.1em;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .l2d-search {
-    width: 100%;
-    height: 30px;
-    padding: 0 9px;
-    border-radius: 0;
-    border: 1px solid var(--line);
-    background-color: var(--bg-code);
-    color: var(--text);
-    font-size: 12px;
-    outline: none;
-  }
-
-  .l2d-search:focus {
-    border-color: var(--accent-line);
-  }
-
-  .l2d-list {
-    overflow-y: auto;
-    max-height: 250px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  :global(.l2d-item) {
-    width: 100%;
-    padding: 5px 8px;
-    border: 0;
-    border-left: 3px solid transparent;
-    border-radius: 0;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 12px;
-    display: grid;
-    grid-template-columns: 26px 36px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 8px;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 0.12s ease, color 0.12s ease;
-  }
-
-  :global(.l2d-item-avatar-wrap) {
-    width: 36px;
-    height: 36px;
-    border: 1px solid var(--line);
-    background-color: var(--bg-code);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    flex-shrink: 0;
-  }
-
-  :global(.l2d-item-avatar) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-
-  :global(.l2d-item:hover .l2d-item-avatar-wrap) {
-    border-color: var(--bg);
-    background-color: #141414;
-  }
-
-  :global(.l2d-item.is-active .l2d-item-avatar-wrap) {
-    border-color: var(--accent-line);
-  }
-
-  :global(.l2d-item:hover) {
-    background-color: var(--text);
-    color: var(--bg);
-  }
-
-  :global(.l2d-item.is-active) {
-    border-left-color: var(--accent-line);
-    background-color: var(--bg-code);
-    color: var(--text);
-    font-weight: 600;
-  }
-
-  :global(.l2d-item-idx) {
-    font-size: 10.5px;
-    color: var(--text-muted);
-  }
-
-  :global(.l2d-item-name) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  :global(.l2d-item-ver) {
-    font-size: 9.5px;
-    padding: 1px 4px;
-    border: 1px solid var(--line);
-    color: var(--text-muted);
-  }
-
-  :global(.l2d-item:hover .l2d-item-idx),
-  :global(.l2d-item:hover .l2d-item-ver) {
-    color: var(--bg);
-    border-color: var(--bg);
-  }
-
-  :global(.l2d-group-head) {
-    margin-top: 6px;
-    padding: 4px 6px 3px;
-    border-bottom: 1px solid var(--line);
-    color: var(--text-muted);
-    font-size: 9.5px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-variant-numeric: tabular-nums;
-  }
-
-  :global(.l2d-group-head:first-child) {
-    margin-top: 0;
-  }
-
-  :global(.l2d-motion-item),
-  :global(.l2d-expr-item),
-  :global(.l2d-spine-skin-item) {
-    width: 100%;
-    padding: 5px 8px;
-    border: 0;
-    border-left: 3px solid transparent;
-    border-radius: 0;
-    background-color: transparent;
-    color: var(--text-secondary);
-    font-size: 11.5px;
-    display: grid;
-    grid-template-columns: 26px minmax(0, 1fr);
-    align-items: center;
-    gap: 6px;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 0.12s ease, color 0.12s ease;
-  }
-
-  :global(.l2d-motion-item:hover),
-  :global(.l2d-expr-item:hover),
-  :global(.l2d-spine-skin-item:hover) {
-    background-color: var(--text);
-    color: var(--bg);
-  }
-
-  :global(.l2d-motion-item:hover .l2d-item-idx),
-  :global(.l2d-expr-item:hover .l2d-item-idx),
-  :global(.l2d-spine-skin-item:hover .l2d-item-idx) {
-    color: var(--bg);
-  }
-
-  :global(.l2d-motion-item.is-active),
-  :global(.l2d-expr-item.is-active),
-  :global(.l2d-spine-skin-item.is-active) {
-    border-left-color: var(--accent-line);
-    background-color: var(--bg-code);
-    color: var(--text);
-    font-weight: 600;
-  }
-
   .l2d-toast {
     position: fixed;
     right: 20px;
@@ -862,24 +404,9 @@ import ModelGroupSelect from './ModelGroupSelect.astro';
       height: var(--l2d-h);
     }
 
-    .l2d-picker {
-      right: 10px;
-      bottom: calc(10px + var(--l2d-h) + 8px);
-      width: 260px;
-      max-width: calc(100vw - 20px);
-      max-height: min(280px, calc(100vh - var(--l2d-h) - 56px));
-    }
-
     .l2d-dock-pill {
       right: 10px;
       bottom: 10px;
-    }
-  }
-
-  @media (max-width: 720px) and (max-height: 580px) {
-    .l2d-picker {
-      bottom: 46px;
-      max-height: 220px;
     }
   }
 </style>

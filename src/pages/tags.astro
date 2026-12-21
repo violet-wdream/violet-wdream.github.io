@@ -182,8 +182,10 @@ const tagEntries = getTagMap(posts);
           const tag = btn.getAttribute('data-tag-filter') || '';
           applyFilter(tag);
           const url = new URL(location.href);
+          const resetFromHash = !tag && !!url.hash;
           url.hash = tag ? encodeURIComponent(tag) : '';
           history.replaceState(history.state, '', url);
+          if (resetFromHash) window.scrollTo({ top: 0, behavior: 'instant' });
         });
       });
 

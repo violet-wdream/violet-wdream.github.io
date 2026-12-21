@@ -12,6 +12,86 @@ type EngineModule = typeof import('untitled-pixi-live2d-engine');
 const textureUsers = new Map<string, number>();
 const releaseTextures = new WeakMap<Live2DModelType, () => void>();
 
+// The engine releases its mesh and Pixi owns the shared costume textures.
+// These extra GL objects belong to one model and disappear from the SDK's
+// lookup tables on destroy, so release them before destroying the model.
+type MaskVector<T> = { getSize(): number; at(index: number): T };
+
+function releaseModelGL(model: Live2DModelType) {
+  const internal = model.internalModel as unknown as {
+    renderer?: {
+      _clippingManager?: {
+        gl?: WebGLRenderingContext;
+        _maskRenderTextures?: MaskVector<WebGLFramebuffer>;
+        _maskColorBuffers?: MaskVector<WebGLTexture>;
+      };
+    };
+    coreModel?: {
+      drawParamWebGL?: {
+        gl?: WebGLRenderingContext;
+        glno?: number;
+        shaderProgram?: WebGLProgram;
+        shaderProgramOff?: WebGLProgram;
+        disposeShader?(): void;
+      };
+      getModelContext?(): { clipManager?: { curFrameNo?: number } };
+    };
+  };
+  const masks = internal?.renderer?._clippingManager;
+  if (masks?.gl && !masks.gl.isContextLost()) {
+    const frames = masks._maskRenderTextures;
+    const colors = masks._maskColorBuffers;
+    if (frames) {
+      for (let i = 0; i < frames.getSize(); i++) masks.gl.deleteFramebuffer(frames.at(i));
+    }
+    if (colors) {
+      for (let i = 0; i < colors.getSize(); i++) masks.gl.deleteTexture(colors.at(i));
+    }
+  }
+
+  // Cubism 2 keeps its mask in a global slot. The widget and gallery can
+  // both be alive. Never use the SDK's global reset or touch another slot.
+  const draw = internal?.coreModel?.drawParamWebGL;
+  if (!draw?.gl) return;
+  const gl = draw.gl;
+  const slot = internal.coreModel?.getModelContext?.()?.clipManager?.curFrameNo ?? draw.glno;
+  const sdk = (window as unknown as { Live2D?: {
+    frameBuffers?: Record<number, {
+      framebuffer?: WebGLFramebuffer;
+      renderbuffer?: WebGLRenderbuffer;
+      texture?: WebGLTexture;
+      colorBuffer?: WebGLTexture;
+    }>;
+    glContext?: Record<number, WebGLRenderingContext>;
+  } }).Live2D;
+  if (typeof slot === 'number' && slot > 0 && sdk?.frameBuffers && (!sdk.glContext?.[slot] || sdk.glContext[slot] === gl)) {
+    const mask = sdk.frameBuffers[slot];
+    if (mask && !gl.isContextLost()) {
+      if (mask.framebuffer) gl.deleteFramebuffer(mask.framebuffer);
+      if (mask.renderbuffer) gl.deleteRenderbuffer(mask.renderbuffer);
+      gl.deleteTexture(mask.texture ?? mask.colorBuffer ?? null);
+    }
+    delete sdk.frameBuffers[slot];
+    if (sdk.glContext) delete sdk.glContext[slot];
+  }
+  if (gl.isContextLost()) return;
+  // Cubism 3 snapshots the previously bound program and restores it after
+  // drawing. Do not leave it pointing at a retired Cubism 2 shader.
+  const current = gl.getParameter(gl.CURRENT_PROGRAM);
+  if (current && (current === draw.shaderProgram || current === draw.shaderProgramOff)) {
+    gl.useProgram(null);
+  }
+  // The minified Cubism 2 build gives its three private buffers unstable
+  // names. Only inspect direct fields, never the array of Pixi textures.
+  for (const resource of Object.values<unknown>(draw)) {
+    // WebGL interface constructors are not always exposed by the host.
+    const type = Object.prototype.toString.call(resource);
+    if (type === '[object WebGLBuffer]') gl.deleteBuffer(resource as WebGLBuffer);
+    if (type === '[object WebGLShader]') gl.deleteShader(resource as WebGLShader);
+  }
+  draw.disposeShader?.();
+}
+
 function retainTextures(source: Awaited<ReturnType<typeof modelSource>>) {
   const paths: string[] = source.FileReferences?.Textures ?? source.textures ?? [];
   const base = new URL(source.url, location.href);
@@ -455,33 +535,9 @@ export class Live2DPlayer {
   private disposeModel(model: Live2DModelType | null): void {
     if (!model) return;
     try {
-      const internal = model.internalModel as unknown as {
-        coreModel?: {
-          drawParamWebGL?: { gl?: WebGLRenderingContext; glno?: number };
-          getModelContext?: () => { clipManager?: { curFrameNo?: number } };
-        };
-      };
-      const frameNo =
-        internal?.coreModel?.getModelContext?.()?.clipManager?.curFrameNo ??
-        internal?.coreModel?.drawParamWebGL?.glno;
-      const gl = internal?.coreModel?.drawParamWebGL?.gl;
-      const live2dGlobal = (window as unknown as {
-        Live2D?: {
-          frameBuffers?: Record<number, { framebuffer?: WebGLFramebuffer; colorBuffer?: WebGLTexture } | undefined>;
-          glContext?: Record<number, unknown>;
-        };
-      }).Live2D;
-      if (typeof frameNo === 'number' && frameNo > 0 && live2dGlobal?.frameBuffers) {
-        const entry = live2dGlobal.frameBuffers[frameNo];
-        if (entry && gl && !gl.isContextLost?.()) {
-          if (entry.framebuffer) gl.deleteFramebuffer(entry.framebuffer);
-          if (entry.colorBuffer) gl.deleteTexture(entry.colorBuffer);
-        }
-        delete live2dGlobal.frameBuffers[frameNo];
-        if (live2dGlobal.glContext) delete live2dGlobal.glContext[frameNo];
-      }
-    } catch {
-      // 忽略清理异常
+      releaseModelGL(model);
+    } catch (error) {
+      console.warn('释放模型绘制资源失败', error);
     }
     try {
       model.parent?.removeChild(model);
@@ -819,6 +875,14 @@ export class Live2DPlayer {
     return !!this.pending;
   }
 
+  // A docked player only pauses. Changing engines also invalidates the load,
+  // so late completions cannot replace the last visible model or its saved ID.
+  suspend() {
+    this.setActive(false);
+    this.loadSeq++;
+    this.pending = undefined;
+  }
+
   loadModel(index: number, costumeIndex = 0, preserveTransform = false) {
     if (!preserveTransform && this.pending?.index === index && this.pending.costume === costumeIndex) {
       return this.pending.result;
@@ -847,8 +911,8 @@ export class Live2DPlayer {
 
     try {
       const engine = engineMod ?? (await ensureRuntimesLoaded());
-      const source = await modelSource(url);
-      if (seq !== this.loadSeq || this.destroyed || !this.app) return null;
+      const source = await modelSource(url, () => seq === this.loadSeq && !this.destroyed);
+      if (!source || seq !== this.loadSeq || this.destroyed || !this.app) return null;
       const release = retainTextures(source);
       const model = await engine.Live2DModel.from(source, {
         textureOptions: this.getTextureOptions(),
@@ -1121,6 +1185,7 @@ export class Live2DPlayer {
     if (this.destroyed) return;
     this.destroyed = true;
     this.loadSeq++;
+    this.pending = undefined;
     if (this.focusRaf) cancelAnimationFrame(this.focusRaf);
     this.resizeObserver?.disconnect();
     if (this.windowBound) {

@@ -232,13 +232,17 @@ export function observeModelImages(list: HTMLElement | null) {
     });
     return;
   }
+  // On phones the entire gallery list can be below the fold. Use the page
+  // viewport as the root and allow one row of lead time in scroll panels
+  // where scrollMargin is supported.
+  const options = { rootMargin: '48px 0px', scrollMargin: '48px 0px' };
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (!entry.isIntersecting || !entry.intersectionRect.height) continue;
       observer.unobserve(entry.target);
       reveal(entry.target as HTMLImageElement);
     }
-  }, { root: list, rootMargin: '48px 0px' });
+  }, options);
   images.forEach(image => observer.observe(image));
   return observer;
 }

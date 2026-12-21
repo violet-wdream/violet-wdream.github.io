@@ -1,3 +1,6 @@
+import panels from '../components/live2d-panels.html?raw';
+import panelStyles from '../styles/live2d-panels.css?inline';
+import catalogStyles from '../styles/model-catalog.css?inline';
 import { isGalleryRoute, L2D_STORAGE_KEYS } from './model-route';
 import { prepareLive2D } from './live2d-resources';
 import { navigate } from 'astro:transitions/client';
@@ -37,7 +40,21 @@ const SPINE_INDEX_STORAGE_KEY = L2D_STORAGE_KEYS.spineIndex;
 const spineEntries = spineModelsData as SpineModelEntry[];
 const win = window as unknown as Record<string, unknown>;
 
+// Static, first-party controls travel with the opt-in module. Keep the styles
+// in the persisted root so ClientRouter head swaps cannot drop them.
+function installPanels() {
+  const slot = document.querySelector<HTMLTemplateElement>('#l2d-group-template');
+  if (!slot) return;
+  const template = document.createElement('template');
+  template.innerHTML = panels;
+  template.content.querySelector('[data-widget-group]')!.replaceWith(slot.content);
+  const style = document.createElement('style');
+  style.textContent = catalogStyles + panelStyles;
+  slot.replaceWith(style, template.content);
+}
+
 export function mountWidget() {
+  installPanels();
   let player: Live2DPlayer | null = null;
   let initPromise: Promise<Live2DPlayer> | null = null;
   let spinePlayer: SpinePlayer | null = null;
@@ -509,10 +526,10 @@ export function mountWidget() {
     const request = ++selection;
     activeEngine = 'live2d';
     localStorage.setItem(ENGINE_STORAGE_KEY, 'live2d');
-    spinePlayer?.setActive(false);
+    spinePlayer?.suspend();
     updateStageHosts();
     syncSettingsScope();
-    if (!player) prepareLive2D(live2dEntries[index], assetBase);
+    if (!player) prepareLive2D(live2dEntries[index], assetBase, () => request === selection && active && !isGalleryRoute());
     const l2d = await ensurePlayer();
     if (request !== selection || !active || isGalleryRoute()) return;
     const info = l2d.getModelInfo();
@@ -528,7 +545,7 @@ export function mountWidget() {
     activeEngine = 'spine';
     localStorage.setItem(ENGINE_STORAGE_KEY, 'spine');
     localStorage.setItem(SPINE_INDEX_STORAGE_KEY, String(index));
-    player?.setActive(false);
+    player?.suspend();
     updateStageHosts();
     syncSettingsScope();
     const sp = await ensureSpinePlayer();
@@ -962,8 +979,8 @@ export function mountWidget() {
     if (onGallery) {
       selection++;
       closeAllPanels();
-      player?.setActive(false);
-      spinePlayer?.setActive(false);
+      player?.suspend();
+      spinePlayer?.suspend();
       root?.setAttribute('hidden', '');
       return;
     }

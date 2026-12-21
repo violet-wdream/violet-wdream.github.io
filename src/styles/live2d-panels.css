@@ -1,0 +1,177 @@
+.l2d-picker[hidden],
+.l2d-setting-row[hidden] {
+  display: none !important;
+}
+
+.l2d-picker {
+  --cut: 10px;
+  --frame: var(--line-hover);
+  position: fixed;
+  right: calc(20px + var(--l2d-w) + 12px);
+  bottom: 14px;
+  width: 284px;
+  max-height: min(470px, calc(100vh - 80px));
+  padding: 10px;
+  border-radius: 0;
+  border: 1px solid var(--frame);
+  background-color: var(--bg-card);
+  background-image:
+    linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px)),
+    linear-gradient(to top right, transparent calc(50% - 0.8px), var(--frame) calc(50% - 0.8px), var(--frame) calc(50% + 0.8px), transparent calc(50% + 0.8px));
+  background-size: var(--cut) var(--cut);
+  background-position: top right, bottom left;
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut))
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+  box-shadow: none;
+}
+
+.l2d-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.l2d-picker-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.l2d-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow-y: auto;
+}
+
+.l2d-setting-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.l2d-setting-label {
+  color: var(--text-muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.l2d-setting-zh {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
+.l2d-seg-group {
+  display: grid;
+  gap: 3px;
+}
+
+.l2d-seg-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.l2d-seg-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.l2d-seg-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.l2d-seg-btn {
+  height: 26px;
+  padding: 0 4px;
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background-color: var(--bg-code);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.l2d-seg-btn:hover {
+  border-color: var(--text);
+  background-color: var(--text);
+  color: var(--bg);
+}
+
+.l2d-seg-btn.is-active {
+  border-color: var(--accent-line);
+  background-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.l2d-render-stats {
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+.l2d-search {
+  width: 100%;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background-color: var(--bg-code);
+  color: var(--text);
+  font-size: 12px;
+  outline: none;
+}
+
+.l2d-search:focus {
+  border-color: var(--accent-line);
+}
+
+.l2d-list {
+  overflow-y: auto;
+  max-height: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+@media (max-width: 720px) {
+  .l2d-picker {
+    right: 10px;
+    bottom: calc(10px + var(--l2d-h) + 8px);
+    width: 260px;
+    max-width: calc(100vw - 20px);
+    max-height: min(280px, calc(100vh - var(--l2d-h) - 56px));
+  }
+}
+
+@media (max-width: 720px) and (max-height: 580px) {
+  .l2d-picker {
+    bottom: 46px;
+    max-height: 220px;
+  }
+}

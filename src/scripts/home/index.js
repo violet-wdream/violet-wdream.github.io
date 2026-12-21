@@ -295,7 +295,8 @@ function mount(home, signal) {
   );
   select(active, false);
   setPaused(paused);
-  resize();
+  // The initial ResizeObserver notification supplies the first laid-out
+  // orbit. Reading clientWidth here would force layout during page setup.
 }
 
 class HomeOverview extends HTMLElement {

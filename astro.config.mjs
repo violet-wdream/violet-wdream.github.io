@@ -84,7 +84,7 @@ export default defineConfig({
       // Astro can inline small, self-contained route scripts and styles. Keep fonts,
       // KaTeX and the shared module graph independently cacheable.
       assetsInlineLimit(file, content) {
-        if (file.endsWith('.css')) return content.length <= 16_384 || file.includes('BaseLayout.');
+        if (file.endsWith('.css')) return content.length <= 20_480 || file.includes('BaseLayout.');
         if (file.endsWith('.js')) return content.length <= 24_576;
         return undefined;
       },

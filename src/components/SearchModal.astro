@@ -168,21 +168,23 @@
   }
 </style>
 
-<script is:inline>
+<script>
+  import type { SearchRecord } from '../pages/search.json';
+
+  type IndexedPost = { item: SearchRecord; title: string; tags: string; content: string };
+
   (function () {
-    if (window.__searchModalInit) return;
-    window.__searchModalInit = true;
-
-    const modal = document.getElementById('search-modal');
-    const input = document.getElementById('search-input');
-    const resultsEl = document.getElementById('search-results');
+    const modal = document.getElementById('search-modal')!;
+    const input = document.querySelector<HTMLInputElement>('#search-input')!;
+    const resultsEl = document.getElementById('search-results')!;
     const countEl = document.getElementById('search-count');
-    if (!modal || !input || !resultsEl) return;
+    if (!modal || !input || !resultsEl || modal.dataset.bound) return;
+    modal.dataset.bound = '1';
 
-    let searchIndex = null;
-    let loadingPromise = null;
+    let searchIndex: IndexedPost[] | null = null;
+    let loadingPromise: Promise<IndexedPost[]> | null = null;
 
-    function loadIndex(priority = 'auto') {
+    function loadIndex(priority: RequestPriority) {
       if (searchIndex) return Promise.resolve(searchIndex);
       if (!loadingPromise) {
         loadingPromise = fetch('/search.json', { priority })
@@ -190,7 +192,7 @@
             if (!res.ok) throw new Error('HTTP ' + res.status);
             return res.json();
           })
-          .then((data) => {
+          .then((data: SearchRecord[]) => {
             searchIndex = data.map(item => {
               const title = item.title.toLowerCase();
               const tags = item.tags.join(' ').toLowerCase();
@@ -208,27 +210,29 @@
 
     // Share a single request with clicks and Ctrl+K, even during a route swap.
     // Avoid fetching the full archive for visitors who never approach search.
-    let warmTimer;
+    let warmTimer: number | undefined;
     function warmIndex() {
-      const connection = navigator.connection;
-      if (searchIndex || loadingPromise || connection?.saveData || /2g/.test(connection?.effectiveType)) return;
+      const { connection } = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+      if (searchIndex || loadingPromise || connection?.saveData || /2g/.test(connection?.effectiveType || '')) return;
       loadIndex('low').catch(() => {}); // The next open can retry a failed hint.
     }
     document.addEventListener('pointerover', (event) => {
-      const button = event.target.closest?.('[data-search-open]');
-      if (!button || button.contains(event.relatedTarget)) return;
+      if (!(event.target instanceof Element) || event.pointerType === 'touch') return;
+      const button = event.target.closest('[data-search-open]');
+      if (!button || (event.relatedTarget instanceof Node && button.contains(event.relatedTarget))) return;
       clearTimeout(warmTimer);
-      warmTimer = setTimeout(warmIndex, 90);
+      warmTimer = window.setTimeout(warmIndex, 90);
     });
     document.addEventListener('pointerout', (event) => {
-      const button = event.target.closest?.('[data-search-open]');
-      if (button && !button.contains(event.relatedTarget)) clearTimeout(warmTimer);
+      if (!(event.target instanceof Element)) return;
+      const button = event.target.closest('[data-search-open]');
+      if (button && !(event.relatedTarget instanceof Node && button.contains(event.relatedTarget))) clearTimeout(warmTimer);
     });
     document.addEventListener('focusin', (event) => {
-      if (event.target.closest?.('[data-search-open]')) warmIndex();
+      if (event.target instanceof Element && event.target.closest('[data-search-open]')) warmIndex();
     });
 
-    function escapeHtml(str) {
+    function escapeHtml(str: string) {
       return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -236,15 +240,12 @@
         .replace(/"/g, '&quot;');
     }
 
-    function escapeRegExp(str) {
+    function escapeRegExp(str: string) {
       return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
-    function highlightText(raw, terms) {
+    function highlightText(raw: string, re: RegExp) {
       const text = String(raw || '');
-      const uniq = Array.from(new Set(terms.filter(Boolean))).sort((a, b) => b.length - a.length);
-      if (!uniq.length || !text) return escapeHtml(text);
-      const re = new RegExp('(' + uniq.map(escapeRegExp).join('|') + ')', 'gi');
       return text
         .split(re)
         .map((part, idx) => {
@@ -254,7 +255,7 @@
         .join('');
     }
 
-    function buildSnippet(item, lower, terms) {
+    function buildSnippet(item: SearchRecord, lower: string, terms: string[]) {
       const content = item.content || '';
       let bestIdx = -1;
       for (const term of terms) {
@@ -274,9 +275,11 @@
     function openModal() {
       modal.removeAttribute('hidden');
       clearTimeout(warmTimer);
-      if (!searchIndex) renderResults(input.value);
-      requestIndex();
-      setTimeout(() => input.focus(), 20);
+      if (!searchIndex) {
+        renderResults(input.value);
+        requestIndex();
+      }
+      input.focus({ preventScroll: true });
     }
 
     function requestIndex() {
@@ -288,10 +291,11 @@
     }
 
     function closeModal() {
+      clearTimeout(warmTimer);
       modal.setAttribute('hidden', '');
     }
 
-    function renderResults(rawQuery) {
+    function renderResults(rawQuery: string) {
       const q = rawQuery.trim().toLowerCase();
       if (!q) {
         if (countEl) countEl.textContent = '';
@@ -313,7 +317,7 @@
             (terms.some((t) => content.includes(t)) ? 1 : 0);
           return { item, content, score, idx };
         })
-        .filter(Boolean)
+        .filter(match => match !== null)
         .sort((a, b) => b.score - a.score || a.idx - b.idx);
 
       if (countEl) countEl.textContent = `共 ${matched.length} 篇匹配`;
@@ -323,15 +327,16 @@
         return;
       }
 
+      const pattern = new RegExp('(' + terms.sort((a, b) => b.length - a.length).map(escapeRegExp).join('|') + ')', 'gi');
       resultsEl.innerHTML = matched
         .slice(0, 30)
         .map(({ item, content }) => {
           const tagsText = (item.tags || []).map((t) => `#${t}`).join(' ');
           const snippet = buildSnippet(item, content, terms);
           return `<a class="search-item" href="${escapeHtml(item.url)}">
-            <div class="search-item-title">${highlightText(item.title, terms)}</div>
+            <div class="search-item-title">${highlightText(item.title, pattern)}</div>
             <div class="search-item-meta">${escapeHtml(item.date)}${tagsText ? ' · ' + escapeHtml(tagsText) : ''}</div>
-            <div class="search-item-snippet">${highlightText(snippet, terms)}</div>
+            <div class="search-item-snippet">${highlightText(snippet, pattern)}</div>
           </a>`;
         })
         .join('');
@@ -347,6 +352,7 @@
     });
 
     document.addEventListener('astro:before-preparation', closeModal);
+    document.addEventListener('astro:before-swap', () => clearTimeout(warmTimer));
 
     input.addEventListener('input', () => {
       if (!searchIndex && !loadingPromise) requestIndex();

@@ -35,11 +35,13 @@ export function ensureCubism() {
   });
 }
 
-async function readSource(url: string) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`HTTP ${response.status} (${url})`);
-  const settings = await response.json();
-  const base = new URL(url, location.href);
+// A small configuration can be shared with another player. Check that a
+// consumer still wants it before starting the much larger dependent files.
+const primed = new WeakSet<object>();
+function primeAssets(settings: Awaited<ReturnType<typeof readSource>>) {
+  if (primed.has(settings)) return;
+  primed.add(settings);
+  const base = new URL(settings.url, location.href);
   const refs = settings.FileReferences;
   const files = refs ? [refs.Moc, refs.Pose, refs.Physics] : [settings.model, settings.pose, settings.physics];
   for (const file of files) {
@@ -50,6 +52,12 @@ async function readSource(url: string) {
   if (!refs && Array.isArray(settings.textures)) {
     for (const path of settings.textures) preloadModelAsset(new URL(path, base).href, 'image');
   }
+}
+
+async function readSource(url: string) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status} (${url})`);
+  const settings = await response.json();
 
   // These Cubism 2 exports use an empty motion group, which the UI treats as no selection.
   if (!/\/GirlsFrontline\/[^/]+\/(normal|destroy)\/model\.json$/.test(url)) return { ...settings, url };
@@ -80,14 +88,19 @@ function sourceFor(url: string) {
   return pending;
 }
 
-export async function modelSource(url: string) {
-  return structuredClone(await sourceFor(url));
+export async function modelSource(url: string, isCurrent: () => boolean) {
+  const settings = await sourceFor(url);
+  if (!isCurrent()) return null;
+  primeAssets(settings);
+  return structuredClone(settings);
 }
 
-export function prepareLive2D(entry: RawModelEntry, assetBase: string) {
+export function prepareLive2D(entry: RawModelEntry, assetBase: string, isCurrent: () => boolean) {
   const path = Array.isArray(entry.path) ? entry.path[0] : entry.path;
   const url = /^https?:\/\//i.test(path) ? path : assetBase + '/' + path.replace(/^\//, '');
-  void sourceFor(url);
+  void sourceFor(url).then(settings => {
+    if (isCurrent()) primeAssets(settings);
+  }).catch(() => {}); // A later foreground load can retry.
   // The player awaits this same promise and handles any initialization error.
   void ensureCubism().catch(() => {});
 }

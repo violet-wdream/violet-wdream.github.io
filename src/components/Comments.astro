@@ -138,7 +138,11 @@ const isReady = Boolean(cfg?.repo && cfg?.repoId && cfg?.category && cfg?.catego
 
     host.dataset.mounted = '1';
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    host.textContent = '';
+    const status = document.createElement('span');
+    status.className = 'font-mono';
+    status.setAttribute('role', 'status');
+    status.textContent = '正在加载评论…';
+    host.replaceChildren(status);
 
     const script = document.createElement('script');
     script.src = 'https://giscus.app/client.js';
@@ -156,6 +160,30 @@ const isReady = Boolean(cfg?.repo && cfg?.repoId && cfg?.category && cfg?.catego
     script.setAttribute('data-theme', resolveGiscusTheme(host));
     script.setAttribute('data-lang', host.dataset.lang || 'zh-CN');
     script.setAttribute('data-loading', 'lazy');
+    script.onload = () => {
+      if (!host.isConnected || !host.contains(script)) return;
+      const frame = host.querySelector('iframe.giscus-frame');
+      if (!frame) {
+        status.remove();
+        return;
+      }
+      // Theme messages sent while the remote frame was loading may be lost.
+      frame.addEventListener('load', () => {
+        status.remove();
+        if (host.isConnected && resolveGiscusTheme(host) !== script.dataset.theme) syncGiscusTheme();
+      }, { once: true });
+    };
+    script.onerror = () => {
+      if (!host.isConnected || !host.contains(script)) return;
+      themeObserver.disconnect();
+      delete host.dataset.mounted;
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'btn font-mono';
+      retry.textContent = '评论加载失败，点击重试';
+      retry.addEventListener('click', () => mountGiscus(host), { once: true });
+      host.replaceChildren(retry);
+    };
     host.appendChild(script);
   }
 

@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { fromHtml } from 'hast-util-from-html';
 import ts from 'typescript';
 import { visit } from 'unist-util-visit';
 import postMedia from './rehype-post-media.mjs';
+import liveModels from '../src/data/live2d-models.json' with { type: 'json' };
+import spineModels from '../src/data/spine-models.json' with { type: 'json' };
 
 const dist = path.resolve('dist');
 const site = 'https://wdream.site';
@@ -38,7 +41,7 @@ test('built routes, search records and post images', () => {
     const html = read(file);
     const base = new URL(file.split(path.sep).join('/'), site);
     assert.doesNotMatch(html, /fonts\.googleapis\.com|\/icon-pipeline\b/, file);
-    visit(fromHtml(html), 'element', (node, index, parent) => {
+    visit(fromHtml(html), 'element', (node, _index, parent) => {
       const { href, id } = node.properties;
       if (node.properties.className?.includes('code-block-wrapper')) {
         assert.equal(node.children.filter(child => child.tagName === 'pre').length, 1, file);
@@ -92,7 +95,61 @@ test('no static model dependency on the homepage, including shared chunks', () =
     }
   }
   visit(fromHtml(read('index.html')), 'element', ({ tagName, properties: p }) => {
+    assert.notEqual(p.id, 'l2d-picker', 'Load the picker with the opt-in module');
+    assert.notEqual(p.id, 'gal-start');
     if (tagName === 'script' && p.src) checkModule(new URL(p.src, site));
     if (tagName === 'link' && p.rel?.includes('modulepreload')) checkModule(new URL(p.href, site));
   });
+});
+
+test('gallery preloads only the selected model and reuses the selection on a client navigation', () => {
+  let boot;
+  visit(fromHtml(read('gallery/index.html')), { type: 'element', tagName: 'script' }, node => {
+    if (node.properties.id === 'gal-start') boot = node.children[0].value;
+  });
+  assert.ok(boot, 'missing gallery bootstrap');
+
+  // Execute the generated parser-time script against an in-memory head.
+  function visitGallery(query, saved = {}, readyState = 'loading') {
+    const dataset = {};
+    const links = [];
+    const location = new URL('/gallery/' + query, site);
+    runInNewContext(boot, {
+      URL, URLSearchParams, location,
+      localStorage: { getItem: key => saved[key] ?? null },
+      document: {
+        readyState,
+        currentScript: { dataset },
+        createElement: () => ({ dataset: {} }),
+        head: { append: link => {
+          assert.equal(link.crossOrigin, 'anonymous');
+          assert.equal(link.rel, 'preload');
+          links.push([link.as, decodeURIComponent(new URL(link.href, location).pathname)]);
+        } },
+      },
+    });
+    return [dataset.engine, Number(dataset.index), links];
+  }
+
+  const live = index => ['live2d', index, [['fetch', [liveModels[index].path].flat()[0]]]];
+  const id = liveModels[2].id;
+  assert.deepEqual(visitGallery(''), live(0));
+  assert.deepEqual(visitGallery('?engine=live2d&model=2#stage', { 'l2d-active-engine': 'spine' }), live(2));
+  assert.deepEqual(visitGallery('?model=' + encodeURIComponent(id)), live(2));
+  assert.deepEqual(visitGallery('?ref=blog', { 'l2d-model-id': id, 'l2d-model-index': '0' }), live(2));
+  assert.deepEqual(visitGallery('?model=unknown', { 'l2d-model-index': '2' }), live(2));
+  assert.deepEqual(visitGallery('?model=99999', { 'l2d-model-id': 'missing' }), live(0));
+  assert.deepEqual(visitGallery('?model=2', {}, 'complete'), ['live2d', 2, []]);
+
+  for (const [index, model] of spineModels.entries()) {
+    const links = [
+      ['fetch', model.atlas],
+      ['fetch', model.skel || model.json],
+      ...(model.atlasPages ?? []).map(page => ['image', path.posix.join(path.posix.dirname(model.atlas), page)]),
+    ];
+    if (model.background) links.push(['image', model.background]);
+    const expected = ['spine', index, links];
+    assert.deepEqual(visitGallery('?engine=spine&model=' + index), expected);
+    assert.deepEqual(visitGallery('', { 'l2d-active-engine': 'spine', 'l2d-spine-index': String(index) }), expected);
+  }
 });

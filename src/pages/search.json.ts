@@ -1,8 +1,17 @@
 import { formatDate, getCleanExcerpt, getPostUrl, getSearchText, getSortedPosts } from '../utils/posts';
 
+export interface SearchRecord {
+  title: string;
+  url: string;
+  date: string;
+  tags: string[];
+  excerpt: string;
+  content: string;
+}
+
 export async function GET() {
   const posts = await getSortedPosts();
-  const payload = posts.map((post) => ({
+  const payload: SearchRecord[] = posts.map((post) => ({
     title: post.data.title,
     url: getPostUrl(post),
     date: formatDate(post.data.date),

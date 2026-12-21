@@ -502,6 +502,12 @@ export class SpinePlayer {
     return !!this.pending;
   }
 
+  suspend() {
+    this.setActive(false);
+    this.pending?.controller.abort();
+    this.pending = undefined;
+  }
+
   loadModel(index: number, preserveTransform = false): Promise<SpineModelInfo | null> {
     if (!this.models.length || this.destroyed) return Promise.resolve(null);
     const safeIndex = ((index % this.models.length) + this.models.length) % this.models.length;

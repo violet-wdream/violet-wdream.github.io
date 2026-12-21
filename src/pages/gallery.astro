@@ -1,29 +1,68 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/model-catalog.css';
 import ModelGroupSelect from '../components/ModelGroupSelect.astro';
 import { resolveExternalAsset, SITE } from '../config';
 import live2dModels from '../data/live2d-models.json';
+import spineModels from '../data/spine-models.json';
 import { L2D_STORAGE_KEYS } from '../scripts/model-route';
 
-const firstConfig = resolveExternalAsset([live2dModels[0].path].flat()[0]);
+// Only the gallery needs the small lookup for the first costume and atlas files.
+const live = live2dModels.map(({ id, path }) => [id, resolveExternalAsset(Array.isArray(path) ? path[0] : path)]);
+const spine = spineModels.map(({ atlas, atlasPages, skel, json, background }) => [
+  resolveExternalAsset(atlas), resolveExternalAsset(skel || json || ''),
+  resolveExternalAsset(background || ''), atlasPages,
+]);
 ---
 
 <BaseLayout title="模型展馆" description="Live2D 与 Spine 模型交互展示工坊" watermark="GALLERY">
   <Fragment slot="head">
     {SITE.assetBaseUrl && <link rel="preconnect" href={SITE.assetBaseUrl} crossorigin />}
-    <script is:inline define:vars={{ firstConfig, keys: L2D_STORAGE_KEYS }}>
-      // Start the default configuration during HTML parsing on a fresh visit.
-      // Let the catalog resolve saved selections, explicit links and SPA swaps.
-      if (document.readyState === 'loading' && !location.search &&
-          localStorage.getItem(keys.engine) !== 'spine' &&
-          !localStorage.getItem(keys.live2dId) && !localStorage.getItem(keys.live2dIndex)) {
+    <script id="gal-start" is:inline data-astro-rerun define:vars={{ live, spine, keys: L2D_STORAGE_KEYS }}>
+      // Resolve once per visit. The controller consumes this exact choice, even
+      // for legacy numeric links, saved IDs or a same-page query change.
+      const params = new URLSearchParams(location.search);
+      const requested = params.get('engine');
+      const engine = requested === 'spine' || requested === 'live2d'
+        ? requested : localStorage.getItem(keys.engine) === 'spine' ? 'spine' : 'live2d';
+      const model = params.get('model');
+      const numeric = model && /^\d+$/.test(model) ? Number(model) : NaN;
+      const isLive = engine === 'live2d';
+      const entries = isLive ? live : spine;
+      let index = isLive ? live.findIndex(([id]) => id === model) : -1;
+      if (index < 0 && Number.isInteger(numeric) && (!isLive || numeric < live.length)) index = numeric;
+      if (index < 0) {
+        const saved = isLive && localStorage.getItem(keys.live2dId);
+        index = saved ? live.findIndex(([id]) => id === saved)
+          : parseInt(localStorage.getItem(isLive ? keys.live2dIndex : keys.spineIndex), 10);
+      }
+      if (!entries[index]) index = 0;
+      document.currentScript.dataset.engine = engine;
+      document.currentScript.dataset.index = String(index);
+
+      function preload(url, as) {
+        if (!url) return;
         const hint = document.createElement('link');
         hint.rel = 'preload';
-        hint.as = 'fetch';
+        hint.as = as;
         hint.crossOrigin = 'anonymous';
-        hint.href = firstConfig;
+        hint.href = url;
+        hint.dataset.galleryAsset = '';
         hint.onload = hint.onerror = () => hint.remove();
         document.head.append(hint);
+      }
+      // During SPA swaps the widget can already own these resources.
+      if (document.readyState === 'loading' && entries[index]) {
+        if (isLive) {
+          preload(live[index][1], 'fetch');
+        } else {
+          const [atlas, skeleton, background, pages] = spine[index];
+          preload(atlas, 'fetch');
+          preload(skeleton, 'fetch');
+          const base = new URL(atlas, location.href);
+          for (const page of pages || []) preload(new URL(page, base).href, 'image');
+          preload(background, 'image');
+        }
       }
     </script>
   </Fragment>
@@ -1128,8 +1167,6 @@ const firstConfig = resolveExternalAsset([live2dModels[0].path].flat()[0]);
     live2dEntries,
     observeModelImages,
     readSharedRenderSettings,
-    readStoredIndex,
-    readStoredLive2DIndex,
     renderLive2DMotionsList,
     renderSpineAnimationsList,
   } from '../scripts/model-showcase';
@@ -1158,17 +1195,9 @@ const firstConfig = resolveExternalAsset([live2dModels[0].path].flat()[0]);
     const searchEl = document.getElementById('gal-search') as HTMLInputElement | null;
     const groupEl = document.getElementById('gal-group');
 
-    const params = new URLSearchParams(window.location.search);
-    const paramEngine = params.get('engine');
-    const paramModel = params.get('model');
-    const parsedModel = paramModel && /^\d+$/.test(paramModel) ? Number(paramModel) : NaN;
-
-    let activeEngine: 'live2d' | 'spine' =
-      paramEngine === 'spine' || paramEngine === 'live2d'
-        ? paramEngine
-        : localStorage.getItem(L2D_STORAGE_KEYS.engine) === 'spine'
-          ? 'spine'
-          : 'live2d';
+    const initial = document.getElementById('gal-start')!.dataset;
+    const initialIndex = Number(initial.index);
+    let activeEngine: 'live2d' | 'spine' = initial.engine === 'spine' ? 'spine' : 'live2d';
     let catalogTab: 'live2d' | 'spine' = activeEngine;
     let catalogView: 'list' | 'poster' =
       localStorage.getItem('gal-catalog-view') === 'poster' ? 'poster' : 'list';
@@ -1566,9 +1595,9 @@ const firstConfig = resolveExternalAsset([live2dModels[0].path].flat()[0]);
       if (!entry) return;
       startLoading(entry.name);
       activeEngine = 'live2d';
-      if (!l2dPlayer) prepareLive2D(entry, assetBase);
+      if (!l2dPlayer) prepareLive2D(entry, assetBase, () => !destroyed && selection === request);
       localStorage.setItem(L2D_STORAGE_KEYS.engine, 'live2d');
-      spPlayer?.setActive(false);
+      spPlayer?.suspend();
       updateHostsVisibility();
       syncSettingsScope();
       const inst = await ensureLive2D();
@@ -1593,7 +1622,7 @@ const firstConfig = resolveExternalAsset([live2dModels[0].path].flat()[0]);
       activeEngine = 'spine';
       localStorage.setItem(L2D_STORAGE_KEYS.engine, 'spine');
       localStorage.setItem(L2D_STORAGE_KEYS.spineIndex, String(safeIdx));
-      l2dPlayer?.setActive(false);
+      l2dPlayer?.suspend();
       updateHostsVisibility();
       syncSettingsScope();
       ensureSpineCatalogBuilt();
@@ -1894,19 +1923,10 @@ const firstConfig = resolveExternalAsset([live2dModels[0].path].flat()[0]);
     setCatalogTab(activeEngine);
     appendLive2DCatalog(getLive2DCatalog());
 
-    const initialSpineIdx = Number.isInteger(parsedModel)
-      ? parsedModel
-      : readStoredIndex(L2D_STORAGE_KEYS.spineIndex, spineEntries.length);
-    // Legacy shared links used numeric positions in the catalog.
-    const byId = live2dEntries.findIndex((entry) => entry.id === paramModel);
-    const initialL2dIdx = byId >= 0 ? byId
-      : Number.isInteger(parsedModel) && parsedModel < live2dEntries.length ? parsedModel
-      : readStoredLive2DIndex();
-
     if (activeEngine === 'spine') {
-      void switchToSpine(initialSpineIdx);
+      void switchToSpine(initialIndex);
     } else {
-      void switchToLive2D(initialL2dIdx);
+      void switchToLive2D(initialIndex);
     }
     const icons = observeModelImages(listEl);
 
