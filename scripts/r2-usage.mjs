@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { randomBytes, scryptSync } from 'node:crypto';
 import { parseEnv, promisify } from 'node:util';
 import { readAssetConfig } from './model-asset-manifest.mjs';
 
@@ -165,6 +165,7 @@ function cacheMetric(ttl, failure) {
 export function createUsageReader(root, request = fetch, clock = () => new Date()) {
   const analytics = cacheMetric(60_000, 'failed');
   const listing = cacheMetric(900_000, 'bucketFailed');
+  const salt = randomBytes(16);
   return async () => {
     const now = clock();
     const file = path.join(root, '.env.local');
@@ -180,7 +181,7 @@ export function createUsageReader(root, request = fetch, clock = () => new Date(
     const day = Number(value('R2_BILLING_DAY') || 1);
     const bucket = () => listing(value('ASSETS_R2_REMOTE'), now, () => bucketUsage(root, now));
     if (!account || !token) return bucket();
-    const scope = account + ':' + day + ':' + createHash('sha256').update(token).digest('hex');
+    const scope = account + ':' + day + ':' + scryptSync(token, salt, 32).toString('hex');
     const result = await analytics(scope, now, () => requestUsage({ account, token, day }, request, now));
     if (result.status === 'ok') return result;
     const fallback = await bucket();
