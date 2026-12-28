@@ -1,7 +1,7 @@
 import panels from '../components/live2d-panels.html?raw';
 import panelStyles from '../styles/live2d-panels.css?inline';
 import catalogStyles from '../styles/model-catalog.css?inline';
-import { isGalleryRoute, L2D_STORAGE_KEYS } from './model-route';
+import { isGalleryRoute, isWidgetEnabled, L2D_STORAGE_KEYS, setWidgetEnabled } from './model-route';
 import { prepareLive2D } from './live2d-resources';
 import { navigate } from 'astro:transitions/client';
 import type {
@@ -34,7 +34,6 @@ import {
 } from './model-showcase';
 import spineModelsData from '../data/spine-models.json';
 
-const STORAGE_KEY = L2D_STORAGE_KEYS.enabled;
 const ENGINE_STORAGE_KEY = L2D_STORAGE_KEYS.engine;
 const SPINE_INDEX_STORAGE_KEY = L2D_STORAGE_KEYS.spineIndex;
 const spineEntries = spineModelsData as SpineModelEntry[];
@@ -578,7 +577,6 @@ export function mountWidget() {
     active = true;
     syncToggleBtn();
     root.removeAttribute('hidden');
-    localStorage.setItem(STORAGE_KEY, '1');
 
     const targetEngine = localStorage.getItem(ENGINE_STORAGE_KEY) === 'spine' ? 'spine' : 'live2d';
     const loading = document.getElementById('l2d-loading');
@@ -593,7 +591,7 @@ export function mountWidget() {
       active = false;
       syncToggleBtn();
       root.setAttribute('hidden', '');
-      localStorage.setItem(STORAGE_KEY, '0');
+      setWidgetEnabled(false);
       showToast(
         targetEngine === 'spine'
           ? 'Spine 运行时初始化失败，请确认网络或 assets/spine 资源是否就绪。'
@@ -606,7 +604,6 @@ export function mountWidget() {
     selection++;
     active = false;
     syncToggleBtn();
-    localStorage.setItem(STORAGE_KEY, '0');
     closeAllPanels();
     player?.setActive(false);
     spinePlayer?.setActive(false);
@@ -985,7 +982,7 @@ export function mountWidget() {
       return;
     }
 
-    if (localStorage.getItem(STORAGE_KEY) !== '1') return;
+    if (!isWidgetEnabled()) return;
 
     if (!document.getElementById('l2d-picker')?.hidden) watchIcons();
     if (leftGallery) {
@@ -1000,7 +997,7 @@ export function mountWidget() {
       if (spinePlayer && shared) {
         await spinePlayer.updateRenderSettings(shared);
       }
-      if (isGalleryRoute() || localStorage.getItem(STORAGE_KEY) !== '1') return;
+      if (isGalleryRoute() || !isWidgetEnabled()) return;
     }
 
     if (!active || !root || root.hasAttribute('hidden') || leftGallery) {

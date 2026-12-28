@@ -1,4 +1,5 @@
 import { clamp, mix, ramp, surface } from './canvas.js';
+import { createFilm } from './acg-film.js';
 import { layout } from './field.js';
 import { drawModel, flightSize, models } from './models.js';
 
@@ -12,8 +13,9 @@ function sizeOf(item) {
 }
 
 // Draw the first transition frame at the exact position and pose of the selected miniature.
-function transition(item, view, signal, preparation) {
-  const { canvas, link, model, motion, highlight } = item;
+function transition(item, view, signal, preparation, navigation) {
+  const { canvas, link, model, highlight } = item;
+  const motion = { ...item.motion };
   const box = canvas.getBoundingClientRect();
   const overlay = document.createElement('canvas');
   overlay.className = 'home-flight';
@@ -24,56 +26,81 @@ function transition(item, view, signal, preparation) {
   const x = box.left + box.width * 0.5,
     y = box.top + box.height * 0.51;
   const start = performance.now();
-  const limit = 680;
-  let ready = Infinity;
+  const film = model === models.film ? createFilm(width, height, view.light) : null;
+  const modelEnd = film ? 0.34 : 1;
+  let ready = false;
   const size = sizeOf(item);
   link.classList.add('is-flying');
 
   return new Promise((resolve) => {
+    const tail = new AbortController();
     let id;
-    function finish(complete = false) {
+    let fading = false;
+    function finish() {
       cancelAnimationFrame(id);
-      signal.removeEventListener('abort', cancel);
+      signal.removeEventListener('abort', finish);
+      tail.abort();
       link.classList.remove('is-flying');
-      if (complete) {
-        // Keep the last frame through the swap, without covering a stalled navigation.
-        overlay.style.pointerEvents = 'none';
-        overlay.style.setProperty('--fade', '100%');
-        ctx.clearRect(0, 0, width, height);
-        setTimeout(() => overlay.remove(), 80);
-      } else {
-        overlay.remove();
-      }
+      overlay.remove();
       resolve();
     }
-    const cancel = () => finish();
-    preparation.then(() => { ready = performance.now() - start; }, cancel);
+    function fade() {
+      if (!overlay.isConnected) document.body.append(overlay);
+      // Anchor the compositor to the canvas clock, even if the first paint after swap is late.
+      const now = performance.now();
+      const opacity = overlay.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: Math.max(0, start + model.duration - now),
+        easing: 'ease-in-out',
+        fill: 'forwards',
+      });
+      opacity.startTime = now;
+    }
+    function reveal() {
+      fading = true;
+      overlay.style.pointerEvents = 'none';
+      link.classList.remove('is-flying');
+      if (!ready) return fade();
+
+      // Release the loader, but keep drawing the same canvas after HomeOverview unmounts.
+      signal.removeEventListener('abort', finish);
+      const once = { once: true, signal: tail.signal };
+      navigation.addEventListener('abort', finish, once);
+      document.addEventListener('astro:before-preparation', finish, once);
+      document.addEventListener('visibilitychange', finish, once);
+      document.addEventListener('astro:after-swap', fade, once);
+      resolve();
+    }
+    preparation.then(() => { ready = true; }, finish);
     function frame(now) {
-      const elapsed = now - start;
-      const end = Math.min(limit, Math.max(model.minFlight, ready + 160));
-      if (elapsed >= end) return finish(ready < limit);
-      // Preserve the pose reached while loading. Compress only the remaining frames.
-      const progress = elapsed <= ready
-        ? clamp(elapsed / limit)
-        : mix(ready / limit, 1, (elapsed - ready) / (end - ready));
-      const center = ramp(progress, 0, 0.42);
-      overlay.style.setProperty('--fade', ramp(progress, 0, 0.28) * 100 + '%');
+      const progress = clamp((now - start) / model.duration);
+      if (progress >= 1) return finish();
+      // Give late responses a little extra time, then fade back to Home over the final 200 ms.
+      if (!fading && progress >= model.reveal && (ready || model.duration * (1 - progress) <= 200)) reveal();
+      overlay.style.setProperty('--veil', ramp(progress, 0, 0.28) * 82 + '%');
       ctx.clearRect(0, 0, width, height);
-      ctx.save();
-      ctx.translate(mix(x, width / 2, center), mix(y, height / 2, center));
-      drawModel(
-        ctx,
-        model,
-        flightSize(model, size, width, height, progress),
-        mix(highlight, 1, ramp(progress, 0, 0.22)),
-        motion,
-        view,
-        progress,
-      );
-      ctx.restore();
+      // Unroll the miniature, then crossfade to the horizontal strip.
+      if (progress < modelEnd) {
+        // Ease the exit velocity down to zero so the geometry stays in view as it fades.
+        const elapsed = Math.max(0, progress - model.reveal);
+        const pose = film ? progress / modelEnd : progress - elapsed ** 2 / (2 * (1 - model.reveal));
+        const center = ramp(progress, 0, film ? 0.27 : 0.42);
+        ctx.save();
+        ctx.translate(mix(x, width / 2, center), mix(y, height / 2, center));
+        drawModel(
+          ctx,
+          model,
+          flightSize(model, size, width, height, pose),
+          mix(highlight, 1, ramp(pose, 0, 0.22)),
+          motion,
+          view,
+          pose,
+        );
+        ctx.restore();
+      }
+      if (film) film(ctx, progress);
       id = requestAnimationFrame(frame);
     }
-    signal.addEventListener('abort', cancel, { once: true });
+    signal.addEventListener('abort', finish, { once: true });
     frame(start);
   });
 }
@@ -204,7 +231,7 @@ function mount(home, signal) {
         try {
           const preparation = load();
           // Keep the home surface interactive if the page takes longer than the flight.
-          await Promise.all([preparation, transition(item, view, controller.signal, preparation).finally(resume)]);
+          await Promise.all([preparation, transition(item, view, controller.signal, preparation, event.signal).finally(resume)]);
         } finally {
           event.signal.removeEventListener('abort', stop);
           stop();
