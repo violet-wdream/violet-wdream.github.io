@@ -28,10 +28,10 @@ function segment(ctx, a, b, color, lw = 1) {
 
 // All four models use a 250-unit local space, both at rest and during navigation.
 export const models = {
-  book: { draw: book, scale: 0.954, hover: 0.72, duration: 1000, fade: 0.76, phase: 0 },
-  film: { draw: film, scale: 0.828, hover: 0.62, duration: 1160, fade: 0.62, phase: 0.94 },
-  helix: { draw: helix, scale: 0.838, hover: 0.77, duration: 900, fade: 0.73, phase: 2.35 },
-  sphere: { draw: sphere, scale: 0.864, hover: 0.68, duration: 980, fade: 0.86, phase: 1.41 },
+  book: { draw: book, scale: 0.954, hover: 0.72, duration: 1000, reveal: 0.65, phase: 0 },
+  film: { draw: film, scale: 0.828, hover: 0.62, duration: 1160, reveal: 0.71, phase: 0.94 },
+  helix: { draw: helix, scale: 0.838, hover: 0.77, duration: 900, reveal: 0.6, phase: 2.35 },
+  sphere: { draw: sphere, scale: 0.864, hover: 0.68, duration: 980, reveal: 0.62, phase: 1.41 },
 };
 
 export function flightSize(model, size, w, h, u) {
@@ -62,7 +62,8 @@ export function drawModel(ctx, model, size, highlight, m, view, p = 0) {
   ctx.save();
   const unit = (size * (1 + 0.038 * amp)) / 250;
   ctx.scale(unit, unit);
-  ctx.globalAlpha = 1 - ramp(p, model.fade, 1);
+  // Only the miniature reel dissolves independently into the film strip.
+  if (model === models.film) ctx.globalAlpha *= 1 - ramp(p, 0.62, 1);
   model.draw(ctx, motion);
   ctx.restore();
 }
@@ -308,6 +309,11 @@ function helix(c, { pointer, signal, tone, flat, burst, theta, f, amp, p }) {
   const axis = -0.62 + 0.13 * sin(0.45 * f) + 0.26 * pointer.x;
   const N = 200,
     K = 10;
+  // Once flat, the ribbon spans the screen linearly. Keep one extra segment at each edge.
+  const span = 246 + 760 * burst;
+  const visible = flat === 1 ? c.canvas.width / c.getTransform().a : span;
+  const first = max(0, Math.floor((1 - visible / span) * N * 0.5) - 1);
+  const strength = 1 - ramp(p, 0.38, 0.62);
   const strip = (j) => {
     const ratio = j / N,
       u = ratio * TAU;
@@ -334,27 +340,27 @@ function helix(c, { pointer, signal, tone, flat, burst, theta, f, amp, p }) {
         h = d * sin(twist);
       const [x, y, z] = cam(r, h);
       const w = u * 2.5 + t + 0.55;
-      const xr = (ratio - 0.5) * (246 + 760 * burst);
+      const xr = (ratio - 0.5) * span;
       const yr = side * ((40 + 5 * v) * sin(w + 0.17 * v + 1.3 * burst) + burst * (320 + v * 150));
       return [mix(x, xr, flat), mix(y, yr, flat), z];
     };
     const bands = [-1, 1].map((s) => Array.from({ length: K }, (_, k) => at(s, (k * 2) / (K - 1) - 1)));
     return { bands, z: cam(0, 0)[2], u };
   };
-  const sections = Array.from({ length: N + 1 }, (_, i) => strip(i));
   const lines = [];
-  for (let i = 0; i < N; i++) {
-    const a = sections[i],
-      b = sections[i + 1],
+  let section = strip(first);
+  for (let i = first; i < N - first; i++) {
+    const a = section,
+      b = strip(i + 1),
       u = a.u;
-    if (i % 2 === 0) {
+    section = b;
+    if (strength && i % 2 === 0) {
       const d = (0.42 + 0.25 * cos(u * 4 - t)) * clamp((a.z + 144) / 176);
       const start = a.bands[0][2],
         end = a.bands[1][2];
       lines.push({
         z: a.z - 0.2,
         draw() {
-          const strength = 1 - ramp(p, 0.38, 0.62);
           segment(c, start, end, tone(0.84, strength * (0.48 + d * 0.46)), 0.95);
           if (i % 4 === 0) {
             const w = 1.28;

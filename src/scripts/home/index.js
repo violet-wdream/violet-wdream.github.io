@@ -14,7 +14,8 @@ function sizeOf(item) {
 
 // Draw the first transition frame at the exact position and pose of the selected miniature.
 function transition(item, view, signal, preparation, navigation) {
-  const { canvas, link, model, motion, highlight } = item;
+  const { canvas, link, model, highlight } = item;
+  const motion = { ...item.motion };
   const box = canvas.getBoundingClientRect();
   const overlay = document.createElement('canvas');
   overlay.className = 'home-flight';
@@ -32,50 +33,56 @@ function transition(item, view, signal, preparation, navigation) {
   link.classList.add('is-flying');
 
   return new Promise((resolve) => {
+    const tail = new AbortController();
     let id;
-    function finish(complete = false, fadeTime = 0) {
+    let fading = false;
+    function finish() {
       cancelAnimationFrame(id);
-      signal.removeEventListener('abort', cancel);
+      signal.removeEventListener('abort', finish);
+      tail.abort();
       link.classList.remove('is-flying');
-      if (fadeTime) {
-        // Carry the printed frame across the swap and fade over the real page.
-        // A slow load fades back to an interactive home page instead.
-        overlay.style.pointerEvents = 'none';
-        const reveal = () => {
-          clearTimeout(fallback);
-          document.removeEventListener('astro:after-swap', reveal);
-          if (navigation.aborted) return overlay.remove();
-          if (!overlay.isConnected) document.body.append(overlay);
-          const fade = overlay.animate(
-            [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.18)' }],
-            { duration: fadeTime, easing: 'ease-in-out', fill: 'forwards' },
-          );
-          fade.onfinish = fade.oncancel = () => overlay.remove();
-        };
-        const fallback = setTimeout(reveal, complete ? 160 : 0);
-        if (complete) document.addEventListener('astro:after-swap', reveal, { once: true, signal: navigation });
-      } else if (complete) {
-        // Keep the last frame through the swap, without covering a stalled navigation.
-        overlay.style.pointerEvents = 'none';
-        overlay.style.setProperty('--fade', '100%');
-        ctx.clearRect(0, 0, width, height);
-        setTimeout(() => overlay.remove(), 80);
-      } else {
-        overlay.remove();
-      }
+      overlay.remove();
       resolve();
     }
-    const cancel = () => finish();
-    preparation.then(() => { ready = true; }, cancel);
+    function fade() {
+      if (!overlay.isConnected) document.body.append(overlay);
+      // Anchor the compositor to the canvas clock, even if the first paint after swap is late.
+      const now = performance.now();
+      const opacity = overlay.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: Math.max(0, start + model.duration - now),
+        easing: 'ease-in-out',
+        fill: 'forwards',
+      });
+      opacity.startTime = now;
+    }
+    function reveal() {
+      fading = true;
+      overlay.style.pointerEvents = 'none';
+      link.classList.remove('is-flying');
+      if (!ready) return fade();
+
+      // Release the loader, but keep drawing the same canvas after HomeOverview unmounts.
+      signal.removeEventListener('abort', finish);
+      const once = { once: true, signal: tail.signal };
+      navigation.addEventListener('abort', finish, once);
+      document.addEventListener('astro:before-preparation', finish, once);
+      document.addEventListener('visibilitychange', finish, once);
+      document.addEventListener('astro:after-swap', fade, once);
+      resolve();
+    }
+    preparation.then(() => { ready = true; }, finish);
     function frame(now) {
-      // Prefetch changes when a swap is possible, never the speed of the motion.
       const progress = clamp((now - start) / model.duration);
-      if (progress >= 1) return finish(ready);
-      overlay.style.setProperty('--fade', ramp(progress, 0, 0.28) * 100 + '%');
+      if (progress >= 1) return finish();
+      // Give late responses a little extra time, then fade back to Home over the final 200 ms.
+      if (!fading && progress >= model.reveal && (ready || model.duration * (1 - progress) <= 200)) reveal();
+      overlay.style.setProperty('--veil', ramp(progress, 0, 0.28) * 82 + '%');
       ctx.clearRect(0, 0, width, height);
       // Unroll the miniature, then crossfade to the horizontal strip.
       if (progress < modelEnd) {
-        const pose = progress / modelEnd;
+        // Ease the exit velocity down to zero so the geometry stays in view as it fades.
+        const elapsed = Math.max(0, progress - model.reveal);
+        const pose = film ? progress / modelEnd : progress - elapsed ** 2 / (2 * (1 - model.reveal));
         const center = ramp(progress, 0, film ? 0.27 : 0.42);
         ctx.save();
         ctx.translate(mix(x, width / 2, center), mix(y, height / 2, center));
@@ -90,13 +97,10 @@ function transition(item, view, signal, preparation, navigation) {
         );
         ctx.restore();
       }
-      if (film) {
-        film(ctx, progress);
-        if (progress >= 0.82) return finish(ready, (1 - progress) * model.duration);
-      }
+      if (film) film(ctx, progress);
       id = requestAnimationFrame(frame);
     }
-    signal.addEventListener('abort', cancel, { once: true });
+    signal.addEventListener('abort', finish, { once: true });
     frame(start);
   });
 }

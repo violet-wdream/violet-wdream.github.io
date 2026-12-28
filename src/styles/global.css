@@ -70,13 +70,17 @@ body {
   line-height: 1.65;
   font-variant-numeric: tabular-nums;
   background-color: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+body,
+.home-flight {
   background-image:
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
     radial-gradient(circle at 0 0, var(--grid-dot) 1px, transparent 1.6px);
   background-size: 36px 36px;
-  color: var(--text);
-  -webkit-font-smoothing: antialiased;
 }
 
 html.theme-switching body {
@@ -88,14 +92,21 @@ html.theme-switching body {
   animation: none;
 }
 
-/* The home film dissolves over the destination after its styles have loaded. */
+/* Let the live canvas handle the dissolve without holding the browser's root snapshot. */
+html:has(.home-flight)::view-transition-group(root) {
+  animation: none;
+}
+
 .home-flight {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   z-index: 100;
-  background-color: color-mix(in srgb, var(--bg) var(--fade, 0%), transparent);
+  /* Keep the page visible behind the drawing and carry the grid across the swap. */
+  --grid-line: color-mix(in srgb, var(--text) calc(var(--veil, 0%) * 0.045), transparent);
+  --grid-dot: color-mix(in srgb, var(--text) calc(var(--veil, 0%) * 0.085), transparent);
+  background-color: color-mix(in srgb, var(--bg) var(--veil, 0%), transparent);
 }
 
 ::selection {
