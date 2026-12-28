@@ -1,5 +1,12 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { visit } from 'unist-util-visit';
 import sizes from '../src/data/post-image-sizes.json' with { type: 'json' };
+
+// Keep local image URLs out of the tracked dimensions manifest.
+const localFile = new URL('../src/content/posts/private/image-sizes.json', import.meta.url);
+export const imageSizes = process.env.NODE_ENV === 'development' && existsSync(localFile)
+  ? { ...JSON.parse(readFileSync(localFile, 'utf8')), ...sizes }
+  : sizes;
 
 // Directory URLs on Pages redirect without the slash. Leave downloads, other
 // origins, encoded path segments and the original query / fragment untouched.
@@ -62,7 +69,7 @@ export default function postMedia() {
 
       // Dimensions are measured separately. A build never waits for a CDN,
       // and author-provided sizes / zoom continue to take precedence.
-      const size = sizes[props.src];
+      const size = imageSizes[props.src];
       if (size && props.width == null && props.height == null) {
         [props.width, props.height] = size;
       }

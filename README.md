@@ -11,7 +11,7 @@ npm run setup
 npm run dev
 ```
 
-`setup` installs dependencies on a fresh clone and creates `.env.local` from `.env.example` if missing. It preserves existing settings and `node_modules/`. You can still use `npm ci` for a clean install.
+`setup` installs dependencies on a fresh clone, creates a missing `.env.local` from `.env.example` and enables the [private post check](docs/PROJECT_NOTES.md#local-posts). It preserves existing settings and `node_modules/`. If you use `npm ci` instead, run `npm run hooks:install` once in the new checkout.
 
 Every `npm run dev` checks the environment before syncing data. Run `npm run doctor` to see missing tools, affected features and fixes without starting the server. Optional features can stay unconfigured for ordinary blog development.
 

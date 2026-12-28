@@ -11,6 +11,7 @@ import {
   getPostUrl,
   getReadingTime,
   getSortedPosts,
+  isPrivatePost,
   type PostEntry,
 } from '../../../utils/posts';
 
@@ -33,6 +34,7 @@ interface Props {
 }
 
 const { post, newerPost, olderPost } = Astro.props;
+const localOnly = isPrivatePost(post);
 const { Content, headings } = await render(post);
 const hasMath = post.rendered?.html?.includes('class="katex') ?? true;
 const dateStr = formatDate(post.data.date);
@@ -48,7 +50,7 @@ const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 4);
   <div class="post-breadcrumb font-mono">
     <a href="/">← 返回首页</a>
     <span>/</span>
-    <a href="/archive/">全部文章</a>
+    <a href="/archive/">文章归档</a>
   </div>
 
   <div class:list={['post-layout', { 'has-toc': hasToc }]}>
@@ -58,6 +60,7 @@ const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 4);
           <time datetime={dateStr}>{dateStr}</time>
           <span>·</span>
           <span>约 {readingTime} 分钟阅读</span>
+          {localOnly && <span>仅本地</span>}
         </div>
 
         <h1 class="post-title">{post.data.title}</h1>
@@ -65,7 +68,7 @@ const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 4);
         {post.data.tags.length > 0 && (
           <div class="post-tags">
             {post.data.tags.map((tag) => (
-              <a href={`/tags/#${encodeURIComponent(tag)}`} class="tag-chip">
+              <a href={`/archive/#tags/${encodeURIComponent(tag)}`} class="tag-chip">
                 #{tag}
               </a>
             ))}
@@ -96,7 +99,7 @@ const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 4);
         </nav>
       )}
 
-      <Comments />
+      {!localOnly && <Comments />}
     </article>
 
     {hasToc && <Toc headings={headings} />}

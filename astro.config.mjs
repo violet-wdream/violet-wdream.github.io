@@ -13,7 +13,7 @@ export default defineConfig({
   prefetch: true,
   integrations: [
     sitemap({
-      filter: (page) => !page.endsWith('/anime/'),
+      filter: (page) => !page.endsWith('/anime/') && !page.endsWith('/tags/'),
     }),
     {
       name: 'local-icon-pipeline',

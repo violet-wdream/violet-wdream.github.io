@@ -16,7 +16,9 @@ Use Node.js 26 LTS for parity with Pages. The project requires Node.js ≥ 22.23
 
 | Command | Purpose |
 | --- | --- |
-| `npm run setup` | On a new machine, run `npm ci --include=dev` if `node_modules/` is absent, create a missing `.env.local`, then check the environment. |
+| `npm run setup` | Install missing dependencies, create a missing `.env.local`, check the environment and enable the private post check. |
+| `npm run hooks:install` | Enable the pre-commit guard in an existing checkout. Preserve custom hook configurations. |
+| `npm run test:hooks` | Verify header-only reads and test real commits in a temporary repository. |
 | `npm run doctor` | Check the local environment without starting Astro, syncing data, writing settings or contacting external services. |
 | `npm run dev` | Check the environment first, then refresh model indexes, the asset manifest and optional Bangumi data before starting Astro. Reuse a running server. |
 | `npm run test:doctor` | Test startup diagnostics, setup and icon tool discovery. |
@@ -34,10 +36,21 @@ The [Pages workflow](../.github/workflows/deploy.yml) deploys on pushes to `mast
 
 - `astro.config.mjs` configures prefetching, KaTeX, Shiki and the sitemap. `src/config.ts` defines navigation, asset URLs and Giscus settings.
 - `BaseLayout.astro` uses `<ClientRouter />`. The header, search modal and model widget persist across routes. Guard against duplicate handlers on `astro:page-load` and disconnect observers on `astro:before-swap`.
-- `src/pages/search.json.ts` uses `getSearchText()` to index full posts, including code and tables. Leave `src/content/posts/` untouched.
+- `/archive/` and `/archive/#tags` share one chronological list. Tag buttons filter it in place and load the optional SVG only when the index opens. Old `/tags/#Unity` bookmarks redirect to `/archive/#tags/Unity`.
+- Use `getSortedPosts()` for routes, adjacent articles, search and RSS. `src/pages/search.json.ts` uses `getSearchText()` to index full posts, including code and tables.
 - Use `background-color` on `.cut-frame` to preserve the diagonal border.
 - `/gallery` shares Live2D and Spine models with the widget. Keep IDs stable and unique per engine. Change `name` or `group` for display updates. Append models to preserve legacy capture and calibration numbers.
 - In PixiJS v8, calling `src.update()` when changing texture quality can flip Live2D textures. Use `src.style.update()` and call `src.updateMipmaps?.()` only when enabling mipmaps.
+
+## Local posts
+
+Put Markdown files under `src/content/posts/private/` to keep them out of Git and production builds. Astro dev shows these files with their usual tags and a local marker. Local posts have comments disabled. Keep backups separately because a fresh clone or worktree will not contain these files. An optional `image-sizes.json` in that directory uses the same format as the public dimensions manifest.
+
+For a post in a regular folder, add `private` to its frontmatter tags, for example `tags: [Unity, private]`. The marker is case-insensitive and omitted from visible tags. It prevents publication. Git ignores files by path only, so a tagged post outside the ignored folder can still be staged.
+
+`npm run setup` or `npm run hooks:install` enables `.githooks/pre-commit`. With existing custom hooks, call `node scripts/check-private-posts.mjs` from your pre-commit hook and propagate its exit code. The check uses the staged version of changed Markdown files and stops at the closing frontmatter fence. It blocks the commit for a private tag, an unreadable or unclosed header, a header over 64 KiB, or any file force-added under the private directory. It skips deletions and leaves the index and working files intact. No build is needed.
+
+If blocked, unstage the file and move local-only material into the ignored folder. For a previously tracked post, stage removal of its old path too. Local hooks can be bypassed. Past commits and externally hosted images remain accessible.
 
 <a name="番剧档案"></a>
 <a name="anime-archive"></a>
