@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { fromHtml } from 'hast-util-from-html';
 import ts from 'typescript';
 import { visit } from 'unist-util-visit';
@@ -77,6 +78,42 @@ test('built routes, search records and post images', () => {
   assert.ok(search.every(item => item.content && item.url.endsWith('/')));
   assert.equal(fs.existsSync(path.join(dist, 'assets')), false);
   assert.doesNotMatch(read('sitemap-0.xml'), /\/icon-pipeline\b/);
+});
+
+test('the archive and search contain exactly the public posts, once each', () => {
+  const root = 'src/content/posts';
+  const titles = [];
+  for (const file of fs.readdirSync(root, { recursive: true })) {
+    if (!file.endsWith('.md') || file.split(path.sep)[0] === 'private') continue;
+    const { frontmatter } = parseFrontmatter(fs.readFileSync(path.join(root, file), 'utf8'));
+    const tags = [frontmatter.tags ?? []].flat();
+    if (!tags.some(tag => tag.trim().toLowerCase() === 'private')) titles.push(frontmatter.title);
+  }
+  const search = JSON.parse(read('search.json'));
+  assert.deepEqual(search.map(post => post.title).sort(), titles.sort());
+  const urls = [];
+  const topics = [];
+  const archive = read('archive/index.html');
+  visit(fromHtml(archive), 'element', ({ properties: p }) => {
+    if (p.className?.includes('item-link')) urls.push(decodeURIComponent(p.href));
+    if (p.className?.includes('tag-node')) topics.push(p.dataTag);
+  });
+  assert.deepEqual(urls, search.map(post => decodeURIComponent(post.url)));
+  assert.deepEqual(topics.sort(), [...new Set(search.flatMap(post => post.tags))].sort());
+  assert.doesNotMatch(archive, /仅本地|post-network\.[\w-]+\.js/);
+  assert.doesNotMatch(read('feed.xml'), /<category>\s*private\s*<\/category>/i);
+  assert.doesNotMatch(read('sitemap-0.xml'), /\/tags\/</);
+});
+
+test('old tag bookmarks retain the query and encoded tag exactly once', () => {
+  const redirect = read('tags/index.html').match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
+  for (const tag of ['', 'C%23', '%E6%96%87%2F%E5%AD%97']) {
+    let target;
+    runInNewContext(redirect, {
+      location: { search: '?ref=test', hash: '#' + tag, replace: url => { target = url; } },
+    });
+    assert.equal(target, '/archive/?ref=test#tags' + (tag ? '/' + tag : ''));
+  }
 });
 
 test('no static model dependency on the homepage, including shared chunks', () => {

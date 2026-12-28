@@ -8,7 +8,9 @@
     "npm": ">=9.6.5"
   },
   "scripts": {
-    "setup": "node scripts/doctor.mjs --setup",
+    "setup": "node scripts/doctor.mjs --setup && npm run hooks:install",
+    "hooks:install": "node scripts/install-hooks.mjs",
+    "test:hooks": "node --test scripts/test-private-posts.mjs",
     "doctor": "node scripts/doctor.mjs",
     "predev": "node scripts/doctor.mjs && node scripts/sync-model-assets.mjs --dev && npm run assets:manifest -- --dev && npm run acg:sync -- --optional",
     "dev": "astro dev",

@@ -31,8 +31,13 @@ export function getPostUrl(post: PostEntry): string {
   return `/${year}/${month}/${slug}/`;
 }
 
+export function isPrivatePost(post: PostEntry): boolean {
+  return post.data.private || !!post.filePath?.replaceAll('\\', '/').startsWith('src/content/posts/private/');
+}
+
 export async function getSortedPosts(): Promise<PostEntry[]> {
-  const posts = await getCollection('posts');
+  // Apply the same policy to routes, adjacent links, the archive, search and RSS.
+  const posts = await getCollection('posts', post => import.meta.env.DEV || !isPrivatePost(post));
   return posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 }
 

@@ -21,6 +21,8 @@ dist/
 !.env.example
 /src/data/anime.json
 /src/data/acg.json
+# Local-only Markdown and its attachments
+/src/content/posts/private/
 /assets/
 /.tmp-model-captures/
 __pycache__/
