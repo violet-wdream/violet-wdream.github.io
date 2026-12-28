@@ -9,7 +9,7 @@
       <input
         type="search"
         id="search-input"
-        placeholder="搜索文章标题、标签或正文..."
+        placeholder="搜索文章、标签、游戏名或别名…"
         autocomplete="off"
       />
       <span class="search-count font-mono" id="search-count"></span>
@@ -183,6 +183,23 @@
 
     let searchIndex: IndexedPost[] | null = null;
     let loadingPromise: Promise<IndexedPost[]> | null = null;
+    let studyIndex: IndexedPost[] = [];
+    let studyRequest: Promise<void> | undefined;
+
+    function findStudies() {
+      if (studyRequest || !input.value.trim()) return;
+      studyRequest = fetch('/studies.json').then(async res => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const studies: { title: string; url: string; names: string; tags: string[] }[] = await res.json();
+        studyIndex = studies.map(({ title, url, names, tags }) => ({
+          item: { title, url, tags, date: '资源解包', excerpt: names, content: names },
+          title: title.toLowerCase(),
+          tags: tags.join(' ').toLowerCase(),
+          content: names.toLowerCase(),
+        }));
+        if (searchIndex) renderResults(input.value);
+      }).catch(() => { studyRequest = undefined; });
+    }
 
     function loadIndex(priority: RequestPriority) {
       if (searchIndex) return Promise.resolve(searchIndex);
@@ -308,7 +325,7 @@
       }
 
       const terms = Array.from(new Set(q.split(/\s+/).filter(Boolean)));
-      const matched = searchIndex
+      const matched = searchIndex.concat(studyIndex)
         .map(({ item, title, tags, content }, idx) => {
           if (!terms.every((t) => title.includes(t) || tags.includes(t) || content.includes(t))) return null;
           const score =
@@ -320,10 +337,10 @@
         .filter(match => match !== null)
         .sort((a, b) => b.score - a.score || a.idx - b.idx);
 
-      if (countEl) countEl.textContent = `共 ${matched.length} 篇匹配`;
+      if (countEl) countEl.textContent = `共 ${matched.length} 条匹配`;
 
       if (!matched.length) {
-        resultsEl.innerHTML = '<p class="search-placeholder">未找到匹配的文章。</p>';
+        resultsEl.innerHTML = '<p class="search-placeholder">未找到匹配的文章或案例。</p>';
         return;
       }
 
@@ -355,6 +372,7 @@
     document.addEventListener('astro:before-swap', () => clearTimeout(warmTimer));
 
     input.addEventListener('input', () => {
+      findStudies();
       if (!searchIndex && !loadingPromise) requestIndex();
       renderResults(input.value);
     });

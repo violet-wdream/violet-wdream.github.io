@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { formatDate, getPostUrl, getSortedPosts, getTagMap, isPrivatePost, type PostEntry } from '../utils/posts';
+import { sourceVolume } from '../utils/studies';
 import '../styles/archive.css';
 
 const posts = await getSortedPosts();
@@ -20,18 +21,16 @@ const tags = getTagMap(posts).map(([name, items]) => ({
 })).sort((a, b) => b.shared - a.shared);
 const links = tags.reduce((sum, tag) => sum + tag.count, 0);
 const preview = 3;
+const extra = new Set(Array.from(years.values()).flatMap(items => (
+  items.length > 6 ? items.filter(item => !sourceVolume(item)).slice(preview) : []
+)));
 ---
 
 <BaseLayout title="文章归档" description={`按时间轴和标签浏览 ${posts.length} 篇文章`} watermark="POSTS">
   <post-archive data-view="timeline">
     <header class="page-header">
-      <div>
-        <div class="page-eyebrow">POSTS<span class="slash">//</span>02</div>
-        <h1 class="page-title">文章归档</h1>
-      </div>
-      <div class="archive-totals font-mono">
-        <span>{posts.length} 篇文章</span><i aria-hidden="true"></i><span>{tags.length} 个标签</span>
-      </div>
+      <div class="page-eyebrow">POSTS<span class="slash">//</span>02</div>
+      <h1 class="page-title">文章归档</h1>
     </header>
 
     {tags.length > 0 && (
@@ -77,12 +76,13 @@ const preview = 3;
             <span class="font-mono">{items.length} 篇</span>
           </div>
           <ul class="year-items" id={`posts-${year}`}>
-            {items.map((post, index) => {
+            {items.map(post => {
               const date = formatDate(post.data.date);
               return (
-                <li class="year-item" data-extra={index >= preview && items.length > 6 ? '' : undefined}>
+                <li class="year-item" data-extra={extra.has(post) ? '' : undefined}>
                   <time class="font-mono" datetime={date}><span>{date.slice(0, 5)}</span>{date.slice(5)}</time>
                   <a href={getPostUrl(post)} class="item-link">
+                    {sourceVolume(post) && <small class="study-label">专题</small>}
                     {post.data.title}
                     {isPrivatePost(post) && <small class="local-note">仅本地</small>}
                   </a>
@@ -97,7 +97,7 @@ const preview = 3;
           </ul>
           {items.length > 6 && (
             <button type="button" class="year-toggle" aria-expanded="false" aria-controls={`posts-${year}`}>
-              <span>展开其余 {items.length - preview} 篇 ＋</span><span>收起 −</span>
+              <span>展开其余 {items.filter(post => extra.has(post)).length} 篇 ＋</span><span>收起 −</span>
             </button>
           )}
         </section>

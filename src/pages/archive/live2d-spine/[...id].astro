@@ -1,0 +1,80 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Toc from '../../../components/Toc.astro';
+import StudyGallery from '../../../components/studies/StudyGallery.astro';
+import { getStudies, isPrivatePost } from '../../../utils/posts';
+import { library, studyNumber, studyUrl, volumeUrl, type Study } from '../../../utils/studies';
+import '../../../styles/studies.css';
+
+export async function getStaticPaths() {
+  const entries = await getStudies();
+  return entries.map((entry, i) => ({
+    params: { id: entry.id },
+    props: {
+      entry, previous: entries[i - 1], next: entries[i + 1],
+    },
+  }));
+}
+
+interface Props { entry: Study; previous?: Study; next?: Study }
+const { entry, previous, next } = Astro.props;
+const { Content, headings } = await render(entry);
+const { title, heading, engine, models, status, source, attributes } = entry.data;
+const titleEnd = heading.includes(title) ? heading.indexOf(title) + title.length : heading.length;
+const volume = source?.[0];
+const filterUrl = (name: string, value: string) => library.path + '?' + new URLSearchParams([[name, value]]);
+---
+
+<BaseLayout title={title + ' · ' + library.title} description={heading} watermark="MODELS">
+  <article class="model-library study-case">
+    <a class="library-back" href={library.path} title={library.title} data-index-return>← 返回专题</a>
+    <header class="case-head">
+      <div class="page-eyebrow">CASE<span class="slash">//</span>{studyNumber(entry)}</div>
+      <h1 class="page-title">{heading.slice(0, titleEnd)}{heading.length > titleEnd && (
+        <span class="case-subtitle">{heading.slice(titleEnd)}</span>
+      )}</h1>
+    </header>
+    <div class="study-columns">
+      <div>
+        <section class="study-paper surface-card">
+          <StudyGallery title={title}>
+            <div class="prose case-body" id="study-prose"><Content /></div>
+          </StudyGallery>
+        </section>
+        <nav class="case-adjacent" aria-label="相邻案例">
+          {[previous, next].map((other,i) => other ? (
+            <a href={studyUrl(other)} class="surface-card hud-card">
+              <small>{i === 0 ? '← 上一个' : '下一个 →'}</small><strong>{other.data.title}</strong>
+            </a>
+          ) : <span />)}
+        </nav>
+      </div>
+      <aside>
+        <section class="study-paper surface-card case-facts">
+          <h2>案例信息</h2>
+          {isPrivatePost(entry) && <p>仅本地</p>}
+          <dl>
+            <dt>模型类型</dt>
+            <dd>{models.length ? models.map(model => <a href={filterUrl('model', model)}>{model}</a>) : '未注明'}</dd>
+            <dt>引擎</dt><dd>{engine ? <a href={filterUrl('engine', engine)}>{engine}</a> : '未注明'}</dd>
+            <dt>标记</dt><dd class="study-status" data-status={status}><a href={filterUrl('status', status)}>{status}</a></dd>
+            {attributes.map(({ name, values }) => (
+              <Fragment>
+                <dt>{name}</dt>
+                <dd>{values.map(value => <a href={filterUrl('attr.' + name, value)}>{value}</a>)}</dd>
+              </Fragment>
+            ))}
+          </dl>
+          {volume && !isPrivatePost(entry) && <a class="volume-link" href={volumeUrl(volume) + '#comments'}>第{volume === 1 ? '一' : '二'}卷讨论区 <span>↗</span></a>}
+        </section>
+        <Toc headings={headings} embedded />
+        <a href={library.path} class="index-return" data-index-return>← 返回游戏索引</a>
+      </aside>
+    </div>
+  </article>
+</BaseLayout>
+
+<script>
+  import '../../../scripts/post-code';
+</script>

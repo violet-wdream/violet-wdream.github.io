@@ -7,22 +7,15 @@ post-archive {
   button { cursor: pointer; border: 0; border-radius: 0; }
 
   .page-header {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 8px;
     margin-bottom: 18px;
     padding-bottom: 0;
     border: 0;
   }
 
-  .archive-totals, .year-head span, .archive-summary span, time, .year-toggle {
+  .year-head span, .archive-summary span, time, .year-toggle {
     font-size: 12px;
     color: var(--text-muted);
   }
-
-  .archive-totals { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; }
-  .archive-totals i { height: 11px; border-left: 1px solid var(--line-hover); transform: skewX(-18deg); }
 
   .archive-views {
     display: grid;
@@ -153,6 +146,7 @@ post-archive {
   .item-link { font-size: 15px; font-weight: 600; line-height: 1.55; overflow-wrap: anywhere; }
   .item-link:is(:hover, :focus-visible) { text-decoration: underline var(--accent-line); text-underline-offset: 4px; }
   .local-note { margin-left: 8px; font-size: 11px; color: var(--text-muted); }
+  .study-label { margin-right: 8px; border-left: 3px solid var(--accent-line); padding: 1px 6px; font-size: 11px; background-color: var(--bg-code); }
   .item-tags { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
   .tag-chip { padding: 2px 8px; font-size: 12px; overflow-wrap: anywhere; white-space: normal; }
   .year-toggle { width: 100%; padding: 7px 6px; background-color: transparent; }
@@ -210,6 +204,5 @@ post-archive {
   @container (max-width: 490px) {
     .archive-views small { display: none; }
     .archive-views button { gap: 7px; font-size: 14px; }
-    .archive-totals { font-size: 11px; gap: 6px; }
   }
 }

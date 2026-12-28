@@ -3,42 +3,50 @@ import type { MarkdownHeading } from 'astro';
 
 interface Props {
   headings: MarkdownHeading[];
+  embedded?: boolean;
 }
 
 interface TocItem extends MarkdownHeading {
   children: MarkdownHeading[];
 }
 
-const { headings } = Astro.props;
+const { headings, embedded = false } = Astro.props;
+const label = embedded ? '本篇目录' : '目录';
 const filtered = headings.filter((h) => h.depth >= 2 && h.depth <= 4);
 
 const grouped: TocItem[] = [];
 for (const h of filtered) {
-  if (h.depth === 2 || grouped.length === 0) {
+  // A game taken from a volume can start at h3, with h4 subsections.
+  const parent = grouped.at(-1);
+  if (!parent || h.depth <= parent.depth) {
     grouped.push({ ...h, children: [] });
   } else {
-    grouped[grouped.length - 1].children.push(h);
+    parent.children.push(h);
   }
 }
 ---
 
-{filtered.length > 0 && (
-  <aside class="toc-aside" aria-label="文章目录">
-    <div class="toc-card surface-card" id="post-toc">
-      <button type="button" class="toc-header" id="toc-toggle" aria-expanded="true">
-        <span>目录</span>
-        <span class="toc-chevron font-mono">▾</span>
+{filtered.length > (embedded ? 1 : 0) && (
+  <article-toc class={embedded ? 'case-sections' : 'toc-aside'}>
+    <nav class="toc-card surface-card" id="post-toc" aria-label={embedded ? label : '文章目录'}>
+      <button type="button" class="toc-header" id="toc-toggle" aria-expanded="true" aria-controls="toc-body">
+        <span>{label}</span>
+        <svg class="toc-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+          <path d="m3 6 5 5 5-5" stroke="currentColor" stroke-width="1.5" fill="none" />
+        </svg>
       </button>
-      <nav class="toc-body">
+      <div class="toc-body" id="toc-body">
         <ul class="toc-list">
-          {grouped.map((group) => (
+          {grouped.map((group, index) => (
             <li class="toc-group">
               <div class="toc-row">
                 {group.children.length > 0 && (
                   <button
                     type="button"
                     class="toc-fold-btn font-mono"
-                    aria-label="展开或折叠子目录"
+                    aria-label={'展开或折叠子目录 · ' + group.text}
+                    aria-controls={'toc-children-' + index}
+                    aria-expanded="false"
                     data-toc-fold
                   >
                     +
@@ -49,12 +57,12 @@ for (const h of filtered) {
                 </a>
               </div>
               {group.children.length > 0 && (
-                <ul class="toc-sublist is-folded">
+                <ul class="toc-sublist is-folded" id={'toc-children-' + index}>
                   {group.children.map((child) => (
                     <li>
                       <a
                         href={`#${child.slug}`}
-                        class:list={['toc-link', `toc-depth-${child.depth}`]}
+                        class:list={['toc-link', `toc-depth-${2 + child.depth - group.depth}`]}
                       >
                         {child.text}
                       </a>
@@ -65,9 +73,9 @@ for (const h of filtered) {
             </li>
           ))}
         </ul>
-      </nav>
-    </div>
-  </aside>
+      </div>
+    </nav>
+  </article-toc>
 )}
 
 <style>
@@ -78,6 +86,39 @@ for (const h of filtered) {
     max-height: calc(100vh - 124px);
     display: flex;
     flex-direction: column;
+  }
+
+  .case-sections {
+    display: block;
+    min-width: 0;
+  }
+
+  .case-sections .toc-card { max-height: none; }
+  .case-sections .toc-header {
+    padding: 14px 18px;
+    background-color: var(--bg-card);
+    font-size: 15px;
+    font-weight: 650;
+  }
+  .case-sections .toc-header span {
+    padding-left: 10px;
+    border-left: 3px solid var(--accent-line);
+    line-height: 1.35;
+  }
+  .case-sections .toc-header[aria-expanded=false] { border-bottom: 0; }
+  .case-sections .toc-row { flex-direction: row-reverse; }
+  .case-sections .toc-link { padding-block: 6px; }
+  .case-sections .toc-fold-btn { width: 22px; height: 22px; font-size: 15px; }
+  .case-sections .toc-body { padding: 8px 12px; }
+
+  @container (max-width: 820px) {
+    .case-sections { --toc-start-collapsed: 1; }
+    @media (scripting: enabled) {
+      .case-sections:not(:defined) .toc-body { display: none; }
+    }
+    .case-sections .toc-card { max-height: 56dvh; }
+    .case-sections .toc-fold-btn { width: 32px; height: 32px; }
+    .case-sections .toc-link { padding-block: 10px; }
   }
 
   .toc-card {
@@ -107,13 +148,16 @@ for (const h of filtered) {
     overflow-y: auto;
   }
 
-  .toc-card.is-collapsed .toc-body {
+  .toc-header[aria-expanded=false] + .toc-body {
     display: none;
   }
 
-  .toc-card.is-collapsed .toc-chevron {
+  .toc-header[aria-expanded=false] .toc-chevron {
     transform: rotate(-90deg);
   }
+
+  .toc-header:hover, .toc-fold-btn:hover { color: var(--accent-text); }
+  .toc-card :is(button, a):focus-visible { outline: 2px solid var(--accent-line); outline-offset: -2px; }
 
   .toc-list,
   .toc-sublist {
@@ -155,7 +199,7 @@ for (const h of filtered) {
     flex-shrink: 0;
   }
 
-  .toc-fold-btn.is-open {
+  .toc-fold-btn[aria-expanded=true] {
     background: var(--accent);
     color: var(--accent-fg);
     border-color: var(--accent-line);
@@ -163,6 +207,8 @@ for (const h of filtered) {
 
   .toc-link {
     display: block;
+    min-width: 0;
+    overflow-wrap: anywhere;
     padding: 4px 8px;
     border-radius: 0;
     font-size: 13px;
@@ -186,88 +232,113 @@ for (const h of filtered) {
     background: var(--bg-card-hover);
   }
 
-  .toc-link.is-active {
+  .toc-link.is-active,
+  .toc-group:has(.is-folded .is-active) > .toc-row .toc-link {
     background: var(--accent-soft);
     color: var(--accent-text);
     font-weight: 600;
   }
+
+  @media (scripting: none) {
+    .toc-sublist.is-folded { display: block; }
+    .toc-card .toc-fold-btn, .toc-chevron { display: none; }
+  }
 </style>
 
-<script is:inline>
-  (function () {
-    if (window.__tocBound) return;
-    window.__tocBound = true;
+<script>
+  class ArticleToc extends HTMLElement {
+    private controller?: AbortController;
 
-    let activeObserver = null;
-    let currentToc = null;
-
-    function cleanupObserver() {
-      currentToc = null;
-      if (activeObserver) {
-        activeObserver.disconnect();
-        activeObserver = null;
+    connectedCallback() {
+      if (this.controller) return;
+      this.controller = new AbortController();
+      const { signal } = this.controller;
+      const toggle = this.querySelector<HTMLButtonElement>('.toc-header')!;
+      if (getComputedStyle(this).getPropertyValue('--toc-start-collapsed').trim() === '1') {
+        toggle.setAttribute('aria-expanded', 'false');
       }
-    }
+      toggle.addEventListener('click', () => {
+        toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+      }, { signal });
 
-    function initToc() {
-      const tocCard = document.getElementById('post-toc');
-      if (!tocCard || tocCard === currentToc) return;
-      cleanupObserver();
-      currentToc = tocCard;
-
-      const tocToggle = document.getElementById('toc-toggle');
-      if (tocToggle && tocCard && !tocToggle.dataset.bound) {
-        tocToggle.dataset.bound = '1';
-        tocToggle.addEventListener('click', function () {
-          const collapsed = tocCard.classList.toggle('is-collapsed');
-          tocToggle.setAttribute('aria-expanded', String(!collapsed));
-        });
+      const setGroup = (button: HTMLButtonElement, open: boolean) => {
+        const list = button.closest('.toc-group')!.querySelector('.toc-sublist')!;
+        list.classList.toggle('is-folded', !open);
+        button.setAttribute('aria-expanded', String(open));
+        button.textContent = open ? '−' : '+';
+      };
+      for (const button of this.querySelectorAll<HTMLButtonElement>('[data-toc-fold]')) {
+        button.addEventListener('click', () => setGroup(button, button.getAttribute('aria-expanded') !== 'true'), { signal });
       }
 
-      document.querySelectorAll('[data-toc-fold]').forEach(function (btn) {
-        if (btn.dataset.bound) return;
-        btn.dataset.bound = '1';
-        btn.addEventListener('click', function () {
-          const group = btn.closest('.toc-group');
-          const sub = group ? group.querySelector('.toc-sublist') : null;
-          if (!sub) return;
-          const open = !sub.classList.toggle('is-folded');
-          btn.classList.toggle('is-open', open);
-          btn.textContent = open ? '−' : '+';
-        });
+      const sections = Array.from(this.querySelectorAll<HTMLAnchorElement>('.toc-link')).flatMap(link => {
+        const heading = document.getElementById(link.getAttribute('href')!.slice(1));
+        return heading ? [{ heading, link }] : [];
       });
+      let active: HTMLAnchorElement | undefined;
+      const highlight = (link?: HTMLAnchorElement) => {
+        if (link === active) return;
+        active?.classList.remove('is-active');
+        active?.removeAttribute('aria-current');
+        active = link;
+        active?.classList.add('is-active');
+        active?.setAttribute('aria-current', 'location');
+      };
 
-      const links = Array.from(document.querySelectorAll('.toc-link'));
-      if (!links.length) return;
+      // Respect manual folds during scrolling. Only a deliberate fragment
+      // navigation opens the group containing the requested subsection.
+      let fragment: HTMLAnchorElement | undefined;
+      const revealFragment = () => {
+        fragment = undefined;
+        let slug: string;
+        try { slug = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+        const section = sections.find(item => item.heading.id === slug);
+        if (!section) return;
+        fragment = section.link;
+        const list = fragment.closest('.toc-sublist');
+        const button = list?.closest('.toc-group')?.querySelector<HTMLButtonElement>('[data-toc-fold]');
+        if (button) setGroup(button, true);
+        highlight(fragment);
+      };
 
-      if (!('IntersectionObserver' in window)) return;
-      const byHeading = new Map();
-      for (const link of links) {
-        const id = decodeURIComponent(link.hash.slice(1));
-        const heading = document.getElementById(id);
-        if (heading) byHeading.set(heading, link);
-      }
-      let active;
-
-      activeObserver = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) {
-              active?.classList.remove('is-active');
-              active = byHeading.get(entry.target);
-              active?.classList.add('is-active');
-              break;
-            }
-          }
-        },
-        { rootMargin: '-40px 0px -72% 0px', threshold: 0 }
-      );
-
-      for (const heading of byHeading.keys()) activeObserver.observe(heading);
+      // Match the browser's anchor offset, including the persistent site header.
+      let offset = 0;
+      let frame = 0;
+      const track = () => {
+        frame = 0;
+        let low = 0, high = sections.length;
+        while (low < high) {
+          const mid = (low + high) >>> 1;
+          if (sections[mid].heading.getBoundingClientRect().top <= offset) low = mid + 1;
+          else high = mid;
+        }
+        // On mobile the menu is above the first heading. Keep the destination
+        // marked while the reader scrolls back up to open the menu.
+        highlight(sections[low - 1]?.link ?? fragment);
+      };
+      const onScroll = () => { if (!frame) frame = requestAnimationFrame(track); };
+      const measure = () => {
+        cancelAnimationFrame(frame);
+        const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+        const margin = sections.length ? parseFloat(getComputedStyle(sections[0].heading).scrollMarginTop) : 0;
+        offset = padding + (margin || 0) + 2;
+        track();
+      };
+      measure();
+      revealFragment();
+      window.addEventListener('scroll', onScroll, { signal, passive: true });
+      window.addEventListener('resize', measure, { signal });
+      window.addEventListener('hashchange', revealFragment, { signal });
+      document.addEventListener('astro:page-load', revealFragment, { signal });
+      document.addEventListener('astro:before-swap', () => this.controller?.abort(), { signal });
+      signal.addEventListener('abort', () => cancelAnimationFrame(frame), { once: true });
     }
 
-    initToc();
-    document.addEventListener('astro:page-load', initToc);
-    document.addEventListener('astro:before-swap', cleanupObserver);
-  })();
+    disconnectedCallback() {
+      this.controller?.abort();
+      this.controller = undefined;
+    }
+  }
+
+  if (!customElements.get('article-toc')) customElements.define('article-toc', ArticleToc);
 </script>

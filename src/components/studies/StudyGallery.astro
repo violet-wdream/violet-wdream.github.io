@@ -1,0 +1,81 @@
+---
+interface Props { title: string }
+const { title } = Astro.props;
+---
+
+<study-gallery data-title={title}>
+  <slot />
+  <dialog aria-label={title + '画面记录'}>
+    <img alt="" />
+    <footer>
+      <button type="button" data-step="-1" aria-label="上一张">←</button>
+      <span aria-live="polite"></span>
+      <button type="button" data-step="1" aria-label="下一张">→</button>
+      <button type="button" data-close aria-label="关闭预览">×</button>
+    </footer>
+  </dialog>
+</study-gallery>
+
+<script>
+  class StudyGallery extends HTMLElement {
+    private controller?: AbortController;
+    connectedCallback() {
+      this.controller?.abort();
+      this.controller = new AbortController();
+      const { signal } = this.controller;
+      const dialog = this.querySelector('dialog')!;
+      const full = dialog.querySelector('img')!;
+      const images = Array.from(this.querySelectorAll<HTMLImageElement>('.case-body img:not(a img)'));
+      if (!images.length) return;
+      for (const button of dialog.querySelectorAll<HTMLButtonElement>('[data-step]')) {
+        button.hidden = images.length === 1;
+      }
+      const label = (i: number) => this.dataset.title + ' · ' + (i + 1) + ' / ' + images.length;
+      images.forEach((image, i) => {
+        image.tabIndex = 0;
+        image.setAttribute('role', 'button');
+        image.setAttribute('aria-label', '预览图片 ' + label(i));
+        image.setAttribute('aria-haspopup', 'dialog');
+      });
+      let current = 0;
+      const show = (index: number) => {
+        current = (index + images.length) % images.length;
+        const image = images[current];
+        full.src = image.src;
+        full.alt = image.alt;
+        dialog.querySelector('span')!.textContent = label(current);
+        if (!dialog.open) dialog.showModal();
+      };
+      this.addEventListener('click', event => {
+        if (!(event.target instanceof Element)) return;
+        const index = images.indexOf(event.target as HTMLImageElement);
+        const control = event.target.closest('button');
+        if (index >= 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+          event.preventDefault();
+          show(index);
+        } else if (control?.dataset.step) {
+          show(current + Number(control.dataset.step));
+        } else if (control?.hasAttribute('data-close') || event.target === dialog) dialog.close();
+      }, { signal });
+      this.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const index = images.indexOf(event.target as HTMLImageElement);
+        if (index < 0) return;
+        event.preventDefault();
+        show(index);
+      }, { signal });
+      dialog.addEventListener('keydown', event => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          show(current + (event.key === 'ArrowLeft' ? -1 : 1));
+        }
+      }, { signal });
+      document.addEventListener('astro:before-swap', () => dialog.close(), { signal });
+    }
+    disconnectedCallback() {
+      this.controller?.abort();
+      this.controller = undefined;
+    }
+  }
+  if (!customElements.get('study-gallery')) customElements.define('study-gallery', StudyGallery);
+</script>

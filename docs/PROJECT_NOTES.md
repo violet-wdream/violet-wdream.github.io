@@ -42,6 +42,43 @@ The [Pages workflow](../.github/workflows/deploy.yml) deploys on pushes to `mast
 - `/gallery` shares Live2D and Spine models with the widget. Keep IDs stable and unique per engine. Change `name` or `group` for display updates. Append models to preserve legacy capture and calibration numbers.
 - In PixiJS v8, calling `src.update()` when changing texture quality can flip Live2D textures. Use `src.style.update()` and call `src.updateMipmaps?.()` only when enabling mipmaps.
 
+## Live2D and Spine library
+
+Each game lives in `src/content/studies/<slug>.md`. Run `npm run study:new` and enter the name, or use `npm run study:new -- "游戏名（Alias / Other Name）" --slug game-name`. Omit the slug to derive it from the title. The command reads just the classification headers and creates an empty article with all known options unchecked. It never overwrites an existing file.
+
+```md
+# 游戏名（Alias / Other Name）
+
+- 模型类型
+  - [x] Spine
+  - [ ] Live2D
+
+- 游戏引擎
+  - [x] Godot
+
+- 标记
+  - [ ] TODO
+  - [ ] 停更
+  - [ ] 关服
+
+- 平台
+  - [x] Android
+  - [ ] iOS
+
+---
+
+```
+
+- Keep the first `---` line after the header. Below it, use any Markdown structure. Body task lists remain ordinary checklists. The update log collects dated notes such as `2026-02-03 Added screenshots`.
+- Add a nested task to register an option for future articles. Only checked values enter the index, case details and site search. Model types and custom groups allow multiple selections. Engine and marker allow at most one each. Leave all markers unchecked for `未标注`.
+- Add a top-level list item with nested tasks to introduce a custom group. The site creates a filter when a public game uses it. Keep option names consistent across files.
+- Use `--private` to create a local draft in `src/content/studies/private/`. Alternatively, add a root-level `- [x] private` inside the header. Only the directory is ignored by Git. Both methods exclude the article from production and public templates. The staged-file check below covers this collection too.
+- The two original volumes retain their discussion URLs and old bookmarks. `src/data/study-legacy.json` maps their original H2 positions to existing filenames. New games follow them in filename order and need no mapping. The original files remain archived, with the existing editorial omissions retained in the migrated pages.
+- The archive, RSS and article search share one entry at `/archive/live2d-spine/`. Site search fetches `/studies.json` with only names, aliases, URLs and selected filters. Keep screenshots in the article body. Run a build, `npm run images:sync` and another build for new image dimensions.
+- The [game metadata audit](STUDY_METADATA.md) records name sources, client versions, inferred engines and unresolved fields from the initial review. Edit each game's Markdown header to change the index.
+
+Run `npm run test:studies` and `npm run test:hooks` to check authoring and privacy. Run `npm run test:load` after a build for pages, media and old bookmarks.
+
 ## Local posts
 
 Put Markdown files under `src/content/posts/private/` to keep them out of Git and production builds. Astro dev shows these files with their usual tags and a local marker. Local posts have comments disabled. Keep backups separately because a fresh clone or worktree will not contain these files. An optional `image-sizes.json` in that directory uses the same format as the public dimensions manifest.

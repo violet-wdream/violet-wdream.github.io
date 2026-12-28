@@ -1,0 +1,26 @@
+---
+import { Content as VolumeEnd } from '../../../components/studies/VolumeEnd.md';
+import StudyLayout from '../../../layouts/StudyLayout.astro';
+import { getStudies, isPrivatePost } from '../../../utils/posts';
+import { studyUrl, updatesFor } from '../../../utils/studies';
+
+const changes = updatesFor(await getStudies());
+const years = [...new Set(changes.map(change => change.date.slice(0, 4)))];
+---
+
+<StudyLayout view="updates">
+  {years.map(year => (
+    <section class="study-paper surface-card history-year">
+      <h2 class="font-mono">{year}</h2>
+      {changes.filter(change => change.date.startsWith(year)).map(({ date, note, entry }) => (
+        <a href={studyUrl(entry)}>
+          <time class="font-mono" datetime={date}>{date.slice(5)}</time>
+          <strong>{entry.data.title}{isPrivatePost(entry) && ' · 仅本地'}</strong>
+          <span>{note.split('`').map((part, i) => i % 2 ? <code>{part}</code> : part)}</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      ))}
+    </section>
+  ))}
+  <section class="study-paper surface-card volume-todo"><VolumeEnd /></section>
+</StudyLayout>

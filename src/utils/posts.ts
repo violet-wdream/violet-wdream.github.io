@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { library, sourceVolume } from './studies';
 
 export type PostEntry = CollectionEntry<'posts'>;
 
@@ -27,18 +28,34 @@ export function getPostParams(post: PostEntry): PostParams {
 }
 
 export function getPostUrl(post: PostEntry): string {
+  if (sourceVolume(post)) return library.path;
   const { year, month, slug } = getPostParams(post);
   return `/${year}/${month}/${slug}/`;
 }
 
-export function isPrivatePost(post: PostEntry): boolean {
-  return post.data.private || !!post.filePath?.replaceAll('\\', '/').startsWith('src/content/posts/private/');
+export function isPrivatePost(post: PostEntry | CollectionEntry<'studies'>): boolean {
+  return post.data.private || !!post.filePath?.replaceAll('\\', '/').startsWith('src/content/' + post.collection + '/private/');
+}
+
+export async function getStudies() {
+  const records = await getCollection('studies', entry => import.meta.env.DEV || !isPrivatePost(entry));
+  return records.sort((a, b) => a.data.order - b.data.order);
 }
 
 export async function getSortedPosts(): Promise<PostEntry[]> {
   // Apply the same policy to routes, adjacent links, the archive, search and RSS.
   const posts = await getCollection('posts', post => import.meta.env.DEV || !isPrivatePost(post));
-  return posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+  // The two original volumes are retained for incoming bookmarks and comments.
+  // Only the public series description belongs in the feed and full-text index.
+  return posts.filter(post => sourceVolume(post) !== 2).map(post => {
+    if (!sourceVolume(post)) return post;
+    return {
+      ...post,
+      rendered: undefined,
+      body: [library.description, 'Live2D Spine资源解包1', 'Live2D Spine资源解包2'].join(' '),
+      data: { ...post.data, title: library.title, description: library.description, tags: library.tags },
+    };
+  }).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 }
 
 export function formatDate(date: Date): string {

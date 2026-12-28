@@ -32,14 +32,14 @@ export async function readHeader(stream) {
   return length ? '' : null;
 }
 
-async function stagedHeader(file) {
+async function stagedHeader(file, read = readHeader) {
   // :path uses the caller's index, including partial commits and git commit -a.
   const child = spawn('git', ['cat-file', 'blob', ':' + file], {
     stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true,
   });
   const closed = once(child, 'close');
   try {
-    const header = await readHeader(child.stdout);
+    const header = await read(child.stdout);
     if (header === null && (await closed)[0] !== 0) throw new Error('Cannot read staged blob');
     return header;
   } finally {
@@ -52,19 +52,25 @@ async function checkStagedPosts() {
   // With rename detection off, a move checks its destination and skips the deletion.
   const paths = execFileSync('git', [
     'diff', '--cached', '--no-renames', '--diff-filter=ACMT', '--name-only', '-z',
-    '--', ':(icase)src/content/posts/',
+    '--', ':(icase)src/content/posts/', ':(icase)src/content/studies/',
   ], { encoding: 'utf8', windowsHide: true }).split('\0');
 
   let blocked = false;
   for (const file of paths) {
-    if (/^src\/content\/posts\/private\//i.test(file)) {
+    if (/^src\/content\/(?:posts|studies)\/private\//i.test(file)) {
       console.error('[private] 私有目录中的文件不能提交', file);
     } else if (/\.md$/i.test(file)) {
       try {
-        const header = await stagedHeader(file);
-        if (!header) continue;
-        const { parseFrontmatter } = await import('@astrojs/markdown-remark');
-        if (!postTags(parseFrontmatter(header).frontmatter.tags).private) continue;
+        if (/^src\/content\/studies\//i.test(file)) {
+          const { readStudyHeader, parseStudyHeader } = await import('./study-header.mjs');
+          const header = await stagedHeader(file, readStudyHeader);
+          if (!parseStudyHeader(header, file).data.private) continue;
+        } else {
+          const header = await stagedHeader(file);
+          if (!header) continue;
+          const { parseFrontmatter } = await import('@astrojs/markdown-remark');
+          if (!postTags(parseFrontmatter(header).frontmatter.tags).private) continue;
+        }
         console.error('[private] 暂存版本含 private 标签', file);
       } catch {
         console.error('[private] 无法检查暂存版本。请检查文章头部格式和本地依赖。', file);
@@ -75,7 +81,7 @@ async function checkStagedPosts() {
     blocked = true;
   }
   if (blocked) {
-    console.error('已阻止本次提交。请取消暂存上述文件，私有文章可移入 src/content/posts/private/。');
+    console.error('已阻止本次提交。请取消暂存上述文件，私有文章可移入对应集合的 private/ 目录。');
     process.exitCode = 1;
   }
 }

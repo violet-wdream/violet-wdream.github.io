@@ -13,7 +13,8 @@ export default defineConfig({
   prefetch: true,
   integrations: [
     sitemap({
-      filter: (page) => !page.endsWith('/anime/') && !page.endsWith('/tags/'),
+      filter: (page) => !page.endsWith('/anime/') && !page.endsWith('/tags/')
+        && !/\/Live2D-Spine资源解包[12]\/$/.test(decodeURI(page)),
     }),
     {
       name: 'local-icon-pipeline',

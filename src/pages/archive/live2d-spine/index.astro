@@ -1,0 +1,109 @@
+---
+import StudyLayout from '../../../layouts/StudyLayout.astro';
+import { getStudies, isPrivatePost } from '../../../utils/posts';
+import { studyNumber, studyUrl, volumeUrl } from '../../../utils/studies';
+import { markers } from '../../../utils/study-markers.mjs';
+
+const entries = await getStudies();
+const publicVolumes = new Set(entries.filter(entry => !isPrivatePost(entry)).map(entry => entry.data.source?.[0]));
+const models = [...new Set(entries.flatMap(entry => entry.data.models))];
+const compactModels = models.length > 3 || models.join('').length > 24;
+const engines = [...new Set(entries.map(({ data }) => data.engine ?? '未注明'))]
+  .sort((a, b) => a.localeCompare(b, 'en'));
+const extra = new Map<string, Set<string>>();
+for (const { data } of entries) {
+  for (const { name, values } of data.attributes) {
+    if (!extra.has(name)) extra.set(name, new Set());
+    for (const value of values) extra.get(name)!.add(value);
+  }
+}
+---
+
+<StudyLayout view="games">
+  <study-index>
+    <form class="library-filter" role="search" aria-label="筛选游戏案例" autocomplete="off">
+      <label class="library-query">
+        <svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true">
+          <circle cx="8" cy="8" r="5.8"/><path d="m12 12 6 6" />
+        </svg>
+        <input type="search" name="q" aria-label="游戏名或别名" placeholder="搜索游戏名、英文名或别名" />
+      </label>
+      {compactModels ? (
+        <label class="filter-select">
+          <select name="model" aria-label="模型类型">
+            <option value="">全部模型</option>
+            {models.map(model => <option>{model}</option>)}
+          </select>
+        </label>
+      ) : <fieldset>
+        <legend class="visually-hidden">模型类型</legend>
+        {['', ...models].map(model => (
+          <label><input type="radio" name="model" value={model} checked={!model} />{model || '全部'}</label>
+        ))}
+      </fieldset>}
+      <label class="filter-select">
+        <select name="engine" aria-label="引擎">
+          <option value="">全部引擎</option>
+          {engines.map(engine => <option>{engine}</option>)}
+        </select>
+      </label>
+      <label class="filter-select">
+        <select name="status" aria-label="标记">
+          <option value="">全部标记</option>
+          {markers.map(marker => <option>{marker}</option>)}
+        </select>
+      </label>
+      {extra.size > 0 && (
+        <div class="extra-filters">
+          {Array.from(extra, ([name, values]) => (
+            <label class="filter-select">
+              <select name={'attr.' + name} aria-label={name}>
+                <option value="">全部{name}</option>
+                {Array.from(values, value => <option>{value}</option>)}
+              </select>
+            </label>
+          ))}
+        </div>
+      )}
+    </form>
+    <div class="library-result">
+      <span aria-live="polite" aria-atomic="true">共 <strong class="font-mono">{entries.length}</strong> 款游戏</span>
+      <button type="button" data-clear hidden>清除筛选 ×</button>
+    </div>
+    <div class="game-list">
+      <div class="game-row game-columns" aria-hidden="true">
+        <span class="font-mono">NO.</span><span>游戏名称</span><span>模型类型</span><span>引擎</span><span>标记</span>
+      </div>
+      <ol>
+        {entries.map(entry => {
+          const { title, aliases, models, engine, status, attributes } = entry.data;
+          const facets = Object.fromEntries(attributes.map(({ name, values }) => ['attr.' + name, values]));
+          return (
+            <li data-facets={JSON.stringify({ model: models, engine: [engine ?? '未注明'], ...facets })} data-status={status}>
+              <a class="game-row" data-astro-prefetch="false" href={studyUrl(entry)}>
+                <span class="game-no font-mono">{studyNumber(entry)}</span>
+                <span class="game-name">
+                  <strong>{title}{isPrivatePost(entry) && <small> 仅本地</small>}</strong>
+                  {aliases.length > 0 && <small>{aliases.join(' · ')}</small>}
+                </span>
+                <span class="game-types">{models.length ? models.map(model => <span>{model}</span>) : '未注明'}</span>
+                <span class="game-engine">{engine ?? '—'}</span>
+                <span class="study-status" data-status={status}>{status}</span>
+                <span class="game-arrow" aria-hidden="true">↗</span>
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+      <p class="no-games" hidden>没有符合条件的游戏。请试试别名，或清除筛选。</p>
+    </div>
+  </study-index>
+  <nav class="volume-nav" aria-label="原卷目录与讨论">
+    {publicVolumes.has(1) && <a href={volumeUrl(1)}>第一卷目录与讨论 ↗</a>}
+    {publicVolumes.has(2) && <a href={volumeUrl(2)}>第二卷目录与讨论 ↗</a>}
+  </nav>
+</StudyLayout>
+
+<script>
+  import '../../../scripts/study-index';
+</script>
