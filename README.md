@@ -1,5 +1,7 @@
 # Wdream Blog
 
+**English** · [简体中文](README.zh-CN.md)
+
 [wdream.site](https://wdream.site) is an Astro 7 blog with full-text search, Giscus comments, and a Live2D and Spine gallery.
 
 ## Quick start
@@ -19,5 +21,33 @@ Run `npm run check` for type checks, `npm run build` to generate `dist/`, and `n
 
 - Set `BANGUMI_USERNAME` in `.env.local` to sync the [ACG archive](docs/PROJECT_NOTES.md#acg-archive) on startup.
 - Open `/icon-pipeline` in development to [generate model icons](docs/PROJECT_NOTES.md#icon-pipeline) or [check R2 usage](docs/PROJECT_NOTES.md#r2-usage).
+
+## Add topics and articles
+
+Run these commands from the project root. For an [existing topic](src/content/topics/), run only the second command and replace `frontend` with the topic's directory name.
+
+```sh
+npm run topic:new -- "Frontend Notes" --slug frontend
+npm run topic:add -- frontend "Animation Basics" --slug animation
+```
+
+Edit the generated files in `src/content/topics/frontend/`.
+
+- `animation.md` — Select categories with `- [x]` and write the article below `---`.
+- `_index.md` — Set the title, publication date and tags. Enable the article index, the topic introduction or both. The update log is optional.
+- `_template.md` — Add `- [ ] New option` under a category for future articles.
+
+For a local draft, append `--private` to the `topic:add` command. Git ignores the topic's `private/` directory. Drafts appear only in development.
+
+## Edit pages
+
+| What to change | Where to edit |
+| --- | --- |
+| Site name, tagline, avatar, study topics, social links and navigation | `SITE` in [src/config.ts](src/config.ts) |
+| Homepage links, section titles, watermarks, item limits and featured models | `SITE.home` in [src/config.ts](src/config.ts) |
+| Tool categories and links | [src/data/tools.ts](src/data/tools.ts). Set `featured: true` to show a tool on the homepage. |
+| Gallery model names and groups | `name` and `group` in the [src/data/live2d-models.json](src/data/live2d-models.json) or [src/data/spine-models.json](src/data/spine-models.json) catalog |
+| Page layout and text | [src/pages/](src/pages/), including [Home](src/pages/index.astro) and [About](src/pages/about.astro) |
+| Light and dark theme colors | [src/styles/global.css](src/styles/global.css) |
 
 [Project notes](docs/PROJECT_NOTES.md) · [Engineering guidelines](AGENTS.md) · [TODO](TODO.md)
