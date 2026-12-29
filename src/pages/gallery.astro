@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import '../styles/model-catalog.css';
 import ModelGroupSelect from '../components/ModelGroupSelect.astro';
+import ModelLoadingIcon from '../components/ModelLoadingIcon.astro';
 import { resolveExternalAsset, SITE } from '../config';
 import live2dModels from '../data/live2d-models.json';
 import spineModels from '../data/spine-models.json';
@@ -191,7 +192,9 @@ const spine = spineModels.map(({ atlas, atlasPages, skel, json, background }) =>
             title="拖拽移动 / 滚轮缩放 / 点击切换动作 / 双击复位"
             hidden
           ></div>
-          <div id="gal-loading" class="gal-loading font-mono" role="status">LOADING // STAGE</div>
+          <div id="gal-loading" class="gal-loading font-mono" role="status">
+            <ModelLoadingIcon /><span>LOADING // STAGE</span>
+          </div>
           <div id="gal-error" class="gal-error font-mono" hidden></div>
         </div>
 
@@ -1019,6 +1022,14 @@ const spine = spineModels.map(({ atlas, atlasPages, skel, json, background }) =>
     mask-composite: intersect;
   }
 
+  .gal-loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: max-content;
+    overflow-wrap: anywhere;
+  }
+
   .gal-loading,
   .gal-error {
     position: absolute;
@@ -1221,7 +1232,7 @@ const spine = spineModels.map(({ atlas, atlasPages, skel, json, background }) =>
     function startLoading(name: string) {
       errorEl?.setAttribute('hidden', '');
       if (!loadingEl) return;
-      loadingEl.textContent = `LOADING // ${name}`;
+      loadingEl.querySelector('span')!.textContent = `LOADING // ${name}`;
       loadingEl.hidden = false;
     }
 

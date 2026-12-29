@@ -471,6 +471,24 @@ test('no static model dependency on the homepage, including shared chunks', () =
   });
 });
 
+test('only the standalone gallery announces a model load before the preview enters view', () => {
+  for (const [file, stage, hidden] of [
+    ['index.html', 'home-stage', true],
+    ['gallery/index.html', 'gal-stage-viewport', false],
+  ]) {
+    if (hidden && !SITE.home.gallery.picks.length) continue;
+    const statuses = [];
+    visit(fromHtml(read(file)), 'element', node => {
+      if (!node.properties.className?.includes(stage)) return;
+      assert.notEqual(node.properties.ariaHidden, 'true', file);
+      statuses.push(...node.children.filter(child => child.properties?.role === 'status'));
+    });
+    assert.equal(statuses.length, 1, file);
+    assert.equal(!!statuses[0].properties.hidden, hidden, file);
+    assert.ok(statuses[0].children.some(child => child.tagName === 'svg' && child.properties.ariaHidden === 'true'), file);
+  }
+});
+
 test('gallery preloads only the selected model and reuses the selection on a client navigation', () => {
   let boot;
   visit(fromHtml(read('gallery/index.html')), { type: 'element', tagName: 'script' }, node => {
