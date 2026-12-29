@@ -99,17 +99,21 @@ test('handles missing fields and only accepts Bangumi cover URLs', async () => {
   assert.equal(show.large, show.cover);
 });
 
-test('an interrupted or inconsistent sync leaves the snapshot intact, a valid empty collection clears it', async t => {
+function syncFixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'test-bangumi-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, 'src/data'), { recursive: true });
   const originalEnv = process.env;
   process.env = {};
   t.after(() => { process.env = originalEnv; });
+  return { root, file: path.join(root, 'src/data/acg.json') };
+}
+
+test('an interrupted or inconsistent sync leaves the snapshot intact, a valid empty collection clears it', async t => {
+  const { root, file } = syncFixture(t);
   fs.writeFileSync(path.join(root, '.env'), 'BANGUMI_USERNAME=ignored\n');
   await assert.rejects(syncBangumi(root, assert.fail), /\.env\.local/);
   fs.writeFileSync(path.join(root, '.env.local'), 'BANGUMI_USERNAME=reader\n');
-  const file = path.join(root, 'src/data/acg.json');
   const request = async () => page([anime(1)]);
   assert.deepEqual(await syncBangumi(root, request), { count: 1, changed: true });
   const before = fs.readFileSync(file, 'utf8');
@@ -132,6 +136,68 @@ test('an interrupted or inconsistent sync leaves the snapshot intact, a valid em
   process.env.BANGUMI_USERNAME = 'ci-reader';
   await syncBangumi(root, async () => page([]));
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).username, 'ci-reader');
+});
+
+function pagesFixture(t) {
+  const { root, file } = syncFixture(t);
+  process.env.BANGUMI_USERNAME = 'reader';
+  t.mock.method(console, 'warn', () => {});
+  const waits = [];
+  const sync = request => syncBangumi(root, request, { pages: true, wait: ms => waits.push(ms) });
+  return { sync, waits, file };
+}
+
+test('Pages retries transient errors and refreshes the cache only when public data changes', async t => {
+  const { file, sync, waits } = pagesFixture(t);
+  let attempts = 0;
+  const request = async () => {
+    attempts++;
+    if (attempts === 1) throw new DOMException('timeout', 'TimeoutError');
+    if (attempts === 2) return new Response(null, { status: 503 });
+    return page([anime(1), anime(2, { private: true })]);
+  };
+  assert.deepEqual(await sync(request), { count: 1, changed: true });
+  assert.deepEqual(waits, [1000, 2000]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file)).items.map(item => item.id), [1]);
+  assert.deepEqual(await sync(request), { count: 1, changed: false });
+  assert.equal(attempts, 4);
+  assert.deepEqual(await sync(() => page([])), { count: 0, changed: true });
+  assert.deepEqual(await sync(() => { throw new Error('offline'); }), { count: 0, changed: false, cached: true });
+});
+
+test('Pages keeps a complete snapshot when a later page fails on every attempt', async t => {
+  const { file, sync } = pagesFixture(t);
+  await sync(() => page([anime(1)]));
+  const before = fs.readFileSync(file);
+  const offsets = [];
+  const result = await sync(url => {
+    const offset = Number(url.searchParams.get('offset'));
+    offsets.push(offset);
+    if (offset) throw new Error('offline');
+    return page([anime(2)], 2);
+  });
+  assert.deepEqual(offsets, [0, 1, 0, 1, 0, 1]);
+  assert.deepEqual(result, { count: 1, changed: false, cached: true });
+  assert.deepEqual(fs.readFileSync(file), before);
+});
+
+test('Pages blocks deployment without a valid snapshot from the configured account', async t => {
+  const { file, sync } = pagesFixture(t);
+  const offline = () => { throw new Error('offline'); };
+  await assert.rejects(sync(offline), /已停止发布/);
+  assert.equal(fs.existsSync(file), false);
+  await sync(() => page([anime(1)]));
+  const [item] = JSON.parse(fs.readFileSync(file)).items;
+  for (const raw of [
+    '{',
+    JSON.stringify({ username: 'reader-other', items: [item] }),
+    ...[null, [{}], [item, item], [{ ...item, private: true }], [{ ...item, cover: 'https://example.com/' }]]
+      .map(items => JSON.stringify({ username: 'reader', items })),
+  ]) {
+    fs.writeFileSync(file, raw);
+    await assert.rejects(sync(offline), /已停止发布/);
+    assert.equal(fs.readFileSync(file, 'utf8'), raw);
+  }
 });
 
 test('watching takes priority and a completed show never displays zero progress', () => {
