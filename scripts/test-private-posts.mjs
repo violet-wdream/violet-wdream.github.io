@@ -39,7 +39,8 @@ test('real commits use the index and reject private tags and forced private file
     fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
     fs.writeFileSync(path.join(dir, file), content);
   }
-  for (const file of ['.githooks/pre-commit', '.gitignore', 'scripts/check-private-posts.mjs', 'scripts/post-tags.mjs', 'scripts/install-hooks.mjs']) {
+  for (const file of ['.githooks/pre-commit', '.gitignore', 'scripts/check-private-posts.mjs', 'scripts/post-tags.mjs',
+    'scripts/install-hooks.mjs', 'scripts/study-header.mjs', 'src/utils/study-markers.mjs']) {
     write(file, fs.readFileSync(file));
   }
   fs.chmodSync(path.join(dir, '.githooks/pre-commit'), 0o755);
@@ -76,4 +77,36 @@ test('real commits use the index and reject private tags and forced private file
   fs.unlinkSync(path.join(dir, file));
   git('add', '-u');
   commit();
+
+  const game = 'src/content/topics/live2d-spine/sample.md';
+  const draft = 'src/content/topics/live2d-spine/private/draft.md';
+  const gameText = '# 示例\n\n- 模型类型\n  - [x] Spine\n\n---\n\n- [x] private\n';
+  write(game, gameText.replace('Spine', 'private'));
+  git('add', '--', game);
+  write(game, gameText);
+  write(draft, gameText);
+  git('check-ignore', '--', draft);
+  git('add', '-f', '--', draft);
+  const rejected = commit(1);
+  assert.ok(rejected.includes(game) && rejected.includes(draft));
+  assert.match(rejected, /暂存版本含 private 标签/);
+  git('rm', '--cached', '--', draft);
+  git('add', '--', game);
+  commit();
+
+  const topic = 'src/content/topics/unity/';
+  const choices = '- 标记\n  - [x] 已完成\n';
+  write(topic + '_index.md', '# Unity\n\n---\n');
+  write(topic + '_template.md', choices.replace('[x]', '[ ]'));
+  write(topic + 'animation.md', '# 动画系统\n\n' + choices + '\n---\n\n- [x] private\n');
+  git('add', '--', topic);
+  commit();
+  write(topic + 'private/local.md', '# 草稿\n\n---\n');
+  git('check-ignore', '--', topic + 'private/local.md');
+  write(topic + 'animation.md', '# 动画系统\n\n- [x] private\n\n---\n');
+  git('add', '--', topic);
+  git('add', '-f', '--', topic + 'private/local.md');
+  const failed = commit(1);
+  assert.match(failed, /暂存版本含 private 标签.*animation\.md/);
+  assert.match(failed, /私有目录.*private\/local\.md/);
 });

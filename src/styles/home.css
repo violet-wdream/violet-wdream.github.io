@@ -1,16 +1,15 @@
-/* Keep the shared header and footer. Only the home route fills the space between them. */
-.site-shell:has(home-overview) {
-  min-height: 100svh;
-}
-.site-main:has(home-overview) {
-  display: flex;
+html:has(home-overview) {
+  scroll-padding-top: 0;
 }
 .page-container:has(> home-overview) {
-  display: flex;
-  flex: 1;
+  --home-bar: 0px;
   min-width: 0;
   max-width: 1820px;
-  padding: 76px 0 0;
+  padding: 0;
+}
+[data-home-section] {
+  scroll-margin-top: var(--home-bar);
+  outline: none;
 }
 body:has(.home-orbit) .scroll-rail {
   display: none;
@@ -19,9 +18,9 @@ home-overview {
   position: relative;
   isolation: isolate;
   display: grid;
-  flex: 1;
   min-width: 0;
-  min-height: 500px;
+  min-height: max(550px, calc(100svh - var(--home-bar)));
+  padding: 76px 0 56px;
   grid-template-columns: 33% 1fr;
   line-height: 1.42;
   background-image: radial-gradient(ellipse at 65% 49%, var(--bg), transparent 75%);
@@ -99,7 +98,8 @@ home-overview {
 }
 .home-links {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 8px 24px;
   margin-top: 38px;
 }
 .home-links a {
@@ -243,7 +243,10 @@ home-overview {
 }
 @media (max-width: 860px) {
   .page-container:has(> home-overview) {
-    padding: 0;
+    --home-bar: 170px;
+  }
+  home-overview {
+    padding-top: 0;
   }
   .home-entry strong {
     gap: 5px;
@@ -258,8 +261,8 @@ home-overview {
   home-overview {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
-    min-height: 475px;
-    padding-bottom: 12px;
+    min-height: max(510px, calc(100svh - var(--home-bar)));
+    padding-bottom: 48px;
   }
   .home-intro {
     padding: clamp(12px, 2.6svh, 30px) 21px 5px;

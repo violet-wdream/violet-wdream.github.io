@@ -1,0 +1,22 @@
+---
+import { homeSection, type HomeSection } from '../../config';
+
+interface Props { id: HomeSection }
+
+const { id } = Astro.props;
+const { title, action, watermark, href, en, number } = homeSection(id);
+---
+
+<section id={id} class="home-panel" aria-labelledby={id + '-title'} tabindex="-1"
+  data-home-section={href} data-watermark={watermark}>
+  <div class="home-panel-inner">
+    <header class="home-heading">
+      <div>
+        <div class="home-kicker font-mono">{en}<span class="slash">//</span>{number}</div>
+        <h2 id={id + '-title'}>{title}</h2>
+      </div>
+      {id !== 'gallery' && <a class="btn home-more" href={href}>{action} <span aria-hidden="true">↗</span></a>}
+    </header>
+    <slot />
+  </div>
+</section>

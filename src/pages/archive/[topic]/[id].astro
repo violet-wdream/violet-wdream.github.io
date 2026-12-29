@@ -1,0 +1,104 @@
+---
+import { render } from 'astro:content';
+import katexStyles from 'katex/dist/katex.min.css?url';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Comments from '../../../components/Comments.astro';
+import Toc from '../../../components/Toc.astro';
+import StudyGallery from '../../../components/studies/StudyGallery.astro';
+import { getCleanExcerpt, getReadingTime, topicSections, isPrivatePost } from '../../../utils/posts';
+import { gameTopic } from '../../../utils/study-markers.mjs';
+import { originalPost, topicUrl, studyNumber, studyUrl, volumeUrl, type Topic, type Study } from '../../../utils/studies';
+import '../../../styles/studies.css';
+
+export async function getStaticPaths() {
+  return (await topicSections()).flatMap(({ topic, entries }) =>
+    entries.map((entry, i) => ({
+      params: { topic: topic.id, id: entry.id.split('/')[1] },
+      props: { topic, entry, previous: entries[i - 1], next: entries[i + 1] },
+    }))
+  );
+}
+
+interface Props { topic: Topic; entry: Study; previous?: Study; next?: Study }
+const { topic, entry, previous, next } = Astro.props;
+const game = topic.id === gameTopic;
+const root = topicUrl(topic.id);
+const { Content, headings } = await render(entry);
+const { title, heading, engine, models, status, source, attributes } = entry.data;
+const titleEnd = heading.includes(title) ? heading.indexOf(title) + title.length : heading.length;
+const volume = source?.[0];
+const original = originalPost(entry);
+const description = original ? getCleanExcerpt(entry.body, title, 150) || heading : heading;
+const hasMath = entry.rendered?.html?.includes('class="katex') ?? true;
+const filterUrl = (name: string, value: string) => topic.data.index
+  ? root + '?' + new URLSearchParams([[name, value]])
+  : undefined;
+---
+
+<BaseLayout title={title + ' · ' + topic.data.title} description={description} watermark={game ? 'MODELS' : 'TOPICS'}>
+  <Fragment slot="head">
+    {hasMath && <link rel="stylesheet" href={katexStyles} />}
+  </Fragment>
+  <article class="model-library study-case">
+    <a class="library-back" href={root} title={topic.data.title} data-index-return>← 返回专题</a>
+    <header class="case-head">
+      <div class="page-eyebrow">{game ? 'CASE' : 'ARTICLE'}<span class="slash">//</span>{studyNumber(entry)}</div>
+      <h1 class="page-title">{heading.slice(0, titleEnd)}{heading.length > titleEnd && (
+        <span class="case-subtitle">{heading.slice(titleEnd)}</span>
+      )}</h1>
+      {original && (
+        <div class="case-meta font-mono">
+          <time datetime={original.date}>{original.date}</time>
+          <span>约 {getReadingTime(entry.body)} 分钟阅读</span>
+          {original.tags.map(tag => <a href={'/archive/#tags/' + encodeURIComponent(tag)}>#{tag}</a>)}
+        </div>
+      )}
+    </header>
+    <div class="study-columns">
+      <div>
+        <section class="study-paper surface-card">
+          <StudyGallery title={title}>
+            <div class="prose case-body" id="study-prose"><Content /></div>
+          </StudyGallery>
+        </section>
+        {(previous || next) && <nav class="case-adjacent" aria-label="相邻文章">
+          {[previous, next].map((other,i) => other ? (
+            <a href={studyUrl(other)} class="surface-card hud-card">
+              <small>{i === 0 ? '← 上一个' : '下一个 →'}</small><strong>{other.data.title}</strong>
+            </a>
+          ) : <span />)}
+        </nav>}
+        {original && !isPrivatePost(entry) && <Comments originalUrl={original.url} />}
+      </div>
+      <aside>
+        {(game || attributes.length > 0 || isPrivatePost(entry)) && <section class="study-paper surface-card case-facts">
+          <h2>{game ? '案例信息' : '文章信息'}</h2>
+          {isPrivatePost(entry) && <p>仅本地</p>}
+          <dl>
+            {game && <>
+              <dt>模型类型</dt>
+              <dd>{models.length ? models.map(model => <a href={filterUrl('model', model)}>{model}</a>) : '未注明'}</dd>
+              <dt>引擎</dt><dd>{engine ? <a href={filterUrl('engine', engine)}>{engine}</a> : '未注明'}</dd>
+              <dt>标记</dt><dd class="study-status" data-status={status}><a href={filterUrl('status', status)}>{status}</a></dd>
+            </>}
+            {attributes.map(({ name, values }) => (
+              <Fragment>
+                <dt>{name}</dt>
+                <dd>{values.map(value => (
+                  topic.data.index ? <a href={filterUrl('attr.' + name, value)}>{value}</a> : <span>{value}</span>
+                ))}</dd>
+              </Fragment>
+            ))}
+          </dl>
+          {volume && !isPrivatePost(entry) && <a class="volume-link" href={volumeUrl(volume) + '#comments'}>第{volume === 1 ? '一' : '二'}卷讨论区 <span>↗</span></a>}
+        </section>}
+        <Toc headings={headings} embedded />
+        <a href={root} class="index-return" data-index-return>← {game ? '返回游戏索引' : '返回专题'}</a>
+      </aside>
+    </div>
+  </article>
+</BaseLayout>
+
+<script>
+  import '../../../scripts/post-code';
+</script>

@@ -21,9 +21,7 @@ import { SITE } from '../config';
     <section class="about-block surface-card">
       <h3>目前学习的内容</h3>
       <ul>
-        <li>图灵完备 Turing Complete</li>
-        <li>Unity 2D 开发</li>
-        <li>专业课程：计算机网络 / 操作系统 / 概率论 / 计算机系统基础</li>
+        {SITE.learning.map(item => <li>{item}</li>)}
       </ul>
     </section>
 

@@ -1,0 +1,70 @@
+---
+import { formatDate, getArchive } from '../../utils/posts';
+import { SITE } from '../../config';
+
+const { posts, topics, tags: allTags } = await getArchive();
+const { archive } = SITE.home;
+const latest = posts.slice(0, archive.postLimit);
+const tags = allTags.slice(0, archive.tagLimit);
+// Small sets get a static graph. Larger sets wrap without hiding any labels.
+const centers = tags.length <= 2
+  ? tags.map((_, i) => [100 * (i + 1) / (tags.length + 1), 50])
+  : [[50, 22], [18, 35], [82, 35], [50, 71], [18, 80], [82, 80]];
+const graph = tags.length <= centers.length;
+const edges = !graph ? [] : tags.flatMap(({ name }, i) => tags.slice(0, i).flatMap(({ entries }, j) =>
+  entries.some(entry => entry.tags.includes(name)) ? [{ from: centers[i], to: centers[j] }] : []
+));
+---
+
+<div class="home-posts">
+  {latest.length > 0 && <div>
+    <h3>
+      {archive.recentTitle}
+      {topics.length > 0 && <a class="home-index-link" href="/archive/#topics">{archive.topicsTitle} <span aria-hidden="true">↗</span></a>}
+    </h3>
+    {latest.map(post => (
+      <a class="home-row" href={post.url}>
+        <time class="font-mono" datetime={formatDate(post.date)}>{formatDate(post.date)}</time>
+        <strong>{post.index && post.topic ? post.topic.title : post.title}</strong>
+        {post.local && <small>仅本地</small>}
+        <span aria-hidden="true">↗</span>
+      </a>
+    ))}
+  </div>}
+  {tags.length > 0 && (
+    <div>
+      <h3><a href="/archive/#tags">{archive.tagsTitle} <span aria-hidden="true">↗</span></a></h3>
+      <div class:list={['home-map', { 'as-list': !graph }]}>
+        {graph && <svg width="100%" height="100%" aria-hidden="true">
+          {edges.map(({ from, to }) => (
+            <g stroke="var(--accent-line)" stroke-width="1.5">
+              <line x1={from[0]+'%'} y1={from[1]+'%'} x2={to[0]+'%'} y2={to[1]+'%'} />
+              <rect x={(from[0]+to[0])/2+'%'} y={(from[1]+to[1])/2+'%'} width="8" height="8" fill="var(--accent)" />
+            </g>
+          ))}
+          {tags.map(({ entries, shared }, i) => {
+            const [x, y] = centers[i];
+            const count = Math.min(entries.length - shared, 8);
+            return Array.from({ length: count }, (_, k) => {
+              const a = 2 * Math.PI * k / count + Math.PI/4;
+              const tx = (x + 13 * Math.cos(a)) + '%';
+              const ty = (y + 17 * Math.sin(a)) + '%';
+              return (
+                <g>
+                  <line x1={x+'%'} y1={y+'%'} x2={tx} y2={ty} stroke="var(--line-hover)" />
+                  <rect x={tx} y={ty} width="5" height="5" fill="var(--text-muted)" />
+                </g>
+              );
+            });
+          })}
+        </svg>}
+        {tags.map(({ name, entries }, i) => (
+          <a class="cut cut-frame" href={'/archive/#tags/' + encodeURIComponent(name)}
+            style={graph ? { left: centers[i][0]+'%', top: centers[i][1]+'%' } : undefined}>
+            {name}<small class="font-mono">{entries.length}</small>
+          </a>
+        ))}
+      </div>
+    </div>
+  )}
+</div>

@@ -1,0 +1,48 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { topicUrl, type Topic } from '../utils/studies';
+import { gameTopic } from '../utils/study-markers.mjs';
+import '../styles/studies.css';
+
+interface Props { topic: Topic; view: 'index' | 'updates' }
+const { topic, view } = Astro.props;
+const library = topic.data;
+const game = topic.id === gameTopic;
+const title = library.title.split(' / ');
+const tabs = [
+  { id: 'index', label: !library.index ? '专题介绍' : game ? '游戏索引' : '文章索引', en: !library.index ? 'INTRO' : game ? 'GAME INDEX' : 'INDEX', path: '', icon: 'M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z' },
+  { id: 'updates', label: '更新日志', en: 'HISTORY', path: 'updates/', icon: 'M3 5v5h5 M3 10a9 9 0 1 1 1 7 M12 7v6l4 2' },
+];
+const label = tabs.find(tab => tab.id === view)!.label;
+---
+
+<BaseLayout title={label + ' · ' + library.title} description={library.description} watermark={game ? 'MODELS' : 'TOPICS'}>
+  <div class="model-library">
+    <header class="library-head">
+      <div>
+        <a href="/archive/" class="library-back" data-archive-return>← 文章归档</a>
+        <span class="slash">//</span><span class="en-sub">{game ? 'MODEL LIBRARY' : 'TOPIC'}</span>
+        <h1 class="page-title">{title.map((part, i) => <Fragment>{i > 0 && <span class="slash"> / </span>}{part}</Fragment>)}</h1>
+      </div>
+      <svg class="mesh" viewBox="0 0 256 98" fill="none" aria-hidden="true">
+        <path d="M3 12h8m-4-4v8m-4 69h8m-4-4v8M243 12h8m-4-4v8m-4 69h8m-4-4v8" />
+        <path d="M18 51h208M62 8v80M190 8v80" stroke-dasharray="2 5" />
+        <path fill="currentColor" fill-opacity=".05" d="M17 65 61 43l43 6L74 5l73 34 49-20-24 23 33-9 23 13-34 1-33 24-43 2-44 18 19-23z"/>
+        <path d="m17 65 43-8 1-14 32 25 11-19 14 24 29-34 25 3-11 29-14-32-42-13-31-21m31 21-1 23 43-10m-43 10 57 22 33-24-22-5 33-9-11 14m-94 23L74 91l44-18-25-5-33-11 44-8m92-30-32 23" />
+        <path class="mesh-bones" d="M60 57l44-8 43-10 47 8M104 49l1-23L74 5m30 44 14 24"/>
+        {[ [60,57], [104,49], [147,39], [194,47], [105,26], [118,73] ].map(([x,y])=>(
+          <rect x={x-2.5} y={y-2.5} width="5" height="5" />
+        ))}
+      </svg>
+    </header>
+    {library.history && <nav class="library-tabs" aria-label="专题栏目">
+      {tabs.map(tab => (
+        <a href={topicUrl(topic.id) + tab.path} aria-current={view === tab.id ? 'page' : undefined}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d={tab.icon} /></svg>
+          {tab.label}<small class="font-mono">{tab.en}</small>
+        </a>
+      ))}
+    </nav>}
+    <slot />
+  </div>
+</BaseLayout>

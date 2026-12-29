@@ -4,17 +4,39 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { parseFrontmatter } from '@astrojs/markdown-remark';
+import { createMarkdownProcessor, parseFrontmatter } from '@astrojs/markdown-remark';
 import { fromHtml } from 'hast-util-from-html';
 import ts from 'typescript';
 import { visit } from 'unist-util-visit';
+import { SITE } from '../src/config.ts';
+import { categories as tools } from '../src/data/tools.ts';
+import { categories as media, categoryPath } from '../src/utils/acg.ts';
 import postMedia from './rehype-post-media.mjs';
+import { topicEntries, studyEntries, volumeFiles as originals } from './study-source.mjs';
+import { studyMarker } from '../src/utils/study-markers.mjs';
+import migrated from '../src/data/post-legacy.json' with { type: 'json' };
 import liveModels from '../src/data/live2d-models.json' with { type: 'json' };
 import spineModels from '../src/data/spine-models.json' with { type: 'json' };
 
 const dist = path.resolve('dist');
 const site = 'https://wdream.site';
+const movedPaths = new Set(Object.keys(migrated).map(id => '/archive/' + id + '/'));
 const read = file => fs.readFileSync(path.join(dist, file), 'utf8');
+const library = '/archive/live2d-spine/';
+const volumes = originals.map(file => fs.readFileSync(path.join('src/content/posts', file), 'utf8'));
+const topicList = topicEntries('src/content/topics');
+const cases = studyEntries('src/content/topics/live2d-spine').map(({ id, data }) => ({ id, ...data }));
+
+function publicEntries(root) {
+  const entries = [];
+  for (const file of fs.readdirSync(root, { recursive: true })) {
+    if (!file.endsWith('.md') || file.split(path.sep)[0] === 'private') continue;
+    const { frontmatter } = parseFrontmatter(fs.readFileSync(path.join(root, file), 'utf8'));
+    const tags = [frontmatter.tags ?? []].flat();
+    if (!tags.some(tag => tag.trim().toLowerCase() === 'private')) entries.push({ file, ...frontmatter });
+  }
+  return entries;
+}
 
 test('Markdown preserves fragments, downloads, manual sizes and low-priority images', () => {
   const tree = fromHtml([
@@ -41,6 +63,7 @@ test('built routes, search records and post images', () => {
     if (!file.endsWith('.html')) continue;
     const html = read(file);
     const base = new URL(file.split(path.sep).join('/'), site);
+    const pathname = decodeURIComponent(base.pathname).replace(/index\.html$/, '');
     assert.doesNotMatch(html, /fonts\.googleapis\.com|\/icon-pipeline\b/, file);
     visit(fromHtml(html), 'element', (node, _index, parent) => {
       const { href, id } = node.properties;
@@ -52,13 +75,19 @@ test('built routes, search records and post images', () => {
       }
       if (node.tagName === 'a' && href) {
         const url = new URL(href, base);
+        if (base.pathname.startsWith(library) && url.origin === site && url.pathname.endsWith('/')) {
+          assert.ok(fs.existsSync(path.join(dist, decodeURIComponent(url.pathname), 'index.html')), file + ' links to ' + href);
+        }
         if (url.origin === site && !url.pathname.endsWith('/')) {
           const target = decodeURIComponent(url.pathname);
           assert.ok(!fs.existsSync(path.join(dist, target, 'index.html')), file + ' redirects to ' + href + '/');
         }
       }
-      if (id !== 'post-prose') return;
-      posts.add(decodeURIComponent(base.pathname).replace(/index\.html$/, ''));
+      if (id === 'post-prose' || node.tagName === 'study-index' || id === 'topic-intro' ||
+          (id === 'study-prose' && movedPaths.has(pathname))) {
+        posts.add(pathname);
+      }
+      if (!['post-prose', 'study-prose', 'topic-intro'].includes(id)) return;
       let high = 0;
       visit(node, { type: 'element', tagName: 'img' }, ({ properties: p }) => {
         images++;
@@ -81,28 +110,281 @@ test('built routes, search records and post images', () => {
 });
 
 test('the archive and search contain exactly the public posts, once each', () => {
-  const root = 'src/content/posts';
-  const titles = [];
-  for (const file of fs.readdirSync(root, { recursive: true })) {
-    if (!file.endsWith('.md') || file.split(path.sep)[0] === 'private') continue;
-    const { frontmatter } = parseFrontmatter(fs.readFileSync(path.join(root, file), 'utf8'));
-    const tags = [frontmatter.tags ?? []].flat();
-    if (!tags.some(tag => tag.trim().toLowerCase() === 'private')) titles.push(frontmatter.title);
-  }
-  const search = JSON.parse(read('search.json'));
+  const titles = publicEntries('src/content/posts')
+    .filter(post => !originals.includes(post.file))
+    .map(post => post.title).concat(topicList.map(topic => topic.data.title));
+  const search = JSON.parse(read('search.json')).filter(entry => !entry.topic);
   assert.deepEqual(search.map(post => post.title).sort(), titles.sort());
+  const expected = new Map(search.filter(post => !post.url.startsWith('/archive/')).map(post => [post.url, post.tags]));
+  const labels = new Map();
+  for (const { id, base, data } of topicList) {
+    const root = '/archive/' + id + '/';
+    const entries = studyEntries(base);
+    if (root === library || !data.index || !entries.length) {
+      expected.set(root, data.tags);
+      labels.set(root, { title: data.title, url: root });
+      continue;
+    }
+    for (const entry of entries) {
+      const url = root + entry.id + '/';
+      const tags = entry.data.attributes.find(group => group.name === '标签')?.values;
+      expected.set(url, migrated[id + '/' + entry.id]?.tags ?? tags ?? data.tags);
+      labels.set(url, { title: data.title, url: root });
+    }
+  }
   const urls = [];
+  const dates = [];
   const topics = [];
   const archive = read('archive/index.html');
-  visit(fromHtml(archive), 'element', ({ properties: p }) => {
-    if (p.className?.includes('item-link')) urls.push(decodeURIComponent(p.href));
+  visit(fromHtml(archive), 'element', node => {
+    const p = node.properties;
     if (p.className?.includes('tag-node')) topics.push(p.dataTag);
+    if (!p.className?.includes('year-item')) return;
+    const tags = [];
+    let url, label;
+    visit(node, 'element', child => {
+      const attrs = child.properties;
+      if (child.tagName === 'time') dates.push(attrs.dateTime);
+      if (attrs.className?.includes('item-link')) url = decodeURIComponent(attrs.href);
+      if (attrs.className?.includes('study-label')) {
+        label = { title: child.children[0].value, url: attrs.href ? decodeURIComponent(attrs.href) : url };
+      }
+      if (attrs.dataTag) tags.push(attrs.dataTag);
+    });
+    assert.deepEqual(label, labels.get(url), url);
+    assert.deepEqual(tags, expected.get(url), url);
+    urls.push(url);
   });
-  assert.deepEqual(urls, search.map(post => decodeURIComponent(post.url)));
-  assert.deepEqual(topics.sort(), [...new Set(search.flatMap(post => post.tags))].sort());
+  assert.deepEqual(dates, [...dates].sort().reverse());
+  assert.deepEqual(urls.sort(), [...expected.keys()].sort());
+  assert.deepEqual(topics.sort(), [...new Set([...expected.values()].flat())].sort());
   assert.doesNotMatch(archive, /仅本地|post-network\.[\w-]+\.js/);
   assert.doesNotMatch(read('feed.xml'), /<category>\s*private\s*<\/category>/i);
   assert.doesNotMatch(read('sitemap-0.xml'), /\/tags\/</);
+});
+
+test('archive index exposes tag filters and each public topic exactly once', () => {
+  const tree = fromHtml(read('archive/index.html'));
+  const views = [];
+  const modes = [];
+  const cards = [];
+  const fields = node => node.type === 'text' ? node.value : node.children.map(fields).join('');
+  visit(tree, 'element', node => {
+    const p = node.properties;
+    if (p.dataViewTab) views.push(p.dataViewTab);
+    if (p.dataIndexTab) modes.push([p.dataIndexTab, p.ariaControls, fields(node).trim()]);
+    if (!p.className?.includes('topic-card')) return;
+    assert.equal(node.tagName, 'a');
+    const heading = node.children.find(child => child.tagName === 'h2');
+    const size = node.children.find(child => child.properties?.className?.includes('topic-size'));
+    cards.push([decodeURIComponent(p.href), fields(heading).trim(), fields(size).trim()]);
+  });
+  assert.deepEqual(views, ['timeline', 'index']);
+  assert.deepEqual(modes, [['tags', ['tag-index'], '标签索引'], ['topics', ['topic-index'], '主题索引']]);
+  const expected = topicList.map(({ id, base, data }) => {
+    const url = '/archive/' + id + '/';
+    const count = studyEntries(base, false, false).length;
+    return [url, data.title, count + (url === library ? ' 款游戏' : ' 篇文章')];
+  });
+  assert.deepEqual(cards.sort(), expected.sort());
+});
+
+test('model library publishes one index, one page per public case and a separate name lookup', () => {
+  const lookup = JSON.parse(read('studies.json')).filter(item => item.url.startsWith(library));
+  const sitemap = decodeURI(read('sitemap-0.xml'));
+  assert.equal(new Set(cases.map(item => item.order)).size, cases.length);
+  assert.deepEqual(lookup.map(item => item.title), cases.map(item => item.title));
+  const urls = [];
+  assert.ok(!fs.existsSync(path.join(dist, library, 'guide', 'index.html')));
+  const tabs = [];
+  const markers = [];
+  const rowMarkers = [];
+  const index = fromHtml(read(library + 'index.html'));
+  visit(index, { type: 'element', tagName: 'select' }, select => {
+    if (select.properties.name !== 'status') return;
+    visit(select, { type: 'element', tagName: 'option' }, option => markers.push(option.children[0].value));
+  });
+  assert.deepEqual(markers, ['全部标记', 'TODO', '停更', '关服', '未标注']);
+  visit(index, 'element', ({ tagName, properties: p }) => {
+    if (tagName === 'a' && p.className?.includes('game-row')) urls.push(p.href);
+    if (tagName === 'li' && p.dataStatus) rowMarkers.push(p.dataStatus);
+    assert.notEqual(tagName, 'study-gallery');
+  });
+  assert.deepEqual(rowMarkers, cases.map(item => item.status));
+  assert.deepEqual(['未完待续', '懒得更', '停更了', '已停服', '可更新', ''].map(studyMarker),
+    ['TODO', '停更', '停更', '关服', '未标注', '未标注']);
+  visit(index, { type: 'element', tagName: 'nav' }, nav => {
+    if (!nav.properties.className?.includes('library-tabs')) return;
+    visit(nav, { type: 'element', tagName: 'a' }, node => tabs.push(node.properties.href));
+  });
+  assert.deepEqual(tabs, [library, library + 'updates/']);
+  assert.deepEqual(urls, lookup.map(item => item.url));
+  assert.equal(new Set(urls).size, cases.length);
+  assert.ok(sitemap.includes(library + '</loc>'));
+  for (const [i, item] of lookup.entries()) {
+    assert.deepEqual(Object.keys(item).sort(), ['names', 'tags', 'title', 'url']);
+    assert.equal(item.names, (cases[i].aliases ?? []).join(' · '));
+    const { models, engine, attributes, status, id } = cases[i];
+    assert.equal(item.url, library + id + '/');
+    assert.deepEqual(item.tags, [...models, engine, ...attributes.flatMap(group => group.values), status].filter(Boolean));
+    assert.ok(item.url.startsWith(library) && sitemap.includes(item.url + '</loc>'), item.url);
+    const html = read(item.url + 'index.html');
+    assert.ok(html.includes('data-status="' + rowMarkers[i] + '"'), item.url);
+    assert.ok(html.includes('id="study-prose"') && !html.includes('id="post-prose"'), item.url);
+    assert.ok(!html.includes('class="case-lead"') && !html.includes('class="case-comparison"'), item.url);
+  }
+  const topics = JSON.parse(read('search.json')).filter(item => item.url.startsWith(library));
+  assert.equal(topics.length, 1);
+  assert.equal(topics[0].url, library);
+  assert.ok(topics[0].content.length < 300);
+});
+
+test('each topic has independent archive, article, search and history routes', () => {
+  const archive = JSON.parse(read('search.json'));
+  const lookup = JSON.parse(read('studies.json')).concat(archive.filter(entry => entry.topic));
+  const expected = new Set();
+  for (const { id, base, data } of topicList) {
+    const root = '/archive/' + id + '/';
+    assert.equal(archive.filter(entry => entry.url === root).length, 1);
+    const index = read(root + 'index.html');
+    assert.equal(index.includes('<study-index'), data.index);
+    assert.equal(fs.existsSync(path.join(dist, root, 'updates', 'index.html')), data.history);
+    const entries = studyEntries(base);
+    for (const entry of entries) {
+      const url = root + entry.id + '/';
+      expected.add(url);
+      const item = lookup.find(item => item.url === url);
+      assert.equal(item?.title, entry.data.title, url);
+      if (root !== library) {
+        assert.equal(item.topic, data.title);
+        const original = migrated[id + '/' + entry.id];
+        assert.deepEqual(item.tags, [...new Set([...(original?.tags ?? []), ...entry.data.attributes.flatMap(group => group.values)])]);
+      }
+      assert.ok(read(url + 'index.html').includes('id="study-prose"'), url);
+    }
+    if (data.history) {
+      const dates = [];
+      visit(fromHtml(read(root + 'updates/index.html')), { type: 'element', tagName: 'time' },
+        node => dates.push(node.properties.dateTime));
+      assert.deepEqual(dates, entries.flatMap(entry => entry.data.updates.map(item => item.date)).sort().reverse());
+    }
+  }
+  assert.equal(lookup.length, expected.size);
+  assert.deepEqual(new Set(lookup.map(entry => entry.url)), expected);
+});
+
+test('migrated posts retain dates, full-text search, bookmarks and comment threads', () => {
+  const search = JSON.parse(read('search.json'));
+  const sitemap = decodeURIComponent(read('sitemap-0.xml'));
+  const urls = new Set();
+  for (const [id, original] of Object.entries(migrated)) {
+    const destination = '/archive/' + id + '/';
+    assert.ok(!urls.has(original.url), original.url);
+    urls.add(original.url);
+    const alias = read(original.url + 'index.html');
+    assert.ok(alias.includes('rel="canonical" href="' + site + destination + '"'), original.url);
+    assert.ok(alias.includes('content="noindex"'), original.url);
+    const [, path, code] = alias.match(/<script data-destination="([^"]+)">([\s\S]*?)<\/script>/);
+    let target;
+    const hash = '#%E7%AC%AC%E4%B8%80%E8%8A%82';
+    runInNewContext(code, {
+      document: { currentScript: { dataset: { destination: path } } },
+      location: { search: '?ref=bookmark', hash, replace: url => { target = url; } },
+    });
+    assert.equal(target, destination + '?ref=bookmark' + hash);
+    assert.ok(!sitemap.includes(original.url + '</loc>'), original.url);
+    assert.ok(sitemap.includes(destination + '</loc>'), destination);
+    const matches = search.filter(entry => entry.url === destination);
+    assert.equal(matches.length, 1, destination);
+    const [record] = matches;
+    assert.equal(record.date, original.date);
+    assert.ok(record.content.length > 0, destination);
+    const page = fromHtml(read(destination + 'index.html'));
+    const hosts = [];
+    visit(page, 'element', ({ properties: p }) => {
+      if (p.id === 'giscus-host') hosts.push([p.dataMapping, p.dataTerm]);
+    });
+    assert.deepEqual(hosts, [['specific', new URL(original.url, site).pathname.slice(1)]], destination);
+  }
+});
+
+test('study TOCs fold each group even when the article starts at H3', () => {
+  const page = fromHtml(read(library + 'path-to-nowhere/index.html'));
+  const groups = [];
+  const links = [];
+  const controls = [];
+  const folded = [];
+  visit(page, 'element', node => {
+    const p = node.properties;
+    if (p.id === 'study-prose') {
+      visit(node, { type: 'element', tagName: 'h3' }, heading => { groups.push('#' + heading.properties.id); });
+    }
+    if (p.className?.includes('toc-row')) {
+      visit(node, { type: 'element', tagName: 'a' }, link => { links.push(link.properties.href); });
+    }
+    if (p.id === 'toc-toggle' || p.dataTocFold !== undefined) {
+      assert.equal(p.ariaExpanded, p.id === 'toc-toggle' ? 'true' : 'false');
+      controls.push(...p.ariaControls);
+    }
+    if (p.className?.includes('is-folded')) folded.push(p.id);
+  });
+  assert.ok(groups.length > 1 && folded.length > 0);
+  assert.deepEqual(links, groups);
+  assert.deepEqual(controls, ['toc-body', ...folded]);
+});
+
+test('old volume bookmarks resolve by heading, preserving the original discussion paths', async () => {
+  const processor = await createMarkdownProcessor({ syntaxHighlight: false });
+  const lookup = JSON.parse(read('studies.json')).filter(item => item.url.startsWith(library));
+  const sitemap = decodeURI(read('sitemap-0.xml'));
+  for (const [i, file] of originals.entries()) {
+    const slug = '/Live2D-Spine资源解包' + (i + 1) + '/';
+    const original = '/2024/01' + slug;
+    const alternate = (i === 0 ? '/2026/01' : '/2025/10') + slug;
+    const bySection = new Map();
+    for (const [n, item] of cases.entries()) {
+      if (item.source?.[0] !== i + 1) continue;
+      assert.ok(!bySection.has(item.source[1]), item.id);
+      bySection.set(item.source[1], lookup[n].url);
+    }
+    const { content } = parseFrontmatter(volumes[i]);
+    const { metadata } = await processor.render(content);
+    const heads = metadata.headings.filter(h => h.depth === 2);
+    for (const [n, heading] of heads.entries()) {
+      if (heading.text === 'AS合集') bySection.set(n + 1, original);
+      if (heading.text === '后文') bySection.set(n + 1, '/2024/01/Live2D-Spine资源解包2/');
+      if (heading.text === 'TODO-LIST') bySection.set(n + 1, library + 'updates/');
+    }
+    assert.equal(bySection.size, heads.length, file);
+    let section = 0;
+    const expected = metadata.headings.flatMap(({ depth, slug }) => {
+      if (depth === 2) section++;
+      return bySection.has(section) ? [[slug, bySection.get(section)]] : [];
+    });
+    assert.ok(!sitemap.includes(slug));
+    for (const url of [original, alternate]) {
+      const html = read(url + 'index.html');
+      assert.ok(html.includes('id="comments"') && html.includes('content="noindex"'), url);
+      assert.ok(!html.includes('id="post-prose"') && !html.includes('id="study-prose"'), url);
+      let links;
+      visit(fromHtml(html), { type: 'element', tagName: 'study-volume' }, ({ properties: p }) => {
+        assert.equal(p.dataOriginal, original);
+        links = JSON.parse(p.dataFragments);
+      });
+      assert.deepEqual(links.map(([id, target]) => [id, target.split('#')[0]]), expected, url);
+      const targets = new Map();
+      for (const [, target] of links) {
+        const [pathname, hash] = target.split('#');
+        if (!hash) continue;
+        if (!targets.has(pathname)) {
+          const ids = new Set();
+          visit(fromHtml(read(pathname + 'index.html')), 'element', node => ids.add(node.properties.id));
+          targets.set(pathname, ids);
+        }
+        assert.ok(targets.get(pathname).has(hash), 'missing bookmark in ' + pathname);
+      }
+    }
+  }
 });
 
 test('old tag bookmarks retain the query and encoded tag exactly once', () => {
@@ -114,6 +396,56 @@ test('old tag bookmarks retain the query and encoded tag exactly once', () => {
     });
     assert.equal(target, '/archive/?ref=test#tags' + (tag ? '/' + tag : ''));
   }
+});
+
+function hrefsIn(root) {
+  const hrefs = [];
+  visit(root, { type: 'element', tagName: 'a' }, link => { hrefs.push(link.properties.href); });
+  return hrefs;
+}
+
+test('continuous home keeps the standalone routes and previews only the public archive', () => {
+  const html = read('index.html');
+  assert.doesNotMatch(html, /仅本地/);
+  const { hero, archive, acg, support, about } = SITE.home;
+  const sections = [];
+  const entries = [];
+  const shortcuts = [];
+  visit(fromHtml(html), 'element', node => {
+    if (node.properties.dataHomeSection) sections.push(node);
+    if (node.tagName === 'a' && node.properties.dataModel) entries.push([node.properties.dataModel, node.properties.href]);
+    if (node.properties.className?.includes('home-intro')) shortcuts.push(...hrefsIn(node));
+  });
+  const routes = SITE.nav.map(item => item.href);
+  assert.deepEqual(sections.map(node => node.properties.dataHomeSection), routes);
+  assert.deepEqual(entries, Object.entries(hero.entries).map(([model, id]) => [model, '/' + id + '/']));
+  assert.deepEqual(shortcuts, hero.shortcuts.map(item => item.href));
+  assert.equal(sections[0].properties.dataWatermark, hero.watermark ?? SITE.title.toUpperCase());
+  const links = sections.map(hrefsIn);
+  for (const [i, route] of routes.entries()) {
+    assert.ok(fs.existsSync(path.join(dist, route, 'index.html')), route);
+    if (!i) continue;
+    const panel = SITE.home[sections[i].properties.id];
+    assert.equal(sections[i].properties.dataWatermark, panel.watermark ?? SITE.nav[i].en);
+    const titles = [];
+    visit(sections[i], { type: 'element', tagName: 'h2' }, h => { titles.push(h.children[0].value); });
+    assert.deepEqual(titles, [panel.title ?? SITE.nav[i].title]);
+    assert.ok(links[i].some(href => href.split('?')[0] === route), route);
+  }
+  assert.ok(links[0].includes('#' + sections[1].properties.id));
+
+  const posts = [];
+  const tags = [];
+  visit(fromHtml(read('archive/index.html')), 'element', ({ properties: p }) => {
+    if (p.className?.includes('item-link')) posts.push(p.href);
+    if (p.className?.includes('tag-node')) tags.push('/archive/#tags/' + encodeURIComponent(p.dataTag));
+  });
+  assert.deepEqual(links[1].filter(url => !/^\/archive\/(?:#|$)/.test(url)), posts.slice(0, archive.postLimit));
+  assert.deepEqual(links[1].filter(url => url.startsWith('/archive/#tags/')), tags.slice(0, archive.tagLimit));
+  assert.deepEqual(links[2].slice(1), acg.categories.map(key => categoryPath(media.find(item => item.key === key))));
+  assert.deepEqual(links[3].slice(1), tools.flatMap(group =>
+    group.links.filter(link => link.featured).slice(0, support.limitPerGroup ?? undefined).map(link => link.url)));
+  assert.deepEqual(links[4].slice(1), about.socialLinks.map(({ key }) => SITE.social[key]));
 });
 
 test('no static model dependency on the homepage, including shared chunks', () => {
@@ -177,6 +509,20 @@ test('gallery preloads only the selected model and reuses the selection on a cli
   assert.deepEqual(visitGallery('?model=unknown', { 'l2d-model-index': '2' }), live(2));
   assert.deepEqual(visitGallery('?model=99999', { 'l2d-model-id': 'missing' }), live(0));
   assert.deepEqual(visitGallery('?model=2', {}, 'complete'), ['live2d', 2, []]);
+
+  // A preview's deep link must open the same model even with a saved selection.
+  const rendered = [];
+  visit(fromHtml(read('index.html')), 'element', node => {
+    const { dataEngine: engine, dataIndex: index } = node.properties;
+    if (!engine || index === undefined) return;
+    const url = new URL(hrefsIn(node)[0], site);
+    assert.equal(url.pathname, '/gallery/');
+    assert.equal(url.searchParams.get('engine'), engine);
+    assert.equal(url.searchParams.get('model'), engine === 'live2d' ? liveModels[index].id : String(index));
+    assert.deepEqual(visitGallery(url.search, { 'l2d-model-id': id }, 'complete'), [engine, Number(index), []]);
+    rendered.push([engine, (engine === 'live2d' ? liveModels : spineModels)[index].id]);
+  });
+  assert.deepEqual(rendered, SITE.home.gallery.picks.map(({ engine, id }) => [engine, id]));
 
   for (const [index, model] of spineModels.entries()) {
     const links = [

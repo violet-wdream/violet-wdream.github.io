@@ -42,6 +42,42 @@ jobs:
           PUBLIC_ASSET_BASE_URL: ${{ vars.PUBLIC_ASSET_BASE_URL }}
         run: npm run build
 
+      - name: List Drawio images used by public pages
+        id: drawio
+        run: node scripts/bundle-drawio.mjs --list
+
+      - name: Resolve Drawio main
+        id: drawio_ref
+        if: steps.drawio.outputs.digest != ''
+        shell: bash
+        run: |
+          sha=$(git ls-remote --exit-code https://github.com/violet-wdream/Drawio.git refs/heads/main | cut -f1)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Cache published Drawio images
+        id: drawio_cache
+        if: steps.drawio.outputs.digest != ''
+        uses: actions/cache@v6
+        with:
+          path: .drawio/WEBP
+          key: drawio-webp-v1-${{ steps.drawio_ref.outputs.sha }}-${{ steps.drawio.outputs.digest }}
+
+      - name: Check out the referenced Drawio images
+        if: steps.drawio.outputs.digest != '' && steps.drawio_cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: violet-wdream/Drawio
+          ref: ${{ steps.drawio_ref.outputs.sha }}
+          path: .drawio
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ steps.drawio.outputs.paths }}
+
+      - name: Bundle Drawio images with the site
+        if: steps.drawio.outputs.digest != ''
+        run: node scripts/bundle-drawio.mjs .drawio
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:

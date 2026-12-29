@@ -3,7 +3,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../../components/acg/Icon.astro';
 import Library from '../../components/acg/Library.astro';
 import Shelf from '../../components/acg/Shelf.astro';
-import { categories, categoryItems, categoryPath, categorySlug, type Category, type Snapshot } from '../../utils/acg';
+import { categories, categoryPath, categorySlug, type Category } from '../../utils/acg';
+import { getCollectionItems, username } from '../../utils/acg-data';
 import '../../styles/acg.css';
 
 export function getStaticPaths() {
@@ -15,10 +16,7 @@ export function getStaticPaths() {
 
 interface Props { category: Category }
 const { category } = Astro.props;
-const username = import.meta.env.BANGUMI_USERNAME?.trim();
-// A clean checkout can build before the first successful sync.
-const snapshots = import.meta.glob<Snapshot>(['../../data/acg.json', '../../data/anime.json'], { eager: true, import: 'default' });
-const items = categoryItems(category, username, snapshots['../../data/acg.json'], snapshots['../../data/anime.json']);
+const items = getCollectionItems(category);
 const profile = username && 'https://bangumi.tv/user/' + encodeURIComponent(username);
 const views = { watching: category.shelf, timeline: '时间轴', collection: '海报墙' };
 ---

@@ -7,13 +7,18 @@ import rehypeKatex from 'rehype-katex';
 import postMedia from './scripts/rehype-post-media.mjs';
 import { iconPipelineDevPlugin } from './scripts/icon-pipeline-vite-plugin.mjs';
 import { modelAssetsDevPlugin } from './scripts/model-assets-dev.mjs';
+import legacyPosts from './src/data/post-legacy.json' with { type: 'json' };
+
+const oldPostPaths = new Set(Object.values(legacyPosts).map(post => post.url));
 
 export default defineConfig({
   site: 'https://wdream.site',
   prefetch: true,
   integrations: [
     sitemap({
-      filter: (page) => !page.endsWith('/anime/') && !page.endsWith('/tags/'),
+      filter: (page) => !page.endsWith('/anime/') && !page.endsWith('/tags/')
+        && !oldPostPaths.has(decodeURIComponent(new URL(page).pathname))
+        && !/\/Live2D-Spine资源解包[12]\/$/.test(decodeURI(page)),
     }),
     {
       name: 'local-icon-pipeline',

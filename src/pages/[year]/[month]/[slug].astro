@@ -1,9 +1,13 @@
 ---
-import { render } from 'astro:content';
+import { getCollection, getEntry, render } from 'astro:content';
 import katexStyles from 'katex/dist/katex.min.css?url';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Toc from '../../../components/Toc.astro';
 import Comments from '../../../components/Comments.astro';
+import LegacyVolume from '../../../components/studies/LegacyVolume.astro';
+import { gameTopic } from '../../../utils/study-markers.mjs';
+import { SITE } from '../../../config';
+import { originalPost, sourceVolume, studyUrl } from '../../../utils/studies';
 import {
   formatDate,
   getCleanExcerpt,
@@ -11,99 +15,141 @@ import {
   getPostUrl,
   getReadingTime,
   getSortedPosts,
+  getStudies,
   isPrivatePost,
-  type PostEntry,
+  type PostEntry, type ArchiveEntry,
 } from '../../../utils/posts';
 
 export async function getStaticPaths() {
   const posts = await getSortedPosts();
-  return posts.map((post, index) => ({
+  const pages = posts.flatMap((post, index) => post.collection === 'topics' ? [] : [{
     params: getPostParams(post),
     props: {
       post,
       newerPost: index > 0 ? posts[index - 1] : null,
       olderPost: index < posts.length - 1 ? posts[index + 1] : null,
     },
-  }));
+  }]);
+
+  const originals = await getCollection('posts', post => !!sourceVolume(post) && !isPrivatePost(post));
+  for (const post of originals) {
+    const params = getPostParams(post);
+    const props = { post, newerPost: null, olderPost: null };
+    pages.push({ params, props });
+    // The old volumes linked to each other with two different publication dates.
+    const alias = sourceVolume(post) === 1 ? { year: '2026', month: '01' } : { year: '2025', month: '10' };
+    pages.push({ params: { ...params, ...alias }, props });
+  }
+
+  const moved = (await getStudies()).flatMap(entry => {
+    const original = originalPost(entry);
+    if (!original || isPrivatePost(entry)) return [];
+    const [, year, month, slug] = original.url.split('/');
+    return [{ params: { year, month, slug }, props: { destination: studyUrl(entry) } }];
+  });
+  return [...pages, ...moved];
 }
 
-interface Props {
+type Props = { destination: string } | {
   post: PostEntry;
-  newerPost: PostEntry | null;
-  olderPost: PostEntry | null;
+  newerPost: ArchiveEntry | null;
+  olderPost: ArchiveEntry | null;
+};
+
+// Return only the redirect document. Old bookmarks do not need the site's CSS or scripts.
+const props = Astro.props;
+if ('destination' in props) {
+  const path = encodeURI(props.destination);
+  const canonical = new URL(path, SITE.url).href;
+  return new Response(`<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>文章已迁移</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="${canonical}">
+<script data-destination="${path}">location.replace(document.currentScript.dataset.destination + location.search + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0;url=${path}"></noscript>
+</head><body><a href="${path}">前往专题文章</a></body></html>`, {
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  });
 }
 
-const { post, newerPost, olderPost } = Astro.props;
+const { post, newerPost, olderPost } = props;
+const volume = sourceVolume(post);
 const localOnly = isPrivatePost(post);
 const { Content, headings } = await render(post);
 const hasMath = post.rendered?.html?.includes('class="katex') ?? true;
 const dateStr = formatDate(post.data.date);
 const readingTime = getReadingTime(post.body);
-const description = post.data.description || getCleanExcerpt(post.body, post.data.title, 150) || post.data.title;
+const description = volume ? (await getEntry('topics', gameTopic))?.data.description : post.data.description || getCleanExcerpt(post.body, post.data.title, 150) || post.data.title;
 const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 4);
 ---
 
 <BaseLayout title={post.data.title} description={description} watermark="POST">
   <Fragment slot="head">
-    {hasMath && <link rel="stylesheet" href={katexStyles} />}
+    {volume && <meta name="robots" content="noindex" />}
+    {!volume && hasMath && <link rel="stylesheet" href={katexStyles} />}
   </Fragment>
-  <div class="post-breadcrumb font-mono">
-    <a href="/">← 返回首页</a>
-    <span>/</span>
-    <a href="/archive/">文章归档</a>
-  </div>
-
-  <div class:list={['post-layout', { 'has-toc': hasToc }]}>
-    <article class="post-article surface-card">
-      <header class="post-header">
-        <div class="post-meta font-mono">
-          <time datetime={dateStr}>{dateStr}</time>
-          <span>·</span>
-          <span>约 {readingTime} 分钟阅读</span>
-          {localOnly && <span>仅本地</span>}
-        </div>
-
-        <h1 class="post-title">{post.data.title}</h1>
-
-        {post.data.tags.length > 0 && (
-          <div class="post-tags">
-            {post.data.tags.map((tag) => (
-              <a href={`/archive/#tags/${encodeURIComponent(tag)}`} class="tag-chip">
-                #{tag}
-              </a>
-            ))}
-          </div>
-        )}
-      </header>
-
-      <div class="prose" id="post-prose">
-        <Content />
+  {volume ? <LegacyVolume volume={volume} headings={headings} /> : (
+    <>
+      <div class="post-breadcrumb font-mono">
+        <a href="/">← 返回首页</a>
+        <span>/</span>
+        <a href="/archive/">文章归档</a>
       </div>
 
-      {(newerPost || olderPost) && (
-        <nav class="post-nav" aria-label="文章上下篇">
-          {olderPost ? (
-            <a href={getPostUrl(olderPost)} class="post-nav-item surface-card hud-card">
-              <span class="post-nav-label font-mono">← 上一篇</span>
-              <span class="post-nav-title">{olderPost.data.title}</span>
-            </a>
-          ) : (
-            <div />
-          )}
-          {newerPost && (
-            <a href={getPostUrl(newerPost)} class="post-nav-item post-nav-next surface-card hud-card">
-              <span class="post-nav-label font-mono">下一篇 →</span>
-              <span class="post-nav-title">{newerPost.data.title}</span>
-            </a>
-          )}
-        </nav>
-      )}
+      <div class:list={['post-layout', { 'has-toc': hasToc }]}>
+        <article class="post-article surface-card">
+          <header class="post-header">
+            <div class="post-meta font-mono">
+              <time datetime={dateStr}>{dateStr}</time>
+              <span>·</span>
+              <span>约 {readingTime} 分钟阅读</span>
+              {localOnly && <span>仅本地</span>}
+            </div>
 
-      {!localOnly && <Comments />}
-    </article>
+            <h1 class="post-title">{post.data.title}</h1>
 
-    {hasToc && <Toc headings={headings} />}
-  </div>
+            {post.data.tags.length > 0 && (
+              <div class="post-tags">
+                {post.data.tags.map((tag) => (
+                  <a href={`/archive/#tags/${encodeURIComponent(tag)}`} class="tag-chip">
+                    #{tag}
+                  </a>
+                ))}
+              </div>
+            )}
+          </header>
+
+          <div class="prose" id="post-prose">
+            <Content />
+          </div>
+
+          {(newerPost || olderPost) && (
+            <nav class="post-nav" aria-label="文章上下篇">
+              {olderPost ? (
+                <a href={getPostUrl(olderPost)} class="post-nav-item surface-card hud-card">
+                  <span class="post-nav-label font-mono">← 上一篇</span>
+                  <span class="post-nav-title">{olderPost.data.title}</span>
+                </a>
+              ) : (
+                <div />
+              )}
+              {newerPost && (
+                <a href={getPostUrl(newerPost)} class="post-nav-item post-nav-next surface-card hud-card">
+                  <span class="post-nav-label font-mono">下一篇 →</span>
+                  <span class="post-nav-title">{newerPost.data.title}</span>
+                </a>
+              )}
+            </nav>
+          )}
+
+          {!localOnly && <Comments />}
+        </article>
+
+        {hasToc && <Toc headings={headings} />}
+      </div>
+    </>
+  )}
 </BaseLayout>
 
 <style>
@@ -233,24 +279,6 @@ const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 4);
   }
 </style>
 
-<script is:inline>
-  (function () {
-    if (window.__postCodeBound) return;
-    window.__postCodeBound = true;
-
-    document.addEventListener('click', async (event) => {
-      if (!(event.target instanceof Element)) return;
-      const btn = event.target.closest('#post-prose .code-copy-btn');
-      const pre = btn?.closest('.code-block-wrapper')?.querySelector('pre');
-      if (!pre) return;
-      try {
-        const code = pre.querySelector('code');
-        await navigator.clipboard.writeText((code || pre).innerText);
-        btn.textContent = '已复制';
-      } catch {
-        btn.textContent = '失败';
-      }
-      setTimeout(() => { btn.textContent = '复制'; }, 1600);
-    });
-  })();
+<script>
+  import '../../../scripts/post-code';
 </script>

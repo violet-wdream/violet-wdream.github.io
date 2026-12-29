@@ -1,0 +1,87 @@
+---
+import type { Category } from '../../utils/acg';
+
+interface Props { medium: Category['key'] }
+const { medium } = Astro.props;
+---
+
+<svg aria-hidden="true" viewBox="0 0 180 180" fill="none" stroke="currentColor" stroke-width="2">
+  <g opacity=".45" stroke-width="1">
+    <circle cx="90" cy="90" r="75" stroke-dasharray="1 5" />
+    <path d="M6 90h17m134 0h17M90 6v17m0 134v17M21 21h12m-6-6v12m120 132h12m-6-6v12" />
+  </g>
+  {medium === 'anim' && (
+    <g transform="rotate(-9 90 90)">
+      <path d="M60 151l24-29 24 29m-24-29v32M111 91h15l23-12v45l-23-12h-15Z" fill="var(--bg-card)" />
+      <path d="M126 91v21m17-29v37M34 87l12-10h63l8 8v34l-8 8H43l-9-9Z" fill="var(--text)" />
+      <path d="M43 91h63v23H43Z" fill="var(--bg-card)" />
+      <path d="M52 99h19m-19 6h11" stroke-width="3" />
+      <circle cx="95" cy="102" r="5" fill="var(--accent)" stroke="none" />
+      {[54, 106].map(x => (
+        <g transform={`translate(${x} 56)`}>
+          <circle r="25" fill="var(--bg-card)" />
+          <circle r="21" stroke-width="1" />
+          {[0, 72, 144, 216, 288].map(a => <circle cy="-13" r="5" fill="currentColor" transform={`rotate(${a})`} />)}
+          <circle r="3" />
+        </g>
+      ))}
+    </g>
+  )}
+  {medium === 'game' && (
+    <g transform="rotate(12 90 90)">
+      <path d="M42 23h93v104l-20 28H42Z" fill="var(--bg-card)" />
+      <path d="M42 23h88v105l-20 23H42Z" fill="currentColor" />
+      <path d="M49 37h73v51H49Z" fill="var(--bg-card)" />
+      <path d="M56 45h59v36H56Z" stroke-width="1" />
+      <path d="M56 77h8v-7h6v-6h7v6h6v6h6v-6h6v-8h6v-6h7v7h6v17H56Z" fill="currentColor" />
+      <path d="M70 52h8v8h-8Z" stroke="none" fill="var(--accent)" />
+      <g stroke="var(--bg-card)" fill="var(--bg-card)">
+        <path d="M61 101h7v8h8v7h-8v8h-7v-8h-8v-7h8Z" />
+        <circle cx="100" cy="115" r="5" /><circle cx="116" cy="106" r="5" />
+        <path d="M80 135l9-4m-23 4 9-4m27 5 6 6m-1-11 6 6m-1-11 6 6" />
+      </g>
+    </g>
+  )}
+  {medium === 'music' && (
+    <g transform="rotate(-8 90 90)">
+      <path d="M23 43h134v100H23Z" fill="currentColor" />
+      <path d="M23 37h134v99H23Z" fill="var(--bg-card)" />
+      <circle cx="77" cy="86" r="45" fill="currentColor" />
+      <g stroke="var(--bg-card)" stroke-width="1" fill="none">
+        {[25, 29, 33, 37, 41].map(r => <circle cx="77" cy="86" r={r} stroke-dasharray="25 8 14 40" />)}
+      </g>
+      <circle cx="77" cy="86" r="18" fill="var(--accent)" stroke="none" />
+      <circle cx="77" cy="86" r="4" fill="var(--accent-fg)" stroke="none" />
+      <circle cx="138" cy="54" r="10" />
+      <path d="M138 54v33l-30 22" stroke="var(--bg-card)" stroke-width="7" />
+      <path d="M138 54v33l-30 22" stroke-width="3" />
+      <path d="M114 106l-11 8" stroke-width="9" stroke="var(--bg-card)" />
+      <path d="M135 114h12m-12 6h12m-12 6h12" />
+    </g>
+  )}
+  {medium === 'book' && (
+    <g fill="var(--bg-card)">
+      <path d="m33 103 72-40 47 27v24l-72 41-47-27Z" />
+      <path d="m33 106 47 27 72-41m-72 41v22m5-17 62-36m-62 43 42-24" />
+      <path d="m78 130 72-42V62L78 103Z" fill="currentColor" />
+      <path d="m28 75 50 28v27l-50-28Zm0 0 72-41 50 28-72 41Z" />
+      <path d="m38 75 62-35 40 22-62 35Zm-5 10 39 22m-39-15 29 17" />
+      <path d="m67 60 17 10-9 5 18 10 23-13-18-10 9-5-17-10Z" fill="currentColor" />
+      <path d="m93 104 12-7v29l-6-3-6 10Z" fill="var(--accent)" stroke="none" />
+      <path stroke="var(--bg-card)" d="m115 95 23-13m-23 20 23-13" />
+    </g>
+  )}
+  {medium === 'real' && (
+    <g transform="rotate(7 90 90)">
+      <path d="M47 29l40 34 32-44M40 134v13h14l6-13m63 0 6 13h14v-13" fill="var(--bg-card)" />
+      <circle cx="47" cy="29" r="3" /><circle cx="119" cy="19" r="3" />
+      <path d="M25 55h130v83H25Z" fill="currentColor" />
+      <path d="M30 59h91v74H30Zm95 0h25v74h-25Z" fill="var(--bg-card)" />
+      <path d="M42 68q34-5 67 0 8 26 0 55-34 5-67 0-8-27 0-55Z" stroke-width="1" />
+      <path d="M46 78l6-6m-6 14 14-14m70 38h15m-15 5h15m-15 5h15m-15 5h15" />
+      <circle cx="137" cy="73" r="7" /><circle cx="137" cy="93" r="7" />
+      <path d="m137 73 5-5m-5 25-5-5" />
+      <path d="m79 73-20 27h12l-2 18 23-29H79Z" fill="var(--accent)" stroke="none" />
+    </g>
+  )}
+</svg>

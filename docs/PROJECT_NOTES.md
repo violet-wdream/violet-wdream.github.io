@@ -32,15 +32,99 @@ If you need a clean install, back up `node_modules/.cache/assets-sync-state.json
 
 The [Pages workflow](../.github/workflows/deploy.yml) deploys on pushes to `master` or manual runs. Set the repository variable `PUBLIC_ASSET_BASE_URL=https://cdn.wdream.site` without an `/assets` suffix. For local static previews, set it in `.env.local` before building.
 
+### Article images
+
+Keep the original Raw or jsDelivr URLs in Markdown. After Astro builds the public pages, Pages collects the referenced WebP files from `violet-wdream/Drawio` on `main` and serves them from `/images/drawio/`. The cache key includes the Drawio commit and the sorted list of filenames. Missing or invalid images stop the upload. If only Drawio changes, rerun the Pages workflow to publish the update.
+
+To preview this step locally, run `npm run build` followed by `node scripts/bundle-drawio.mjs ../Drawio` with the path to your Drawio checkout. Run `npm run preview` to view the result. A regular build keeps remote URLs.
+
 ## Site architecture
 
 - `astro.config.mjs` configures prefetching, KaTeX, Shiki and the sitemap. `src/config.ts` defines navigation, asset URLs and Giscus settings.
 - `BaseLayout.astro` uses `<ClientRouter />`. The header, search modal and model widget persist across routes. Guard against duplicate handlers on `astro:page-load` and disconnect observers on `astro:before-swap`.
-- `/archive/` and `/archive/#tags` share one chronological list. Tag buttons filter it in place and load the optional SVG only when the index opens. Old `/tags/#Unity` bookmarks redirect to `/archive/#tags/Unity`.
+- `/archive/` shows the timeline. `/archive/#index` opens the index, with `#tags` for tag filters and `#topics` for direct links to topics. The tag graph loads only on the tag view, which filters the existing article list. Old `/tags/#Unity` bookmarks redirect to `/archive/#tags/Unity`.
 - Use `getSortedPosts()` for routes, adjacent articles, search and RSS. `src/pages/search.json.ts` uses `getSearchText()` to index full posts, including code and tables.
 - Use `background-color` on `.cut-frame` to preserve the diagonal border.
 - `/gallery` shares Live2D and Spine models with the widget. Keep IDs stable and unique per engine. Change `name` or `group` for display updates. Append models to preserve legacy capture and calibration numbers.
 - In PixiJS v8, calling `src.update()` when changing texture quality can flip Live2D textures. Use `src.style.update()` and call `src.updateMipmaps?.()` only when enabling mipmaps.
+
+## Topics
+
+Create a topic and add an article from the repository root.
+
+```sh
+npm run topic:new -- "前端笔记" --slug frontend
+npm run topic:add -- frontend "动画系统（Animation）" --slug animation
+```
+
+The first command creates `src/content/topics/frontend/`. The second creates `animation.md` there. Both commands accept an optional `--slug` and refuse to overwrite existing files. Keep identifiers stable to preserve links. Each topic has its own article names, classification options, filters, adjacent links and updates.
+
+| File | What to edit |
+| --- | --- |
+| `_index.md` | Set the title, one checked publication date (`YYYY-MM-DD`), archive tags and features. Write an optional introduction after `---`. Its first line provides the description. |
+| `_template.md` | Define groups and nested checkboxes for new articles. This file contains only the classification list. |
+| `<article>.md` | Give the article a title and optional aliases in parentheses. Check applicable options, keep the `---` separator and write the body freely. |
+| `private/<article>.md` | Pass `--private` to `topic:add` for a local draft. Git ignores this folder. The dev site can show these articles. |
+
+In `_index.md`, enable `文章索引` to list articles and `专题介绍` to show the introduction above them. Keep at least one enabled. Uncheck `更新日志` to remove the tab and its route. When enabled, the log collects dated notes from article bodies, such as `2026-02-03 Added screenshots`, newest first.
+
+Add groups or options in the template or an article header. The generator reads only the headers of existing articles in this topic and resets all choices. Public articles never inherit draft options. Only checked values become filters. For example, this template adds a multi-select group.
+
+```md
+- 技术方向
+  - [ ] 动画
+  - [ ] 渲染
+```
+
+Astro generates `/archive/frontend/`, `/archive/frontend/animation/` and the optional `/archive/frontend/updates/`. The timeline lists individual articles with links to their topic. The game library, empty topics and introduction-only topics use a single archive entry. RSS uses one entry per topic. Site search loads `/studies.json` on demand for individual titles, aliases, links, topic names and selected options. Build once, run `npm run images:sync` and rebuild to record new image dimensions.
+
+### Migrated articles
+
+Migrated articles live under `src/content/topics/`. To add another article to one of these topics, run `npm run topic:add -- development "动画系统" --slug animation` with the appropriate directory name.
+
+| Directory | Topic |
+| --- | --- |
+| `computer-science` | 计算机基础 |
+| `development` | 开发与安全 |
+| `tools` | 工具与随笔 |
+
+Markdown filenames control the order within each topic. The timeline preserves the original articles’ publication dates and tags. Other articles inherit the topic date and use either their selected `标签` or the topic tags. The three migrated topics have their update tabs off by default. The two source volumes and local drafts stay in `src/content/posts/`.
+
+The historical records in `src/data/post-legacy.json` preserve the old URLs, dates, tags and any share flags. Each key is the topic and article ID. Keep that key aligned if you rename a migrated article. New articles need no record. The dated URLs forward query strings and fragments to each new page. Comments use the original Giscus search term. Migrated articles stay in the full-text search index and are omitted from the lightweight lookup to prevent duplicate results.
+
+### Live2D and Spine library
+
+Each game lives in `src/content/topics/live2d-spine/<slug>.md`. The shortcut `npm run study:new` prompts for a name. It also accepts the same arguments as `npm run topic:add -- live2d-spine`, e.g. `npm run study:new -- "游戏名（Alias / Other Name）" --slug game-name`.
+
+```md
+# 游戏名（Alias / Other Name）
+
+- 模型类型
+  - [x] Spine
+  - [ ] Live2D
+
+- 游戏引擎
+  - [x] Godot
+
+- 标记
+  - [ ] TODO
+  - [ ] 停更
+  - [ ] 关服
+
+- 平台
+  - [x] Android
+  - [ ] iOS
+
+---
+
+```
+
+- Model types and custom groups allow multiple selections. Engine and marker allow at most one each. Leave all markers unchecked for `未标注`.
+- As in every topic, a root-level `- [x] private` inside the header excludes an article from production and public templates. Only files under `private/` are ignored by Git. The staged-file check below covers both methods.
+- The two original volumes retain their discussion URLs and old bookmarks. `src/data/study-legacy.json` maps their original H2 positions to existing filenames. New games follow them in filename order and need no mapping. The original files remain archived, with the existing editorial omissions retained in the migrated pages.
+- The [game metadata audit](STUDY_METADATA.md) records name sources, client versions, inferred engines and unresolved fields from the initial review. Edit each game's Markdown header to change the index.
+
+Run `npm run test:studies` and `npm run test:hooks` to check authoring and privacy. Run `npm run test:load` after a build for pages, media and old bookmarks.
 
 ## Local posts
 

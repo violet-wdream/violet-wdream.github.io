@@ -1,33 +1,33 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { SITE, type NavIcon } from '../config';
+import { SITE, homeSection } from '../config';
+import Section from '../components/home/Section.astro';
+import Posts from '../components/home/Posts.astro';
+import Collection from '../components/home/Collection.astro';
+import Gallery from '../components/home/Gallery.astro';
+import { categories } from '../data/tools';
 import '../styles/home.css';
+import '../styles/home-sections.css';
 
-function section(icon: NavIcon, title: string) {
-  const entry = SITE.nav.find((item) => item.icon === icon);
-  if (!entry) throw new Error(`Missing home navigation entry: ${icon}`);
-  return { ...entry, title };
-}
-
-const models = [
-  { ...section('archive', '文章归档'), model: 'book' },
-  { ...section('film', 'ACG 档案'), model: 'film' },
-  { ...section('gallery', '模型展馆'), model: 'helix' },
-  { ...section('compass', '工具箱'), model: 'sphere' },
-];
-const shortcuts = [{ title: '标签索引', href: '/archive/#tags' }, section('user', '关于我')];
+const { hero, about, support } = SITE.home;
+const watermark = hero.watermark ?? SITE.title.toUpperCase();
+const models = Object.entries(hero.entries).map(([model, id]) => ({ model, ...homeSection(id) }));
+const tools = categories.map(category => ({
+  ...category,
+  links: category.links.filter(item => item.featured).slice(0, support.limitPerGroup ?? undefined),
+})).filter(category => category.links.length);
 ---
 
-<BaseLayout>
+<BaseLayout watermark={watermark}>
   <Fragment slot="head">
     <script>
       import '../scripts/home/index.js';
     </script>
   </Fragment>
-  <home-overview>
+  <home-overview id="home" data-home-section="/" data-watermark={watermark} tabindex="-1">
     <div class="home-intro">
       <div class="home-kicker font-mono">
-        HOME <span>//</span> 01
+        {SITE.nav[0].en} <span>//</span> 01
         <button type="button" class="home-motion" aria-label="暂停动画" title="暂停动画" hidden>
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
             <path class="home-pause" d="M5 2v12M11 2v12" stroke="currentColor" stroke-width="2" />
@@ -37,11 +37,13 @@ const shortcuts = [{ title: '标签索引', href: '/archive/#tags' }, section('u
       </div>
       <h1>{SITE.title}<span>.</span></h1>
       <p>{SITE.description}</p>
-      <nav class="home-links" aria-label="其他入口">
-        {shortcuts.map(({ href, title }) => (
-          <a href={href}>{title}<span aria-hidden="true">↗</span></a>
-        ))}
-      </nav>
+      {hero.shortcuts.length > 0 && (
+        <nav class="home-links" aria-label="其他入口">
+          {hero.shortcuts.map(({ href, title }) => (
+            <a href={href}>{title}<span aria-hidden="true">↗</span></a>
+          ))}
+        </nav>
+      )}
     </div>
 
     <nav class="home-orbit" aria-label="栏目导航">
@@ -54,5 +56,81 @@ const shortcuts = [{ title: '标签索引', href: '/archive/#tags' }, section('u
         </a>
       ))}
     </nav>
+    <a class="home-scroll en-sub" href="#archive" aria-label={'下滑浏览' + homeSection('archive').title}>
+      {hero.scrollText}
+      <svg width="14" height="18" viewBox="0 0 14 18" fill="none" stroke="currentColor" aria-hidden="true">
+        <path d="M7 0v16m-6-6 6 6 6-6" />
+      </svg>
+    </a>
   </home-overview>
+
+  <Section id="archive">
+    <Posts />
+  </Section>
+
+  <Section id="acg">
+    <Collection />
+  </Section>
+
+  <Section id="support">
+    <div class="home-tools">
+      {tools.map(({ code, name, links }) => (
+        <div class="home-tool-set">
+          <svg class="tool-drawing" viewBox="0 0 240 110" fill="none" stroke="currentColor" aria-hidden="true">
+            <path class="draft" d="M14 55h212M120 0v110M30 11h9m-4.5-4.5v9M201 99h9m-4.5-4.5v9" />
+            {code === '01' && [0, 15, 30].map((dy, i) => (
+              <g transform={`translate(0 ${30 - dy})`}>
+                <path d="m120 11 62 26-62 26-62-26Z" fill="var(--bg)" />
+                <path d="m58 37 62 26 62-26" stroke={i === 2 ? 'var(--accent-line)' : undefined} stroke-width="2" />
+                <path d="m120 21 38 16-38 16-38-16Z" stroke-dasharray="3 3" />
+              </g>
+            ))}
+            {code === '02' && (
+              <g>
+                <path d="m120 9 45 23v46l-45 23-45-23V32Z M75 32l45 23 45-23M120 55v46" />
+                <path d="M120 9v46L75 78m45-23 45 23" stroke-dasharray="3 3" />
+                <path d="m120 31 24 12v24l-24 12-24-12V43Z" stroke="var(--accent-line)" stroke-width="2" />
+              </g>
+            )}
+            {code === '03' && (
+              <g>
+                <circle cx="120" cy="55" r="44" />
+                <circle cx="120" cy="55" r="38" stroke-dasharray="1 5" />
+                <path d="m147 28-19 35-35 19 19-35Z" fill="var(--bg)" />
+                <path d="m147 28-19 35-16-16Z" fill="var(--accent)" stroke="none" />
+                <circle cx="120" cy="55" r="4" fill="var(--bg)" />
+              </g>
+            )}
+          </svg>
+          <h3><span class="font-mono">{code}</span>{name}</h3>
+          {links.map(({ title, url }) => (
+            <a class="home-row" href={url} target="_blank" rel="noopener noreferrer">{title}<span aria-hidden="true">↗</span></a>
+          ))}
+        </div>
+      ))}
+    </div>
+  </Section>
+
+  <Section id="about">
+    <div class="home-profile">
+      <div class="home-portrait">
+        <img src={SITE.avatar} width="382" height="565" loading="lazy" decoding="async" alt="" />
+      </div>
+      <div>
+        <h3>{SITE.title}<span>.</span></h3>
+        <p>{SITE.subtitle} {SITE.avatarDesc}</p>
+        <h4>{about.learningTitle}</h4>
+        <ul>{SITE.learning.map(item => <li>{item}</li>)}</ul>
+        <nav aria-label="社交平台" class="home-links">
+          {about.socialLinks.map(({ key, title }) => (
+            <a href={SITE.social[key]} target="_blank" rel="noopener noreferrer">{title} <span aria-hidden="true">↗</span></a>
+          ))}
+        </nav>
+      </div>
+    </div>
+  </Section>
+
+  <Section id="gallery">
+    <Gallery />
+  </Section>
 </BaseLayout>
