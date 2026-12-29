@@ -21,13 +21,13 @@
 
 产品展示。顶级，比千娇百媚略逊一筹，动作有点少。
 
-![image-20251123194454348](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511231944554.png)
+![image-20251123194454348](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511231944554.webp)
 
-![image-20251123194619671](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511231946898.png)
+![image-20251123194619671](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511231946898.webp)
 
-![image-20251123194115509](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511231941741.png)
+![image-20251123194115509](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511231941741.webp)
 
-![image-20251123194219056](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511231942296.png)
+![image-20251123194219056](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511231942296.webp)
 
 
 
@@ -54,13 +54,13 @@ adb shell
 pm path com.fknzj.qooapp
 ```
 
-![](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511241330778.png)
+![](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202511241330778.webp)
 
-![image-20251124133007964](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511241330039.png)
+![image-20251124133007964](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511241330039.webp)
 
 如果你下载了最新版本的APK，那么所有的资源都在APK里面，然后后续更新的资源就在 存储 - 包路径
 
-![image-20251124134308162](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511241343223.png)
+![image-20251124134308162](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511241343223.webp)
 
 
 
@@ -68,7 +68,7 @@ pm path com.fknzj.qooapp
 
 处理后导出结构如下
 
-![image-20251123175323004](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511231753090.png)
+![image-20251123175323004](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511231753090.webp)
 
 把这两个目录导入AS然后导出即可，Live2D可以用Mod版AS一键导出。Spine筛选文件类型然后导出。
 

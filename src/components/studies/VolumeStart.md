@@ -16,14 +16,14 @@ https://live2dhub.com/uploads/short-url/4CePVk4JsJ8tWfEZK6uBtfXGxZI.zip
 
 [resdownloader - Software Download](https://resdownload.7sec.fun/resdownloader/)  资源多，要手动设置代理，跟模拟器代理一个操作。代理软件开局域网连接，ipconfig查一下局域网的IPv4拼接一下代理端口，EroLab基本上就那几个头牌能看。
 
-![image-20251116141643552](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511161416677.png)
+![image-20251116141643552](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511161416677.webp)
 
 如何给模拟器设置代理：
 
 1. 代理软件打开局域网连接。
 2. 模拟器内设置WLAN信息，主机名为物理机IPv4地址，端口为代理软件端口，保存。
 3. 
-    ![image-20251113144509044](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511131445106.png)
+    ![image-20251113144509044](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511131445106.webp)
 
 一个重要的结论，如果你能提取一部分的资源，但是不能提取另一部分（出错），大概率是需要APK静态资源和热更新资源合并。这个结论适用于所有加密方式。因为APK里面已经有的资源肯定不会再让你下载一遍，所以这两个部分必须要合并。在某些资源缺失/解密错误时候可以尝试。
 
@@ -68,4 +68,4 @@ System.InvalidOperationException: Sequence contains no matching element
 
 Spine添加皮肤（插槽变化）的一种办法：新建config，然后控制器里添加需要变更的插槽id，保存，然后就会记录这几个插槽的当前value，如果需要有的是半透明的可以单独放在另一个id组里面，然后value改一下。
 
-![image-20260117005706738](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601170057857.png)
+![image-20260117005706738](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601170057857.webp)

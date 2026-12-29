@@ -55,6 +55,8 @@ cocos2d::ZipUtils::decodeEncodedPvr
 
 
 
-[Pvr2Png_PIL.py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/Png/Pvr2Png_PIL.py)
+把 `.pvr.ccz` 放进 `data/`，用 [Texture2Png.py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/Png/Texture2Png.py) 转成 PNG。例如 `data/hero.pvr.ccz` 会输出为 `result/hero.png`。不同目录下的同名贴图要分批处理。
 
-[Atlas_ext2png.py](https://github.com/violet-wdream/.Scripts/blob/main/SpineFileProcess/Atlas_ext2png.py)
+接着把 `.atlas` 里的贴图后缀改成 `.png`。
+
+[Atlas_ext2png.py](https://github.com/violet-wdream/.Scripts/blob/9c2f4b61f5dea4b72587a81d90260a6a90f29e5e/SpineFileProcess/Atlas_ext2png.py)

@@ -19,15 +19,15 @@
 
 7.0分，游戏里可玩性应该还可以，纯看立绘就没那么显眼了。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601232115205.png" alt="image-20260123211549973" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601232115205.webp" alt="image-20260123211549973" style="zoom:50%;" />
 
-![image-20260123213427089](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601232134211.png)
+![image-20260123213427089](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601232134211.webp)
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601232141320.png" alt="image-20260123214103145" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601232141320.webp" alt="image-20260123214103145" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601232222074.png" alt="image-20260123222210788" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601232222074.webp" alt="image-20260123222210788" style="zoom:50%;" />
 
-![image-20260123222317421](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601232223632.png)
+![image-20260123222317421](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601232223632.webp)
 
 
 
@@ -53,9 +53,9 @@ Github上现成的模型。应该是日服的，只有一部分。
 
 `l2d`是Live2D模型
 
-`2dAnimation`是Spine模型，需要改asset后缀为json
+`2dAnimation` 里是 Spine 模型。用 [ReplaceFilesExt.py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/FileOperation/ReplaceFilesExt.py) 把 `.asset` 改成 `.json`。将 `INPUT_PATH` 指向 `2dAnimation`，设置 `SrcEXT=".asset"`，`DstEXT=".json"`。
 
-[.Scripts/SpineFileProcess/SuffixConverter.py at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/SpineFileProcess/SuffixConverter.py)
+先用 `DRY_RUN=True` 预览，确认后改为 `False`。重名时脚本会删除较小的文件，大小相同则删除源文件。
 
 其他的没什么用。
 
@@ -87,4 +87,4 @@ global-metadata应该是加壳了，没法用il2cppdumper直接处理。
 
 可选，更改model3配置 （如果没删除motion 就不用管这个）
 
-[.Scripts/Live2DFileConvert/ProcessModel3ByMotion3.py at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/Live2DFileConvert/ProcessModel3ByMotion3.py)
+[ProcessModel3ByMotion3.py](https://github.com/violet-wdream/.Scripts/blob/main/Live2DFileConvert/model3/ProcessModel3ByMotion3.py)

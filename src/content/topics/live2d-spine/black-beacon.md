@@ -19,17 +19,17 @@
 
 鉴赏环节。7.5分。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602012032438.png" alt="image-20260201203211258" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602012032438.webp" alt="image-20260201203211258" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602012034659.png" alt="image-20260201203438574" style="zoom:50%;" />
+<img src="https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202602012034659.webp" alt="image-20260201203438574" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602012035967.png" alt="image-20260201203516891" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602012035967.webp" alt="image-20260201203516891" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602012038032.png" alt="image-20260201203809883" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602012038032.webp" alt="image-20260201203809883" style="zoom:50%;" />
 
 ### 游戏资源
 
-国服，无和谐[《黑色信标》官方网站——欢迎来到世界的背面](https://blackbeacon.tiancity.com/homepage/#index)
+国服，无和谐。[《黑色信标》停止运营公告](https://www.taptap.cn/moment/813051686963645568)
 
 ### 资源路径
 
@@ -39,7 +39,7 @@ APK
 
 热更
 
-![image-20260201211230074](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602012112143.png)
+![image-20260201211230074](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602012112143.webp)
 
 
 

@@ -25,9 +25,9 @@
 
 这个皮肤真有意思。
 
-![image-20251108200031914](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511082000039.png)
+![image-20251108200031914](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511082000039.webp)
 
-![image-20251108200602631](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511082006791.png)
+![image-20251108200602631](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511082006791.webp)
 
 ### 下载
 
@@ -48,7 +48,7 @@ mod[棕色尘埃2wiki官网_棕色尘埃2图鉴|GameKee](https://www.gamekee.com
 
 也就10G，不是很大。登录要梯子，下载不用梯子。
 
-![image-20251108153919869](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511081539042.png)
+![image-20251108153919869](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511081539042.webp)
 
 ### 路径
 
@@ -62,7 +62,7 @@ mod[棕色尘埃2wiki官网_棕色尘埃2图鉴|GameKee](https://www.gamekee.com
 
 现在的版本号被隐藏了。
 
-![image-20251108183849838](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511081838903.png)
+![image-20251108183849838](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202511081838903.webp)
 
 需要用AS指定版本号`2022.2.17f1`，然后选择普通模式即可，没有特别的加密。
 
@@ -70,23 +70,21 @@ mod[棕色尘埃2wiki官网_棕色尘埃2图鉴|GameKee](https://www.gamekee.com
 
 导入资源后筛选`TextAsset` `Texture2D` 然后搜索`cutscene` 按名称排序，找到第一个小写的
 
-![image-20251108192547608](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511081925853.png)
+![image-20251108192547608](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511081925853.webp)
 
 然后一直往下找到最后一个，把这一段全部导出（导出分组直接不分类，因为按照文件名称，容器名称分类会导致一个容器下放了好几个不同角色的模型）
 
-![image-20251108192621825](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511081926931.png)
+![image-20251108192621825](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511081926931.webp)
 
-最后导出是散的，然后我们用脚本分类，先批量删除.asset后缀。
+导出的文件是散的。先用 [ReplaceFilesExt.py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/FileOperation/ReplaceFilesExt.py) 批量去掉 `.asset` 后缀。把 `INPUT_PATH` 指向导出目录，设置 `SrcEXT=".asset"`，`DstEXT=""`。
 
-[.Scripts/DelFileSuf(.asset).bat at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/DelFileSuf(.asset).bat)
+先用 `DRY_RUN=True` 预览，确认后改为 `False`。重名时脚本会删除较小的文件，大小相同则删除源文件。
 
-根据atlas文件的名称（因为有的skel是json形式的，所以不用skel来命名）来命名目录，然后同前缀的文件放到这个名称目录下
-
-[.Scripts/Sort/SortAtlas&Skel&png(Any).py at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/SpineFileProcess/Sort/SortAtlas%26Skel%26png(Any).py)
+有些骨骼是 `.json`，所以用 [sort_spine_by_name.py](https://github.com/violet-wdream/.Scripts/blob/main/SpineFileProcess/Sort/sort_spine_by_name.py) 按 `.atlas` 文件名建目录。`INPUT_PATH` 仍指向导出目录。脚本会把同名的 `.skel` 或 `.json` 和图集引用的 PNG 移进去，遇到缺失文件或重名 PNG 时会跳过整组。
 
 2025.11.8 最后分类成了127个模型。
 
-![image-20251108194923782](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511081949870.png)
+![image-20251108194923782](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511081949870.webp)
 
 
 
@@ -131,7 +129,7 @@ mod[棕色尘埃2wiki官网_棕色尘埃2图鉴|GameKee](https://www.gamekee.com
 
 比如  "{BDNetwork.CdnInfo.Info}\\StandaloneWindows64\\{BDNetwork.CdnInfo.Resolution}\\{BDNetwork.CdnInfo.Version}\\common-char-cutsceneillust-group1_assets_all_c7854fd177817217aeebc09818bd2ead.bundle",
 
-对应URLhttps://cdn.bd2.pmang.cloud/ServerData/StandaloneWindows64/HD/20251215155852/common-char-cutsceneillust-group1_assets_all_c7854fd177817217aeebc09818bd2ead.bundle
+对应 URL `https://cdn.bd2.pmang.cloud/ServerData/StandaloneWindows64/HD/20251215155852/common-char-cutsceneillust-group1_assets_all_c7854fd177817217aeebc09818bd2ead.bundle`
 
 接下来就是批量执行这样的操作了，输出到一个txt里面然后用下载器执行下载。
 

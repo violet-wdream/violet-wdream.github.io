@@ -27,13 +27,13 @@
 
 产品展示。可以给到一个夯，没什么3a大作的迹象，各有特色，深得我心。
 
-![image-20251125222101085](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511252221262.png)
+![image-20251125222101085](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511252221262.webp)
 
-![image-20251125223409774](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511252234003.png)
+![image-20251125223409774](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511252234003.webp)
 
-![image-20251125222255266](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511252222635.png)
+![image-20251125222255266](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511252222635.webp)
 
-![image-20251125222457658](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511252224842.png)
+![image-20251125222457658](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511252224842.webp)
 
 ### 资源
 
@@ -55,4 +55,4 @@ APK这里的就是全部的资源了，而且是没和谐的资源。
 
 就一个`lh_baige05`有用，因为APK里面这个标识错了，APK里面是一张静态图，就需要替换这个资产。
 
-![image-20251125220640757](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511252206877.png)
+![image-20251125220640757](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202511252206877.webp)

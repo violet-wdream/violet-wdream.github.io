@@ -27,23 +27,23 @@
 
 ### 路径
 
-![image-20251029165540322](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202510291655358.png)
+![image-20251029165540322](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202510291655358.webp)
 
 ### 导出
 
 直接搜`spine`或者按照文件大小排序（在模拟器里面排序也可以，不用全部下载）
 
-![image-20251029172007601](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202510291720639.png)
+![image-20251029172007601](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202510291720639.webp)
 
 筛选文件类型然后导出筛选的文件（根据后来的更新导出，我建议这里导出分类设置选择容器路径）
 
-![image-20251029172448469](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202510291724494.png)
+![image-20251029172448469](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202510291724494.webp)
 
 导出后会在两个文件夹中`TextAsset` 和 `Texure2D`，合并到一个文件夹
 
 然后按名称排序即可
 
-![image-20251029172700802](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202510291727838.png)
+![image-20251029172700802](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202510291727838.webp)
 
 有的模型被分尸了，由好几个spine模型共同组成，需要合并起来，暂时没有找到合适的合并方法。
 
@@ -57,6 +57,6 @@
 
 
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511071119122.png"/>
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511071119122.webp"/>
 
 打开模型需要选择以上着色器（alpha预乘相关）

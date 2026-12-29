@@ -59,13 +59,13 @@ b服版本最高，模拟器搜索b服下载，和谐的皮肤后缀是hx，有�
 
 按名字排序，不难发现应该是不带后缀的文件是unity相关的文件，带后缀res的是spine模型的相关文件。
 
-![image-20251031213058640](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202510312130707.png)
+![image-20251031213058640](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202510312130707.webp)
 
 这个1000kB以下的文件都可以删除，都是跟角色无关的spine或者其他配置文件。
 
 spine的版本是`3.8.99`
 
-![image-20251031213359568](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202510312133616.png)
+![image-20251031213359568](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202510312133616.webp)
 
 导出来的文本文件都带`.asset`，可以用批处理脚本删除这个后缀。
 
@@ -73,7 +73,7 @@ spine的版本是`3.8.99`
 
 模拟器文件夹路径
 
-![image-20251029164709609](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202510291647756.png)
+![image-20251029164709609](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202510291647756.webp)
 
 将文件放入AssetBundler处理，选择导出Live2D model即可。
 
@@ -83,7 +83,7 @@ spine的版本是`3.8.99`
 
 模型json处理脚本(特定格式化model3.json文件，可以使用OML2D预览)
 
-[.Scripts/Live2DFileConvert/ProcessModel3(ForAzurLane).py at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/Live2DFileConvert/ProcessModel3(ForAzurLane).py)
+[ProcessModel3(ForAzurLane).py](https://github.com/violet-wdream/.Scripts/blob/main/Live2DFileConvert/model3/ProcessModel3%28ForAzurLane%29.py)
 
 
 
@@ -93,7 +93,7 @@ spine的版本是`3.8.99`
 
 本地清单
 
-![image-20260113195915166](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601131959266.png)
+![image-20260113195915166](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601131959266.webp)
 
 远程清单，用脚本获取
 
@@ -155,8 +155,8 @@ https://line3-patch-blhx.bilibiligame.net/android/resource/abc6fc849aee90ce0e40b
 
 然后每次更新了就找对应的角色就行，不好看的就懒得下了。
 
-![image-20260219231851393](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602192318507.png)
+![image-20260219231851393](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602192318507.webp)
 
-![image-20260219231814110](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602192318234.png)
+![image-20260219231814110](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602192318234.webp)
 
 2026-2-8 测试下载 高雄 皮肤，测试成功。

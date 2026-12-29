@@ -21,15 +21,15 @@
 
 选择对象  > 监视器 > 添加组件
 
-![image-20250227101558983](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202502271015013.png)
+![image-20250227101558983](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202502271015013.webp)
 
 或者在文件夹中新建script文件
 
-![image-20250227101841537](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202502271018574.png)
+![image-20250227101841537](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202502271018574.webp)
 
 给对象添加组件，选择新建的脚本PlayerMove
 
-![image-20250227102017685](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202502271020717.png)
+![image-20250227102017685](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202502271020717.webp)
 
 
 
@@ -90,7 +90,7 @@ public class PlayerMove : MonoBehaviour
 
 角色作为父级，创建两个空的子对象WallCheck和GroundCheck
 
-![image-20250302231810372](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503022318420.png)
+![image-20250302231810372](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503022318420.webp)
 
 player脚本声明以下成员
 
@@ -105,15 +105,15 @@ player脚本声明以下成员
 
 在Inspector中绑定groundCheck和wallCheck
 
-![image-20250302232029435](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503022320469.png)
+![image-20250302232029435](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503022320469.webp)
 
 将地面图层设置为Ground（初次使用需要添加图层Ground）
 
-![image-20250302233907462](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503022339489.png)
+![image-20250302233907462](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503022339489.webp)
 
 Inspector中将Player的whatIsGround设置为Ground
 
-![image-20250302234012920](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503022340953.png)
+![image-20250302234012920](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503022340953.webp)
 
 
 
@@ -131,7 +131,7 @@ private void OnDrawGizmos()
 
 调整划线的位置直到与地面/墙面接触
 
-![image-20250302233700912](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503022337948.png)
+![image-20250302233700912](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503022337948.webp)
 
 player.cs
 
@@ -226,7 +226,7 @@ public override void Update()
 
 添加事件
 
-![image-20250305212601807](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503052126888.png)
+![image-20250305212601807](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503052126888.webp)
 
 Player.cs
 
@@ -273,17 +273,17 @@ public override void Update()
 
 将脚本PlayerAnimationTriggers.cs绑定到Animator上
 
-![image-20250305213152028](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503052131088.png)
+![image-20250305213152028](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503052131088.webp)
 
 点击事件查看Inspector
 
-![image-20250305213024595](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503052130636.png)
+![image-20250305213024595](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503052130636.webp)
 
 
 
 Function > PlayerAnimationTriggers > Methods > AnimationTrigger
 
-![image-20250305213058188](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503052130242.png)
+![image-20250305213058188](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503052130242.webp)
 
 同理playerAttack2  ，playerAttack3都要加
 
@@ -479,7 +479,7 @@ public class PlayerMoveState : PlayerState
 
    animBoolName取决于Animator中入口参数
 
-   ![image-20250305111838009](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503051118095.png)
+   ![image-20250305111838009](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503051118095.webp)
 
 4. 考虑哪个状态可以过渡到目标状态，在Update中添加监测条件
 

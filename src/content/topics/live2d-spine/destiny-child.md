@@ -24,15 +24,15 @@
 
 经过一番考证，应该是L2DEX软件不行，模型没什么问题。
 
-![image-20251125170907147](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511251709295.png)
+![image-20251125170907147](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511251709295.webp)
 
-![image-20251125164032117](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511251640268.png)
+![image-20251125164032117](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511251640268.webp)
 
-![image-20251125164307683](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511251643915.png)
+![image-20251125164307683](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511251643915.webp)
 
-![image-20251125201512929](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511252015118.png)
+![image-20251125201512929](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511252015118.webp)
 
-![image-20251125201547763](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511252015993.png)
+![image-20251125201547763](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511252015993.webp)
 
 ### 资源
 
@@ -52,7 +52,7 @@ github上只能找到2022.7的资产，游戏更新截止到了2023.7，所以�
 2. dat是moc3文件
 3. json是.model3.json文件
 
-![image-20251125154941977](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511251549040.png)
+![image-20251125154941977](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511251549040.webp)
 
 
 
@@ -60,7 +60,7 @@ github上只能找到2022.7的资产，游戏更新截止到了2023.7，所以�
 
 国际服有和谐，所以这里看官服也就是韩服的。
 
-![image-20251125155022932](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511251550985.png)
+![image-20251125155022932](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511251550985.webp)
 
 目录名称可能的含义
 
@@ -78,7 +78,7 @@ xc/xm - doll character/doll monster
 
 以c000_01为例，以下称为name
 
-![image-20251125154941977](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511251549040.png)
+![image-20251125154941977](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511251549040.webp)
 
 1. character.dat 名称修改为 name.moc (c000_01.moc)
 2. MOC.name.json 名称修改为 name.model.json (c000_01.model.json)
@@ -86,7 +86,7 @@ xc/xm - doll character/doll monster
 
 批量处理脚本，需要放在模型目录下
 
-![image-20251125164548548](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511251645599.png)
+![image-20251125164548548](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511251645599.webp)
 
 [.Scripts/DestinyChild/ProcessDC.py at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/Games/DestinyChild/ProcessDC.py)
 
@@ -102,4 +102,4 @@ xc/xm - doll character/doll monster
 
 暂时不知道怎么用
 
-![image-20251125170024560](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511251700611.png)
+![image-20251125170024560](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511251700611.webp)

@@ -21,23 +21,23 @@
 
 成品展示，这个雷子我是真喜欢，可以给到一个夯，可惜这画师的深厚功力，无良公司。。
 
-![image-20251128124757168](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511281247356.png)
+![image-20251128124757168](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511281247356.webp)
 
 这个垒丝我是真喜欢
 
-![image-20251128125211760](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511281252957.png)
+![image-20251128125211760](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511281252957.webp)
 
 看板娘
 
-![image-20251128125512156](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511281255319.png)
+![image-20251128125512156](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511281255319.webp)
 
-![image-20251128125655294](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511281256440.png)
+![image-20251128125655294](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511281256440.webp)
 
 
 
 ### 资源
 
-链接：https://pan.baidu.com/s/1uGpBi8PeKWnpD4BVuoAbZg提取码：5sc9
+链接：<https://pan.baidu.com/s/1uGpBi8PeKWnpD4BVuoAbZg> 提取码：5sc9
 
 文件后缀修改为zip，实测只需要解压合集即可，多余一个模型已经在合集里面有了。
 
@@ -53,4 +53,4 @@
 
 处理后每个模型都会多出很model.json实际上只需要保留和atlas匹配的即可，使用脚本删除多余model配置
 
-[.Scripts/DelOtherModelJson (LPKAssets).py at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/DelOtherModelJson%20(LPKAssets).py)
+[DelOtherModelJson (LPKAssets).py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/FileOperation/DelOtherModelJson%20%28LPKAssets%29.py)

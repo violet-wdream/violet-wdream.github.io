@@ -29,51 +29,51 @@
 
 148是裙子，不过底下就没什么细节了，只有色块。
 
-![image-20260116214318832](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601162143009.png)
+![image-20260116214318832](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601162143009.webp)
 
 J - cls
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601170015792.png" alt="image-20260117001527552" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601170015792.webp" alt="image-20260117001527552" style="zoom:50%;" />
 
 J_SH - jiao_yy jiao_110  jiao_108 jiao_107  jiao_106 jiao_105  jiao_104 jiao_103 jiao_102
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601170032851.png" alt="image-20260117003256627" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601170032851.webp" alt="image-20260117003256627" style="zoom:50%;" />
 
 Loki - dn_79 77 71 70 58
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601170110600.png" alt="image-20260117011035435" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601170110600.webp" alt="image-20260117011035435" style="zoom:50%;" />
 
 NWUTR 151 150
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601170118797.png" alt="image-20260117011816562" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601170118797.webp" alt="image-20260117011816562" style="zoom:50%;" />
 
 PSFNDC 108 107
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601170954294.png" alt="image-20260117095402054" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601170954294.webp" alt="image-20260117095402054" style="zoom:50%;" />
 
 WED 24 22 21
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601171002745.png" alt="image-20260117100228579" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601171002745.webp" alt="image-20260117100228579" style="zoom:50%;" />
 
 YXSUTR 贴图里明显是有预留设计的，但是纹理集里面没有插槽。可以复制一份贴图然后PS处理一下，注意这里需要再复制一份atlas同时把对应记载的png名字替换。
 
-![image-20260117111136963](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601171111167.png)
+![image-20260117111136963](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601171111167.webp)
 
 ANBS 分辨率顶级，太戳我xp了，关键部位没有插槽，调不了。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601162338614.png" alt="image-20260116233853371" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601162338614.webp" alt="image-20260116233853371" style="zoom:50%;" />
 
 DTGUR 107 23 关键部位没画，狱卒含金量不必多说
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601171122075.png" alt="image-20260117112206883" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601171122075.webp" alt="image-20260117112206883" style="zoom:50%;" />
 
 BSD 构图神了，咬着的系带更是点睛之笔，夯爆了。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601170006733.png" alt="image-20260117000600537" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601170006733.webp" alt="image-20260117000600537" style="zoom:50%;" />
 
 BH - BH68 有细节但是层级有点问题，建议半透明。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601170012513.png" alt="image-20260117001206353" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601170012513.webp" alt="image-20260117001206353" style="zoom:50%;" />
 
 还有好多，不再列举了。
 
@@ -91,7 +91,7 @@ BH - BH68 有细节但是层级有点问题，建议半透明。
 
 导入MOD版AS，搜索`hero_`可以找到对应角色的预览图。但是这里每个角色有2~3个预览图（三种尺寸），如果不用MOD版AS，导出来会提示文件重复然后自动skip了，就只会导出一张图片。
 
-![image-20260116203553456](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601162036577.png)
+![image-20260116203553456](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601162036577.webp)
 
 这里全部选中然后导出，然后再保留同名图片里面size最大的就可以了，最后再把保留的这个文件重命名为规范名称即可，通常size最大的是全身预览图。
 
@@ -111,7 +111,7 @@ BH - BH68 有细节但是层级有点问题，建议半透明。
 
 有些spine是场景物品之类的，可以跳过，通常有一整段是spine模型混杂一些其他文件，把这一整段都导出来，然后最后再进行分类，这样轻松很多。
 
-[.Scripts/Sort/SortAtlas&Skel&png(Any) v1.py at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/SpineFileProcess/Sort/SortAtlas%26Skel%26png(Any).py)
+把 [sort_spine_by_name.py](https://github.com/violet-wdream/.Scripts/blob/main/SpineFileProcess/Sort/sort_spine_by_name.py) 的 `INPUT_PATH` 设为导出目录，按 `.atlas` 文件名整理模型。如果找不到同名的 `.skel` 或 `.json`，或图集引用的 PNG 缺失、重名，脚本会跳过整组。
 
 
 

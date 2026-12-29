@@ -23,7 +23,7 @@
 1. RigidBody 2D
 2. Box Collider 2D （最好使用Capsule Collider 2D）
 
-![image-20250227101027270](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202502271010347.png)
+![image-20250227101027270](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202502271010347.webp)
 
 地面需要包含组件
 
@@ -31,7 +31,7 @@
 
 
 
-![image-20250227101158194](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202502271011270.png)
+![image-20250227101158194](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202502271011270.webp)
 
 ## 人物水平移动卡住
 
@@ -54,7 +54,7 @@ RigidBody 2D > Freeze Z锁定Z轴
 
 将过渡箭头的退出时间取消
 
-![image-20250301233059787](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503012330838.png)
+![image-20250301233059787](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503012330838.webp)
 
 ## 人物爬墙动画相反
 
@@ -112,11 +112,11 @@ Edit > Project Settings > Physics2D > 取消 Player 和 Enemy的碰撞
 
 注意将Player和Enemy的层级设置为对应的层级
 
-![image-20250318212103453](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503182121479.png)
+![image-20250318212103453](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503182121479.webp)
 
-![image-20250318212125683](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503182121705.png)
+![image-20250318212125683](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503182121705.webp)
 
-![image-20250318211915537](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503182119625.png)
+![image-20250318211915537](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202503182119625.webp)
 
 
 
@@ -126,7 +126,7 @@ Edit > Project Settings > Physics2D > 取消 Player 和 Enemy的碰撞
 
 新建  > Material
 
-![image-20250318215205487](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503182152518.png)
+![image-20250318215205487](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503182152518.webp)
 
 新建EntityFX 脚本
 
@@ -162,7 +162,7 @@ namespace Script.Entity
 
 添加到Player/ Enemy身上
 
-![image-20250319104632401](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503191046451.png)
+![image-20250319104632401](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503191046451.webp)
 
 修改Entity方法Damage
 
@@ -214,11 +214,11 @@ create -> scene -> prefab
 
 
 
-![image-20250326145909032](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503261459131.png)
+![image-20250326145909032](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503261459131.webp)
 
 注意修改时需要勾选，否则assets中的prefabs也会被取消，修改完之后可以取消勾选，防止出现在场景中影响视野。
 
-![image-20250328210945392](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503282109422.png)
+![image-20250328210945392](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503282109422.webp)
 
 
 
@@ -264,7 +264,7 @@ public void CreatePrefabs(Transform newTf, int dir, float offsetX, float offsetY
 
 抗锯齿采样可选
 
-![](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202504051030457.png)
+![](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202504051030457.webp)
 
 
 
@@ -272,11 +272,11 @@ public void CreatePrefabs(Transform newTf, int dir, float offsetX, float offsetY
 
 如图所示，slice是灰色的，无法点击
 
-![image-20250411100201940](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202504111002059.png)
+![image-20250411100201940](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202504111002059.webp)
 
 选中需要裁剪的图像，将Spirte Mode设置为Multiple
 
-![image-20250411100259266](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202504111002298.png)
+![image-20250411100259266](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202504111002298.webp)
 
 
 
@@ -286,17 +286,17 @@ public void CreatePrefabs(Transform newTf, int dir, float offsetX, float offsetY
 
 需要调整裁剪尺寸
 
-![image-20250405103918181](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202504051039214.png)
+![image-20250405103918181](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202504051039214.webp)
 
 
 
-![image-20250405103838396](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202504051038451.png)
+![image-20250405103838396](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202504051038451.webp)
 
 ## Unity导入素材模糊
 
 unity默认压缩素材，需要调节参数，选中素材，主要调节Max Size
 
-![image-20250405103307085](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202504051033114.png)
+![image-20250405103307085](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202504051033114.webp)
 
 ## Unity导入Spine序列帧步骤
 
@@ -304,15 +304,15 @@ unity默认压缩素材，需要调节参数，选中素材，主要调节Max Si
 
 注意Spine版本，在skel文件里可以看到，Spine的兼容性很差，几乎没有
 
-先用[spine3.8.zip_免费高速下载|百度网盘-分享无限制](https://pan.baidu.com/s/1FAdPrcvJxtKJ4rVB0ZYheA?pwd=it96)把纹理解包成零件放在png文件夹，spine打开skel，图片选择png文件夹。[Spine序列帧导出](#Spine序列帧导出)
+先用[spine3.8.zip_免费高速下载|百度网盘-分享无限制](https://pan.baidu.com/s/1FAdPrcvJxtKJ4rVB0ZYheA?pwd=it96)把纹理解包成零件放在png文件夹，spine打开skel，图片选择png文件夹。[Spine序列帧导出](#spine序列帧导出)
 
 用[Images to Sprite Sheet Generator](https://codeshack.io/images-sprite-sheet-generator/)将帧合成为Sprite sheet
 
 导入Unity调节
 
-分割[Unity序列帧图偏移](#Unity序列帧图偏移)
+分割[Unity序列帧图偏移](#unity序列帧图偏移)
 
-分辨率，压缩[Unity导入素材模糊](#Unity导入素材模糊)
+分辨率，压缩[Unity导入素材模糊](#unity导入素材模糊)
 
 
 
@@ -328,29 +328,29 @@ unity默认压缩素材，需要调节参数，选中素材，主要调节Max Si
 
 创建 > UI > image 
 
-![image-20250409200715520](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202504092007583.png)
+![image-20250409200715520](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202504092007583.webp)
 
 相对屏幕位置
 
-![image-20250409222945798](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202504092229892.png)
+![image-20250409222945798](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202504092229892.webp)
 
 ## Unity发病
 
 重启即可
 
-![image-20250414221457298](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202504142215370.png)
+![image-20250414221457298](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202504142215370.webp)
 
 
 
 ## 管理器空引用
 
-![image-20250414232717151](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202504142327182.png)
+![image-20250414232717151](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202504142327182.webp)
 
 大概率是配置表写到了场景里的预制体而不是文件里的，场景里的已经被注释了，所以空引用
 
 
 
-![image-20250414232649079](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202504142326133.png)
+![image-20250414232649079](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202504142326133.webp)
 
 
 
@@ -358,8 +358,8 @@ unity默认压缩素材，需要调节参数，选中素材，主要调节Max Si
 
 ## Button显示特性冗余
 
-- 你导入了 [UnityEngine.UIElements](vscode-file://vscode-app/d:/Microsoft VS Code/resources/app/out/vs/code/electron-sandbox/workbench/workbench.html)（UI Toolkit系统）
-- 但你实际上可能在使用 [UnityEngine.UI](vscode-file://vscode-app/d:/Microsoft VS Code/resources/app/out/vs/code/electron-sandbox/workbench/workbench.html)（传统UGUI系统）
+- 你导入了 [UnityEngine.UIElements](https://docs.unity.com/en-us/engine/6000.0/manual/uitoolkits/uielements)（UI Toolkit系统）
+- 但你实际上可能在使用 [UnityEngine.UI](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.html)（传统UGUI系统）
 
 
 
@@ -369,7 +369,7 @@ unity默认压缩素材，需要调节参数，选中素材，主要调节Max Si
 
 需要添加`Graphic Raycaster`
 
-![image-20250503201534990](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202505032015076.png)
+![image-20250503201534990](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202505032015076.webp)
 
 ## TTF字体导入
 
@@ -413,4 +413,4 @@ Stop之后无法Start,不知道为什么
 
 父级canvas group需要设置Blocks Raycasts
 
-![image-20250511203914835](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202505112039926.png)
+![image-20250511203914835](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202505112039926.webp)

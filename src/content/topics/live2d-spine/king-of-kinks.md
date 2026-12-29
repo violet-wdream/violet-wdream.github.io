@@ -21,13 +21,13 @@
 
 非鉴权资源很少，就个位数。。
 
-![image-20251119220940903](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511192209089.png)
+![image-20251119220940903](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511192209089.webp)
 
 有几个还是挺优质的，这个我是真喜欢
 
-![image-20251122181822105](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511221818330.png)
+![image-20251122181822105](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511221818330.webp)
 
-![image-20251122192301015](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511221923158.png)
+![image-20251122192301015](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511221923158.webp)
 
 [放置傳說](https://ss.xpmikami.com/game/xr/?attributionId=0)
 
@@ -61,4 +61,4 @@ https://pan.baidu.com/s/1H_XMWEp2e30IkUjPxpgwEw 提取密码 hltv
 
 ### 路径
 
-![image-20251119220047018](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511192200113.png)
+![image-20251119220047018](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511192200113.webp)

@@ -19,9 +19,9 @@
 
 产品展示。
 
-![image-20251120104651439](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511201046659.png)
+![image-20251120104651439](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511201046659.webp)
 
-![image-20251120105151186](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511201051357.png)
+![image-20251120105151186](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511201051357.webp)
 
 resdownloader下载资源后用Mod版AS提取
 

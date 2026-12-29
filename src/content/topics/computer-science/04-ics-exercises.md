@@ -16,7 +16,7 @@
 
 
 
-![image-20241226225857947](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412262258985.png)
+![image-20241226225857947](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202412262258985.webp)
 
 
 
@@ -24,7 +24,7 @@
 
 ## 3
 
-![image-20241130215710342](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411302157372.png)
+![image-20241130215710342](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411302157372.webp)
 
 ### 解析
 
@@ -59,7 +59,7 @@ dh寄存器是edx寄存器的高8位，后缀b，源：基址 目的：寄存器
 
 ## 4
 
-![image-20241201010215430](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412010102490.png)
+![image-20241201010215430](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412010102490.webp)
 
 ### 解析
 
@@ -116,7 +116,7 @@ movzbl %al, %eax
 
 ## 5
 
-![image-20241130215812648](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411302158691.png)
+![image-20241130215812648](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411302158691.webp)
 
 ### 解析
 
@@ -151,7 +151,7 @@ movl %eax, (%edx) ; 32 - 32
 
 ## 6
 
-![image-20241130215827428](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411302158466.png)
+![image-20241130215827428](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411302158466.webp)
 
 ### 解析
 
@@ -213,7 +213,7 @@ void func(int *xptr, int *yptr, int *zptr){
 
 ## 7
 
-![image-20241209165745628](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412091657693.png)
+![image-20241209165745628](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412091657693.webp)
 
 ### 解析
 
@@ -237,7 +237,7 @@ x+y;
 
 ## 8
 
-![image-20241130215845626](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411302158666.png)
+![image-20241130215845626](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411302158666.webp)
 
 ### 解析
 
@@ -357,7 +357,7 @@ CF = 0
 
 ## 9
 
-![image-20241209165817626](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412091658694.png)
+![image-20241209165817626](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412091658694.webp)
 
 ### 解析
 
@@ -383,7 +383,7 @@ int v =  x*k -(256*y + z & 0xFFF0);
 
 ## 10
 
-![image-20241130215914233](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411302159269.png)
+![image-20241130215914233](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411302159269.webp)
 
 ### 解析
 
@@ -414,9 +414,9 @@ long long 类型需要额外的符号扩展和多重乘法步骤，以确保负�
 
 ## 11
 
-![image-20241130215901665](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411302159701.png)
+![image-20241130215901665](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411302159701.webp)
 
-![image-20241130215925774](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411302159796.png)
+![image-20241130215925774](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411302159796.webp)
 
 ### 解析
 
@@ -478,7 +478,7 @@ dst = src + size +offset = 0x804829b  - 0001 0000 0000 = 0x804829b- 0x100
 
 ## 12
 
-![image-20241225145321965](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412251453014.png)
+![image-20241225145321965](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412251453014.webp)
 
 ### 解析
 
@@ -507,7 +507,7 @@ if(x >= 0) goto .L1;
 
 根据汇编补充c程序
 
-![image-20241225145138290](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412251451502.png)
+![image-20241225145138290](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412251451502.webp)
 
 ### 解析
 
@@ -528,7 +528,7 @@ int func(int x, int y){ // 8+ebp ==x , 12 + ebp ==y
 
 
 
-![image-20241225154325148](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412251543190.png)
+![image-20241225154325148](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412251543190.webp)
 
 
 
@@ -536,9 +536,9 @@ int func(int x, int y){ // 8+ebp ==x , 12 + ebp ==y
 
 ## 14
 
-![image-20241130215942200](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411302159228.png)
+![image-20241130215942200](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411302159228.webp)
 
-![image-20241130215953476](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411302159512.png)
+![image-20241130215953476](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411302159512.webp)
 
 ### 解析
 
@@ -607,7 +607,7 @@ eax = bx;
 
 ## 15
 
-![image-20241225215341302](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412252153354.png)
+![image-20241225215341302](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412252153354.webp)
 
 ### 解析
 
@@ -621,7 +621,7 @@ while(x!=0){
 return y & 0x1;
 ```
 
-![image-20241226003539941](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412260035991.png)
+![image-20241226003539941](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412260035991.webp)
 
 > 函数f1的功能：
 >
@@ -635,9 +635,9 @@ return y & 0x1;
 
 ## 16
 
-![image-20241225215501743](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412252155794.png)
+![image-20241225215501743](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412252155794.webp)
 
-![image-20241225215518161](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412252155205.png)
+![image-20241225215518161](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412252155205.webp)
 
 ### 解析
 
@@ -678,7 +678,7 @@ void sw(int x){
 
 ## 17
 
-![image-20241130220004768](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411302200797.png)
+![image-20241130220004768](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411302200797.webp)
 
 ### 解析
 
@@ -701,13 +701,13 @@ unsigned int test (char a ,unsigned short b ,unsigned short c ,short *p){
 
 
 
-![image-20241226143940911](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412261439036.png)
+![image-20241226143940911](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412261439036.webp)
 
 
 
 ## 18
 
-![image-20241225215701342](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412252157407.png)
+![image-20241225215701342](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412252157407.webp)
 
 ### 解析
 
@@ -764,13 +764,13 @@ y:0xbc00 0014;
 >
 > `leal (%eax,%ebx), %ebx` ebx = eax + ebx
 
-![image-20241226162554269](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412261625331.png)
+![image-20241226162554269](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412261625331.webp)
 
 ## 19
 
-![image-20241130220026002](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411302200030.png)
+![image-20241130220026002](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411302200030.webp)
 
-![image-20241130220041709](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411302200738.png)
+![image-20241130220041709](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411302200738.webp)
 
 ### 解析
 
@@ -841,7 +841,7 @@ int refunc(unsigned x){
 
 ## 20
 
-![image-20241226191707830](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412261917947.png)
+![image-20241226191707830](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412261917947.webp)
 
 ### 解析
 
@@ -858,7 +858,7 @@ int refunc(unsigned x){
 
 ## 21
 
-![image-20241130220055334](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411302200371.png)
+![image-20241130220055334](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411302200371.webp)
 
 
 
@@ -893,9 +893,9 @@ size = sizeof(short) =2;
 
 ## ==22==
 
-![image-20241125181050624](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411301639401.png)
+![image-20241125181050624](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411301639401.webp)
 
-![image-20241125181125511](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602251058267.png)
+![image-20241125181125511](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602251058267.webp)
 
 ### 解析
 
@@ -927,7 +927,7 @@ res += b[j];
 
 
 
-![image-20241125181222024](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412021801630.png)
+![image-20241125181222024](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412021801630.webp)
 
 ### 解析
 
@@ -958,7 +958,7 @@ L=18 , M=7 , N=9
 
 ### Something need to think
 
-![image-20241204105119186](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412041051276.png)
+![image-20241204105119186](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412041051276.webp)
 
 
 
@@ -968,7 +968,7 @@ L=18 , M=7 , N=9
 
 
 
-![2024-12-21-17-32-33](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412211732725.png)
+![2024-12-21-17-32-33](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412211732725.webp)
 
 ### 解析
 
@@ -985,7 +985,7 @@ L=18 , M=7 , N=9
 
 long double 12B
 
-![image-20241226204917526](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412262049578.png)
+![image-20241226204917526](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412262049578.webp)
 
 总计大小  48B
 
@@ -1001,7 +1001,7 @@ long double 12B
 >
 > 从大size变量放在低地址（先声明）， 小放在高地址，后声明
 
-![image-20241226205321126](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412262053181.png)
+![image-20241226205321126](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412262053181.webp)
 
 | var         | size | offset (addr) |
 | ----------- | ---- | ------------- |

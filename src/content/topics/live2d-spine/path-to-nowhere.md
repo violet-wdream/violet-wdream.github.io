@@ -25,11 +25,11 @@
 
 展示成果先，目前已经更新的L2D都找到了。
 
-![image-20251104193804247](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511041938746.png)
+![image-20251104193804247](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511041938746.webp)
 
 论坛里有人求的浪里白条
 
-![image-20251104195117869](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511041951144.png)
+![image-20251104195117869](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202511041951144.webp)
 
 [禁闭者 - 无期迷途WIKI_BWIKI_哔哩哔哩](https://wiki.biligame.com/wqmt/禁闭者)可以搜角色，然后看英文名
 
@@ -104,7 +104,7 @@
 
 目标文件`localize_settings.json`路径
 
-![image-20251101225959285](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511012259349.png)
+![image-20251101225959285](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202511012259349.webp)
 
 修改为以下内容（true改为false），如果模拟器内不能修改就复制一份到PC然后改好替换文件。
 
@@ -116,11 +116,11 @@
 
 然后打开游戏，就会发现自动更新了一个`fs_anti`文件夹
 
-![image-20251101230318625](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511012303691.png)
+![image-20251101230318625](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511012303691.webp)
 
 说明修改成功了，打开这个文件夹也可以看到有`anti_harmony`字样的文件。
 
-![image-20251101230916420](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511012309488.png)
+![image-20251101230916420](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511012309488.webp)
 
 ### Live2D路径（重点）
 
@@ -140,7 +140,7 @@
 
 先把Part1和Part2合并，选择替换重复文件（如果有），把这个合并的文件放到同一个文件夹fs里面。
 
-![image-20251103200829492](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511032008532.png)
+![image-20251103200829492](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202511032008532.webp)
 
 这个是反和谐资源，就6个模型，这是Part3
 
@@ -198,18 +198,18 @@ Raz版本的AS没有一键导出Live2D模型，能导出模型的就不能解密
 
 建议导出目录选择为容器路径
 
-![image-20251102120848438](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511021208497.png)
+![image-20251102120848438](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511021208497.webp)
 
 选择导出这几个部分导出。
 
 1. Monobehaviour （需要的motions/moc3）
 3. Texture2D
 
-![image-20251102121031062](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511021210123.png)
+![image-20251102121031062](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511021210123.webp)
 
 按大小排序，这个最大的json文件就是moc3文件。
 
-![image-20251102120950724](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511021209781.png)
+![image-20251102120950724](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511021209781.webp)
 
 
 
@@ -221,31 +221,29 @@ Raz版本的AS没有一键导出Live2D模型，能导出模型的就不能解密
 
 如果非要导出json，使用脚本提取moc3文件（把json文件的_bytes数组合并**合成完整的二进制文件**）。
 
-[.Scripts/Live2DFileConvert/Json2Moc3.py at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/Live2DFileConvert/Json2Moc3.py)
+[Json2Moc3.py](https://github.com/violet-wdream/.Scripts/blob/main/Live2DFileConvert/moc3/Json2Moc3.py)
 
 现在得到了moc3文件就可以让模型呈现静态场景了，但是还需要动作。
 
-![image-20251102114948690](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511021149782.png)
+![image-20251102114948690](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511021149782.webp)
 
 #### Fade转motion3.json （不会）
 
-这个是js脚本，用以下命令执行（需要nodejs环境）
+普通版 [Fade2Motion3.js](https://github.com/violet-wdream/.Scripts/blob/main/Live2DFileConvert/motion3/Fade2Motion3.js) 读取的是 `ParameterIds`。这批 `.fade.json` 用的是 `ParameterIdHashes`，所以当时改用了 [Fade2Motion3(Hash).js](https://github.com/violet-wdream/.Scripts/blob/0b8ef2addeb23a9f52d5c44435691c4384fee45b/Live2DFileConvert/Fade2Motion3%28Hash%29.js)。
 
-```js
-node Fade2Json.js
+把脚本放在 `.fade.json` 所在目录，用 Node.js 运行。
+
+```sh
+node "Fade2Motion3(Hash).js"
 ```
 
-[原先的版本](https://github.com/violet-wdream/.Scripts/blob/main/Live2DFileConvert/Fade2Motion3(Hash).js)里写的是`ParameterIds`但是实际上fade文件hash了这个字段，所以需要更改为`ParameterIdHashes`
-
-[.Scripts/Live2DFileConvert/Fade2Motion3(Hash).js at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/Live2DFileConvert/Fade2Motion3(Hash).js)
-
-使用脚本将`.fade.json` 转换为`.motion3.json`，但是这里的motion还是无法直接使用因为`ParameterIdHashes`，不是标准形式。
+生成的 `.motion3.json` 里仍然是参数的哈希值，缺少原始参数名，动作还不能直接用。
 
 需要用原始的参数名还原，但是这些参数非常多而且不标准，所以没有确切的算法是不可能全部完美处理的。
 
 这里有304个参数。
 
-![image-20251103001829687](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511030018729.png)
+![image-20251103001829687](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511030018729.webp)
 
 之前尝试导出的Animator提取二进制中可见的`Param`关键字词语，是不一定完全准确的，有的参数没有Param这个子串所以并不严谨。
 
@@ -276,7 +274,7 @@ fadeMotionlist -> pid -> fade -> motion3 (hash) –hashTable–> motion3
 ### 2025.11.10
 2025.11.10更新了蓝鹫的皮肤。实际上皮肤文件是11.6更新的这三个。
 
-![image-20251118200801886](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511182008959.png)
+![image-20251118200801886](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511182008959.webp)
 
 但是如果你用AS单独提取是无法识别L2D模型的，需要再和`c45e2dbc0ac4e142.bundle`一起提取，这个文件应该在fs或者fstier1目录下面，可以搜一下。
 
@@ -284,13 +282,13 @@ fadeMotionlist -> pid -> fade -> motion3 (hash) –hashTable–> motion3
 
 这就是为什么之前两个Part的文件单独提取无法识别L2D模型。
 
-![image-20251118201417665](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511182014224.png)
+![image-20251118201417665](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511182014224.webp)
 
 等11.20大更新，再次验证。
 
 11.20更新是包体更新，需要重下游戏，文件在fs目录下，证实了`c45e2dbc0ac4e142`是辅助文件，解出了这次更新的几个皮肤，卓娅的红颜色的皮肤打开有点问题，需要用PS把纹理图的黑色色块擦掉，不然全挡住了。
 
-![image-20251121123056618](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511211230847.png)
+![image-20251121123056618](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511211230847.webp)
 
 同时得出结论：后续更新的皮肤都会在fs路径下。
 
@@ -304,7 +302,7 @@ fadeMotionlist -> pid -> fade -> motion3 (hash) –hashTable–> motion3
 
 ### 2026.5.14
 
-使用AS版本为[aelurum/AssetStudio: AssetStudioMod](https://github.com/aelurum/AssetStudio)
+使用AS版本为[aelurum/AssetStudioMod](https://github.com/aelurum/AssetStudioMod)
 
 建议工作目录结构
 
@@ -337,19 +335,19 @@ Output
 
 注意这里需要修改导出设置，因为需要pathID来进行分类。
 
-![image-20260516164351007](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202605161643089.png)
+![image-20260516164351007](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202605161643089.webp)
 
 2. 导出贴图，搜素`texture_0`，筛选文件类型`Texture2D`导出到Textures目录，导出设置同步骤1。
 
 3. 导出贴图元数据，正则匹配搜索`.*\.(1024|2048|4096)\.bundle$`，筛选文件类型`AssetBundle`导出到 TexturesMeta 目录，导出设置
 
-![image-20260516164457644](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202605161644718.png)
+![image-20260516164457644](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202605161644718.webp)
 
-![image-20260516143700531](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202605161437648.png)
+![image-20260516143700531](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202605161437648.webp)
 
 4. 导出moc3，筛选文件类型`MonoBehaviour (Live2D Model)`，导出到 Moc3Json 目录，导出设置同步骤3
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202605161545412.png" alt="image-20260516154506250" style="zoom: 67%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202605161545412.webp" alt="image-20260516154506250" style="zoom: 67%;" />
 
 5. moc3转换，读取 Moc3Json 目录把json转换为moc3格式，同时输出到 Output 目录下同名模型目录。
 
@@ -392,7 +390,7 @@ int64 path_id //8B
 
 一些特别的东西
 
-![image-20260518235320808](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202605182353928.png)
+![image-20260518235320808](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202605182353928.webp)
 
 
 
@@ -400,33 +398,33 @@ int64 path_id //8B
 
 更新后登录界面找到 `资源管理`
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202611112019062.png" alt="image-20261111201939905" style="zoom:33%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202611112019062.webp" alt="image-20261111201939905" style="zoom:33%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202611112020138.png" alt="image-20261111202023833" style="zoom: 33%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202611112020138.webp" alt="image-20261111202023833" style="zoom: 33%;" />
 
 右上角`删除资源` 选中全部删除， 然后在`/storage/emulated/0/Android/data/com.zy.wqmt.cn/files/fsclassify/` 你会发现多了一个delete清单，里面是一些序列号。
 
 这时关掉游戏重启。
 
-![image-20261111202312373](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202611112023457.png)
+![image-20261111202312373](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202611112023457.webp)
 
 重新打开应该是这样子， 然后全部显示未下载。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202611112027430.png" alt="image-20261111202739138" style="zoom:33%;" />
+<img src="https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202611112027430.webp" alt="image-20261111202739138" style="zoom:33%;" />
 
 这时候把上面那个路径的 `res_base_classify_download.json` 手动删掉， 再选中所有live2d进行下载。
 
 此时会出现一个下载的tmp文件，并不重要。
 
-![image-20261111203110056](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202611112031134.png)
+![image-20261111203110056](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202611112031134.webp)
 
 下载完毕后会出现一个新的`res_base_classify_download.json`
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202611112044963.png" alt="image-20261111204432883"  />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202611112044963.webp" alt="image-20261111204432883"  />
 
 但是这里还有一个tmp文件没清理， 猜测是没有合并， 所以这里再次**重启游戏**。 这里清理了tmp文件，同时获得了一个体积更大的json
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202611112047063.png" alt="image-20261111204711981" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202611112047063.webp" alt="image-20261111204711981" />
 
 打开json， 大致为以下结构
 
@@ -462,11 +460,11 @@ urls = [base + i["Name"] for i in json.load(open(input_file, encoding="utf-8"))[
 
 如图，`UnityFS` 外层头 + `3COM` 自定义头
 
-![image-20261111221517620](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202611112215706.png)
+![image-20261111221517620](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202611112215706.webp)
 
 然后 MOC3（正常的`MOC3头`+自定义`MBNK`签名 + 32 字节零填充） + 内层 `UnityFS AssetBundle`
 
-![image-20261111221322055](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202611112213135.png)
+![image-20261111221322055](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202611112213135.webp)
 
 所以想用AS导出会比较麻烦， 不如用`UnityPy`组织一下轻松些。
 
@@ -594,7 +592,7 @@ https://xonecn-hotupdatecdn.shziyi.com/release-cn/android/tags/major/2.3/latest/
 
 这里请求的URL里面`2.3`应该是大版本号，因为`"apk_version": "2.3.2", "hotfix_version": "2.3.48"`的大版本号都是2.3。同时最后的版本号48也就是`2.3.48`的后面这个小版本号48。
 
-![image-20260113233508400](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601132335495.png)
+![image-20260113233508400](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601132335495.webp)
 
 然后就开始获取patch了
 
@@ -622,7 +620,7 @@ https://xonecn-hotupdatecdn.shziyi.com/release-cn/android/tags/major/2.3/patches
 
 可以推测出是从32下载到48，每5个版本为一个分块（左开右闭区间）
 
-![image-20260113234035433](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601132340526.png)
+![image-20260113234035433](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601132340526.webp)
 
 为什么是32开始？
 
@@ -644,7 +642,7 @@ fs路径下面有一个`res_version.json`，内容是
 
 下载的是.patch文件，且所有patch都下载完后就会进行解压操作。实测直接用解压软件就可以打开
 
-![image-20260113234907307](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601132349405.png)
+![image-20260113234907307](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601132349405.webp)
 
 然后发现这里还有一个`res_manifest`，并且比本地的大一点，猜测应该是下载完一个patch包之后就会把新增条目添加到这个清单里面。
 
@@ -698,13 +696,13 @@ https://xonecn-hotupdatecdn.shziyi.com/release-cn/android/tags/major/base/res_ba
 
 下载完发现是一个压缩文件，可以用解压软件直接打开，里面有assets目录以及wwise目录。而assets目录下的正是Manifest中记载的文件，都可以搜索到对应的hash。
 
-![image-20260114115528959](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601141155079.png)
+![image-20260114115528959](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601141155079.webp)
 
 经过计算验证，可以确定这个32位的hash就是该文件的MD5。
 
 在APK里面，找到了一些base相关的json文件。但是都是二进制的，应该是加密了，需要逆向处理逻辑。
 
-![image-20260114155653178](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601141556294.png)
+![image-20260114155653178](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601141556294.webp)
 
 lite这里应该是轻量下载模式的资源，会少很多内容，具体是哪些我也不清楚。
 

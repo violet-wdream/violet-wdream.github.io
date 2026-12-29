@@ -21,17 +21,17 @@
 
 倒也不是讨厌AI产品，主要是不好看。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601301120093.png" alt="image-20260130112031868" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601301120093.webp" alt="image-20260130112031868" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601301121949.png" alt="image-20260130112135825" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601301121949.webp" alt="image-20260130112135825" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601301123953.png" alt="image-20260130112323714" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601301123953.webp" alt="image-20260130112323714" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601301125905.png" alt="image-20260130112550754" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601301125905.webp" alt="image-20260130112550754" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601301126713.png" alt="image-20260130112638592" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601301126713.webp" alt="image-20260130112638592" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601301129441.png" alt="image-20260130112925309" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601301129441.webp" alt="image-20260130112925309" style="zoom:50%;" />
 
 ### 游戏资源
 
@@ -41,7 +41,7 @@ QOO版
 
 #### APK
 
-![image-20260130104718112](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601301047329.png)
+![image-20260130104718112](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601301047329.webp)
 
 #### 热更资源
 

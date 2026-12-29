@@ -20,15 +20,15 @@
 
 [求助大佬，机动战队(機動戦隊アイアンサーガ)的解包方法 - 讨论 - Live2DHub](https://live2dhub.com/t/topic/4137)
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202604030004072.png" alt="image-20260403000444925" style="zoom:33%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202604030004072.webp" alt="image-20260403000444925" style="zoom:33%;" />
 
 总结
 
 1. 需要经过新手引导后到设置界面手动下载额外资源，并重新启动游戏等待系统处理文件
 
-   <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202604011458968.png" alt="image-20260401145854628" style="zoom: 33%;" />
+   <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202604011458968.webp" alt="image-20260401145854628" style="zoom: 33%;" />
 
-   <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202604011512570.png" alt="image-20260401151214241" style="zoom: 33%;" />
+   <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202604011512570.webp" alt="image-20260401151214241" style="zoom: 33%;" />
 
 2. 骨骼和纹理集：
 
@@ -52,7 +52,7 @@
 
    1. [IronSaga_process.py ](https://github.com/violet-wdream/.Scripts/blob/main/Games/IronSaga/IronSaga_process.py)处理完图像后会按照文件名分类，只保留最后一级文件名，spine相关图像在输出路径的`spine`路径下，相较于帖子前面给出的脚本，做出了一些额外的修正和处理（比如通过文件名分类，图像原始数据提取优化以及对etc1_rgb的支持）。
    2. [Atlas_process.py](https://github.com/violet-wdream/.Scripts/blob/main/SpineFileProcess/Atlas_process.py) ：使用之前，需要把输出路径下还原后的`spine`路径图像与先前获取的骨骼/纹理集放在同一个路径下，这个路径作为输入路径。临时搓的Atlas反序列化工具，在这里的作用是修正atlas中错误的图像名以及size，目前大部分处理正常，少部分难以还原。
-   3. 可选 [SortAtlas&Skel&png(Any).py](https://github.com/violet-wdream/.Scripts/blob/main/SpineFileProcess/Sort/SortAtlas%26Skel%26png(Any).py) spine分类工具，仅仅只是把spine模型的文件单独放到一个目录下。
+   3. 可选。把 [sort_spine_by_name.py](https://github.com/violet-wdream/.Scripts/blob/main/SpineFileProcess/Sort/sort_spine_by_name.py) 的 `INPUT_PATH` 设为上一步的目录，按 `.atlas` 文件名分目录。如果骨骼或贴图缺失，或有重名的 PNG，脚本会跳过整组。
 
 6. 存在的一些难以避免的问题：
 
@@ -72,15 +72,15 @@
 
       `daishen` 和 `daishen2` 用同一个贴图
 
-      <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202604030958860.png" alt="image-20260403095829792" style="zoom:33%;" />
+      <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202604030958860.webp" alt="image-20260403095829792" style="zoom:33%;" />
 
-      <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202604030958280.png" alt="image-20260403095853215" style="zoom:33%;" />
+      <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202604030958280.webp" alt="image-20260403095853215" style="zoom:33%;" />
 
       还有和谐之类的，比如`Dai_hexie` 和 `Dai_normal` 用同一个贴图
 
-      <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202604030957781.png" alt="image-20260403095714675" style="zoom:33%;" />
+      <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202604030957781.webp" alt="image-20260403095714675" style="zoom:33%;" />
 
-      <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202604030957721.png" alt="image-20260403095700522" style="zoom:33%;" />
+      <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202604030957721.webp" alt="image-20260403095700522" style="zoom:33%;" />
 
       以及一些未被使用的贴图或者某个旧模型新的版本贴图（new），不再一一列举。
 
@@ -122,6 +122,6 @@ APK
 
 
 
-![image-20260403000226681](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202604030002841.png)
+![image-20260403000226681](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202604030002841.webp)
 
-![image-20260403000444925](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202604030004072.png)
+![image-20260403000444925](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202604030004072.webp)

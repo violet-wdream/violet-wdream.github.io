@@ -102,7 +102,7 @@ IEND
 
 搜索`{` 或者`}`
 
-![image-20251226231914750](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512262319860.png)
+![image-20251226231914750](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512262319860.webp)
 
 复制为十六进制文本
 
@@ -151,7 +151,7 @@ pngcheck -v 1.png
 
 搜索`text` `{}`相关
 
-![image-20251226235430950](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512262354042.png)
+![image-20251226235430950](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202512262354042.webp)
 
 
 
@@ -161,7 +161,7 @@ pngcheck -v 1.png
 
 依次查看R G B为0时输出数据。
 
-![image-20251227000746140](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512270007177.png)
+![image-20251227000746140](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512270007177.webp)
 
 
 
@@ -193,17 +193,17 @@ BurpSuite
 
 ### 直接连接
 
-![image-20251227121533702](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512271215229.png)
+![image-20251227121533702](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512271215229.webp)
 
 提示需要POST `wllm`，暗示webshell连接密码为`wllm`
 
 使用蚁剑连接
 
-![image-20251227121642239](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512271216287.png)
+![image-20251227121642239](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512271216287.webp)
 
 手动查找flag，发现在顶层目录下。
 
-![image-20251227121731086](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512271217146.png)
+![image-20251227121731086](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512271217146.webp)
 
 或者使用命令行搜索
 
@@ -211,11 +211,11 @@ BurpSuite
 find / -name "*flag*" 2>/dev/null
 ```
 
-![image-20251227122057580](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512271220639.png)
+![image-20251227122057580](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512271220639.webp)
 
 cat打印
 
-![image-20251227122243895](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512271222924.png)
+![image-20251227122243895](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512271222924.webp)
 
 ### Payload
 
@@ -266,7 +266,7 @@ Content-Type: application/x-www-form-urlencoded
 id=wllmNB
 ```
 
-![image-20251227130202280](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512271309565.png)
+![image-20251227130202280](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512271309565.webp)
 
 最后的结果为
 
@@ -282,7 +282,7 @@ id=wllmNB
 
 执行得到flag
 
-![image-20251227130844556](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512271309121.png)
+![image-20251227130844556](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512271309121.webp)
 
 
 
@@ -311,7 +311,7 @@ source ~/.bashrc
 conda --version
 ```
 
-![image-20251230204513382](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512302045464.png)
+![image-20251230204513382](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512302045464.webp)
 
 #### Ciphey
 
@@ -326,7 +326,7 @@ ciphey -f encrypted.txt
 
 
 
-![image-20251228201109595](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512282011624.png)
+![image-20251228201109595](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512282011624.webp)
 
 分析过程：
 
@@ -359,7 +359,7 @@ if __name__ == "__main__":
     main()
 ```
 
-![image-20251228204307644](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512282043677.png)
+![image-20251228204307644](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512282043677.webp)
 
 NOQRS对应偏移的ABDEF，如果是偏移的则offset = ‘N’ - ‘A’ = 78 - 65 = 13
 
@@ -377,7 +377,7 @@ KYYTIM2QPF2GWYZSNRAVS3CWGNJWYUTNKZMFCOKYGBSFMZDNMQ3EWRKZOBIDG5BUKYZDSK2NIVWFQU2F
 
 分析字符集包括部分数字和大写字母，刚好符合Base32的字符集
 
-![image-20251228204822526](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512282048560.png)
+![image-20251228204822526](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512282048560.webp)
 
 尝试使用Base32解密得到
 
@@ -399,11 +399,11 @@ W^7?+dsi@bUwJTfUt=_GUvgz(F)?{xWo~0IWHD}MA$<
 ��W*!��H���9��N$� � �xptr�R�`Nl�
 ```
 
-但是如果用85进行解密，会提示开头不能是`W`，这里是因为大部分解密工具选择的算法不对。需要选择RFC1924算法。[Base85 Encoder And Decoder](https://nerdmosis.com/tools/encode-and-decode-base85#:~:text=An all-zero group is encoded as,a single character ‘z’ instead of ‘!!!’.)
+但是如果用85进行解密，会提示开头不能是`W`，这里是因为大部分解密工具选择的算法不对。需要选择RFC1924算法。[Base85 Encoder And Decoder](https://nerdmosis.com/tools/encode-and-decode-base85)
 
 最后得到flag为
 
-![image-20251228205450499](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512282054543.png)
+![image-20251228205450499](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512282054543.webp)
 
 ### Caesar
 
@@ -459,7 +459,7 @@ ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=
 
 #### Base85
 
-有多种算法[Base85 Encoder And Decoder](https://nerdmosis.com/tools/encode-and-decode-base85#:~:text=An all-zero group is encoded as,a single character ‘z’ instead of ‘!!!’.)
+有多种算法[Base85 Encoder And Decoder](https://nerdmosis.com/tools/encode-and-decode-base85)
 
 包括 Adobe, Ascii, RFC1924, Z85 等
 
@@ -507,7 +507,7 @@ Rivest Cipher
 
    2. PRGA (the Pseudo-Random Generation Algorithm) 伪随机生成算法，使用调度盒生成密钥流，然后通过XOR明文得到密文。
 
-      ![](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602041204505.png)
+      ![](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602041204505.webp)
 
    ```python
    def rc4(key, data):
@@ -549,7 +549,7 @@ Tiny Encryption Algorithm, 微型加密算法
    $$
    delta = \frac{\sqrt{5}-1}{2} *2^{32} = 0x9E3779B9
    $$
-   ![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602041318618.png)
+   ![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602041318618.webp)
 
    ```cpp
    void TEA_Encrypt(long* EntryData, long* Key)
@@ -581,7 +581,7 @@ Tiny Encryption Algorithm, 微型加密算法
 
    之前的密钥是按照固定索引来使用的，现在就是通过定义新的计算来获取索引。
 
-   ![[原创]TEA、XTEA、XXTEA加解密过程及案例-密码应用-看雪安全社区｜专业技术交流与安全研究论坛](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602041855987.webp)
+   ![[原创]TEA、XTEA、XXTEA加解密过程及案例-密码应用-看雪安全社区｜专业技术交流与安全研究论坛](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602041855987.webp)
 
    ```cpp
    void XTEA_Encrypt(long* EntryData, long* Key)
@@ -610,7 +610,7 @@ Tiny Encryption Algorithm, 微型加密算法
 
    Corrected Block TEA
 
-   ![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602041925488.png)
+   ![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602041925488.webp)
 
    ```c
    #define MX (((z >> 5) ^ (y << 2)) + ((y >> 3) ^ (z << 4))) ^ ((sum ^ y) + (key[(p & 3) ^ e] ^ z))
@@ -707,7 +707,7 @@ BLOWFISH
 
 ### 工作模式
 
-![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602042019651.png)
+![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602042019651.webp)
 
 分组加密工作模式
 
@@ -717,15 +717,15 @@ BLOWFISH
 
    第一组加密后的数据通过XOR IV得到第一组密文，后续每一组加密的数据都要XOR前一组加密的数据得到密文。
 
-   ![SM4 对称加密算法与其 CBC 模式实现](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602042002018.png)
+   ![SM4 对称加密算法与其 CBC 模式实现](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602042002018.webp)
 
 3. CTR Counter Mode 
 
    每个轮次的加密都会生成一个随机数Nounce值来初始化CTR
 
-   ![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602042014305.png)
+   ![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602042014305.webp)
 
-   ![AES的CTR模式加密解密详解 | Wuman's Blog](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602042004575.png)
+   ![AES的CTR模式加密解密详解 | Wuman's Blog](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602042004575.webp)
 
 4. GCM Galois/Counter Mode
 
@@ -957,7 +957,7 @@ CRT中国剩余定理 China Remainder Theorem[中国剩余定理 - OI Wiki](http
 
 解方程组
 
-![image-20260101011010458](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601010110555.png)
+![image-20260101011010458](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601010110555.webp)
 
 得到最小非负整数解$X = x + kN, N=Π^n_{i=1} n_i$
 

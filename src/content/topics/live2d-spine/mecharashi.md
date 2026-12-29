@@ -23,15 +23,15 @@
 
 成品展示环节
 
-![image-20251108125332856](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511081253958.png)
+![image-20251108125332856](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511081253958.webp)
 
-![image-20251108122232884](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511081222034.png)
+![image-20251108122232884](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511081222034.webp)
 
 不用下载完整游戏，下载apk打开即可，属于后续好更新的游戏了。
 
 ### 路径
 
-![image-20251108113938804](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511081139881.png)
+![image-20251108113938804](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511081139881.webp)
 
 ### 解密
 
@@ -45,19 +45,19 @@
 
 或者找到`AdaDiazB`，
 
-![image-20251108114612815](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511081146894.png)
+![image-20251108114612815](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511081146894.webp)
 
 一直到`Zoey`都是需要导出资源。全部选中然后导出。
 
-![image-20251108114734023](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511081147099.png)
+![image-20251108114734023](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511081147099.webp)
 
 漏了一个
 
-![image-20251108123850069](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511081238167.png)
+![image-20251108123850069](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511081238167.webp)
 
 还有一个`Pilot`拼错成了`Pliot`，草台班子。。。也就是站里有人在找的角色卡夏Cassha。`assets/gameproject/runtimeassets/pilot/pilotb39_abs/10103126b/pliot_cassha_skeletondata.asset`
 
-![image-20251108125011456](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511081250547.png)
+![image-20251108125011456](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511081250547.webp)
 
 或者你按照容器名字排序找一下这个路径也行。
 
@@ -65,8 +65,8 @@
 
 这些目录是按照时间排序存放模型的，最新的角色`郑乐萱`在44目录里面。
 
-![image-20251108115135837](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511081151875.png)
+![image-20251108115135837](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511081151875.webp)
 
 不选动作默认是空白的。
 
-![image-20251108121733919](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511081217030.png)
+![image-20251108121733919](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511081217030.webp)

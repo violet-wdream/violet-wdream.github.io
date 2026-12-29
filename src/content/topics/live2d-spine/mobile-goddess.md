@@ -25,7 +25,7 @@
 
 APK
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202606291608393.png" alt="image-20260629160850270" style="zoom: 50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202606291608393.webp" alt="image-20260629160850270" style="zoom: 50%;" />
 
 
 
@@ -85,4 +85,4 @@ APK
 
 APK里面还有个 `gameres.zip` 加密过了，不知道是什么，自行研究吧。
 
-1. [Webp2Png.py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/Png/Webp2Png.py)
+把这些 `.png` 放进 `data/`，用 [Texture2Png.py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/Png/Texture2Png.py) 按文件头识别 WebP，直接转成 PNG，无需先改后缀。结果统一写入 `result/`，同名贴图要分批处理。

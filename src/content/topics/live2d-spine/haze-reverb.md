@@ -19,19 +19,19 @@
 
 展示成果环节，萝莉世界，动作有点少但是分辨率相当优秀，线条很清晰。可以给到 8.0
 
-![image-20260116001841378](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601160018629.png)
+![image-20260116001841378](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601160018629.webp)
 
-![image-20251203220318861](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512032203044.png)
+![image-20251203220318861](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512032203044.webp)
 
-![image-20251203221718797](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512032217956.png)
+![image-20251203221718797](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512032217956.webp)
 
-![image-20251203220619950](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512032206157.png)
+![image-20251203220619950](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512032206157.webp)
 
-![image-20251203220945633](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512032209863.png)
+![image-20251203220945633](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512032209863.webp)
 
-![image-20251203221414541](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512032214786.png)
+![image-20251203221414541](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512032214786.webp)
 
-![image-20251203221907231](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512032219455.png)
+![image-20251203221907231](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512032219455.webp)
 
 ### 资源
 
@@ -45,7 +45,7 @@
 
 路径如图
 
-![image-20251107130221788](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511071302836.png)
+![image-20251107130221788](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511071302836.webp)
 
 yooasset框架，文件名是无规则的，而且很散，没法寻找特定部分。
 
@@ -59,12 +59,12 @@ yooasset框架，文件名是无规则的，而且很散，没法寻找特定部
 
 筛选`TextAsset`  `Texture2D` 搜索`assets/aboriginal/role`，按名称顺序排序。
 
-![image-20251107153458184](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511071535356.png)
+![image-20251107153458184](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511071535356.webp)
 
 从`heiyu_bg`开始，之前的部分是Q版小人，后面的是立绘，shitf一路选中到最后一项然后导出选择的部分。
 
-批量去除prefab后缀后就是完整spine结构。
+用 [ReplaceFilesExt.py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/FileOperation/ReplaceFilesExt.py) 批量去掉 `.prefab` 后缀，就能看到完整的 Spine 文件结构。把 `INPUT_PATH` 指向导出目录，设置 `SrcEXT=".prefab"`，`DstEXT=""`。
 
-[.Scripts/DelFileSuf(.prefab).bat at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/DelFileSuf(.prefab).bat)
+先用 `DRY_RUN=True` 预览，确认后改为 `False`。重名时脚本会删除较小的文件，大小相同则删除源文件。
 
 导出路径选择容器路径，中间有很多目录是只有图标没有模型的。

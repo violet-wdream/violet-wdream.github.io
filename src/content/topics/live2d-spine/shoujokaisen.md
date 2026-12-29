@@ -21,27 +21,27 @@
 
 成果展示。无需多言，神
 
-![image-20251110224356460](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511102243657.png)
+![image-20251110224356460](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511102243657.webp)
 
-![image-20251110224609852](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511102246030.png)
+![image-20251110224609852](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511102246030.webp)
 
 这张神中神，浙大毕无需多言
 
-![image-20251129193412498](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511291934722.png)
+![image-20251129193412498](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511291934722.webp)
 
 这张挺有创意的
 
-![image-20251129193635069](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511291936227.png)
+![image-20251129193635069](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511291936227.webp)
 
 神
 
-![image-20251129193841688](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511291938855.png)
+![image-20251129193841688](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511291938855.webp)
 
-![image-20251205155012751](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512051550962.png)
+![image-20251205155012751](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202512051550962.webp)
 
-![image-20251205155154536](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512051551684.png)
+![image-20251205155154536](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512051551684.webp)
 
-![image-20251205155256713](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512051552883.png)
+![image-20251205155256713](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512051552883.webp)
 
 
 
@@ -55,17 +55,17 @@ APK里面有一部分资源，但是不全，还是得安装游戏然后热更�
 
 ### 静态资源
 
-![image-20251110221617440](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511102216547.png)
+![image-20251110221617440](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511102216547.webp)
 
 本体包里面有一个`unityAssets.apk`，解压后再次解压，找到assets目录下的model目录，这里就是静态资源
 
-![image-20251110221638504](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511102216579.png)
+![image-20251110221638504](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511102216579.webp)
 
 ### 热更新资源路径
 
 模拟器下载后的路径。
 
-![image-20251110190052987](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511101900066.png)
+![image-20251110190052987](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511101900066.webp)
 
 
 
@@ -75,7 +75,7 @@ APK里面有一部分资源，但是不全，还是得安装游戏然后热更�
 
 一眼FakeHeader
 
-![image-20251110182918419](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511101829513.png)
+![image-20251110182918419](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202511101829513.webp)
 
 
 
@@ -85,29 +85,29 @@ APK里面有一部分资源，但是不全，还是得安装游戏然后热更�
 
 然后搜索一下官服最新推文的角色貂蝉的新皮肤-晓月白露。可以确定没什么问题了，直接导出筛选项即可。
 
-![image-20251110190838495](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511101908609.png)
+![image-20251110190838495](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202511101908609.webp)
 
 发现这里有`texture_01`命名的纹理图，说明肯定有Live2D模型。
 
 导出后整理一下，就这几个是关键的，其他的什么家具和npc我懒得看就删了，还有几个目录是Live2D的，这里也删除了。
 
-![image-20251110223745163](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511102237235.png)
+![image-20251110223745163](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511102237235.webp)
 
 他这个导出后骨骼和纹理集在单独的一个目录，而不是根目录。
 
 可以只保留一级目录，然后把二级目录的内容递归提取到一级目录。
 
-[.Scripts/ExtractSecondaryFiles.py at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/ExtractSecondaryFiles.py)
+[ExtractSecondaryFiles.py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/FileOperation/ExtractSecondaryFiles.py)
 
 ### 导出Live2D
 
 本来以为只有Spine，仔细一看发现还有Live2D的资源，就是这个游戏的婚皮。导出路径是spine，但是确实就是Live2D模型。
 
-![image-20251110192406559](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511101924627.png)
+![image-20251110192406559](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511101924627.webp)
 
 Mod版直接导出L2D模型的话花嫁模型的动作有点问题，显示没有动作，但是实际上搜索文件路径是可以查找到不少相应的动作。
 
-![image-20251110192527326](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511101925390.png)
+![image-20251110192527326](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511101925390.webp)
 
 但是这个萝莉模型`\models\spine\spine_bedroom\lolis`都是完整有动作的模型
 
@@ -133,7 +133,7 @@ Mod版直接导出L2D模型的话花嫁模型的动作有点问题，显示没�
 
 6. 测试
 
-![image-20251110212939098](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511102129221.png)
+![image-20251110212939098](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511102129221.webp)
 
 ```python
 import os

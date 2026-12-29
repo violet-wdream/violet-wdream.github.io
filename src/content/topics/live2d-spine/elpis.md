@@ -23,11 +23,11 @@
 
 很多立绘AI味有点重，一般般。下面这个还挺好看的。
 
-![image-20251105105934862](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511051059203.png)
+![image-20251105105934862](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511051059203.webp)
 
-![image-20251204114040291](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512041140475.png)
+![image-20251204114040291](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512041140475.webp)
 
-![image-20251204114141992](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512041141144.png)
+![image-20251204114141992](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512041141144.webp)
 
 
 
@@ -41,7 +41,7 @@
 
 
 
-![image-20251104234400088](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511042344162.png)
+![image-20251104234400088](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511042344162.webp)
 
 ### 解密&导出
 

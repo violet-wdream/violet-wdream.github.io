@@ -21,19 +21,19 @@
 
 9.0分 夯，能活5年还是有点东西的
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601231428593.png" alt="image-20260123142809361" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601231428593.webp" alt="image-20260123142809361" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601231430486.png" alt="image-20260123143040257" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601231430486.webp" alt="image-20260123143040257" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601231431622.png" alt="image-20260123143145428" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601231431622.webp" alt="image-20260123143145428" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601231432750.png" alt="image-20260123143252562" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601231432750.webp" alt="image-20260123143252562" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601231435277.png" alt="image-20260123143558002" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601231435277.webp" alt="image-20260123143558002" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601231437694.png" alt="image-20260123143710553" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601231437694.webp" alt="image-20260123143710553" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601231438753.png" alt="image-20260123143829588" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601231438753.webp" alt="image-20260123143829588" style="zoom:50%;" />
 
 国服5周年进度，其他服务器只有3年，进度落后很多，自行斟酌。台服可以参考隔壁那个帖子。
 
@@ -45,7 +45,7 @@
 
 `assets > hash`
 
-![image-20260122174821384](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601221748456.png)
+![image-20260122174821384](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601221748456.webp)
 
 #### 热更资源
 
@@ -53,7 +53,7 @@
 
 等到这个tmp文件消失了就说明下载完毕了。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601230011210.png" alt="image-20260123001117110" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601230011210.webp" alt="image-20260123001117110" style="zoom:50%;" />
 
 miniRes目录下面有个cri_res，应该是一些CG之类的，这里用不到，可以删除。
 
@@ -61,7 +61,7 @@ miniRes目录下面有个cri_res，应该是一些CG之类的，这里用不到�
 
 这里还需要登录游戏手动下载额外资源。会下载到MiniRes
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601231344716.png" alt="image-20260123134423394" style="zoom: 80%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601231344716.webp" alt="image-20260123134423394" style="zoom: 80%;" />
 
 ### 分类
 
@@ -71,11 +71,11 @@ miniRes目录下面有个cri_res，应该是一些CG之类的，这里用不到�
 
 
 
-![image-20260122205158900](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601222051025.png)
+![image-20260122205158900](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601222051025.webp)
 
 hash目录下的最大文件是`5e2a38241be9dfd4fe063d7f668334ec`是一个二进制文件，发现里面有一些类似编码用的整齐大小写字母数字串，可能是用来编码相关的。经过考证是个TTF字体文件。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601222143581.png" alt="image-20260122214301447" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601222143581.webp" alt="image-20260122214301447" style="zoom:50%;" />
 
 看下一个，发现这个`27c02f0ca9782d7edadcb0e42d810ee8`在hash和miniRes中都有这个文件。
 
@@ -83,17 +83,17 @@ hash目录下的最大文件是`5e2a38241be9dfd4fe063d7f668334ec`是一个二进
 
 hash目录下的这个表全是空的，而miniRes很多为空，部分有对应MD5。所以hash目录的那个表就不用管了。
 
-![image-20260122210004896](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601222100087.png)
+![image-20260122210004896](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601222100087.webp)
 
 理论上来说应该全部Path都有对应的值，只要有文件就会有MD5。所以这个表也是残缺的。
 
 注意到论坛里，有人提到了upd这个目录下面还有一个表`27c02f0ca9782d7edadcb0e42d810ee8`，名字跟之前的也是完全一样。
 
-![image-20260123001309409](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601230013535.png)
+![image-20260123001309409](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601230013535.webp)
 
 发现这个表的所有项都有MD5值，所以是全表。另存为`config.json`
 
-![image-20260123001425097](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601230014248.png)
+![image-20260123001425097](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601230014248.webp)
 
 现在需要解析一下这张表怎么用了。
 
@@ -117,7 +117,7 @@ KEY 路径名的MD5 = 文件名， VALUE MD5是真实文件的MD5 （只是用�
 
 OK啊，又是经典的品鉴新手引导环节😩
 
-![image-20260123134423394](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601231344716.png)
+![image-20260123134423394](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601231344716.webp)
 
 更新的资源都在MiniRes这里。
 
@@ -152,9 +152,9 @@ OK啊，又是经典的品鉴新手引导环节😩
 
 350234
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601231540837.png" alt="10700" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601231540837.webp" alt="10700" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601231541041.png" alt="41000" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601231541041.webp" alt="41000" style="zoom:50%;" />
 
 还有个`.\SortedRes\res\spine\goodwill` 不知道什么东西，反正是人形角色
 

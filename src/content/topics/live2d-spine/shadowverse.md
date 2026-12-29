@@ -21,25 +21,25 @@
 
 海报
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601251710989.png" alt="image-20260125171018850" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601251710989.webp" alt="image-20260125171018850" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601251709779.png" alt="image-20260125170921465" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601251709779.webp" alt="image-20260125170921465" style="zoom:50%;" />
 
 模型
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601251610168.png" alt="image-20260125161027991" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601251610168.webp" alt="image-20260125161027991" style="zoom:50%;" />
 
 tosaka
 
-![image-20260125161217824](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601251612938.png)
+![image-20260125161217824](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601251612938.webp)
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601251613470.png" alt="image-20260125161310344" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601251613470.webp" alt="image-20260125161310344" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601251616883.png" alt="image-20260125161623981" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601251616883.webp" alt="image-20260125161623981" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601251622755.png" alt="image-20260125162241603" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601251622755.webp" alt="image-20260125162241603" style="zoom:50%;" />
 
-![image-20260125162157401](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601251621485.png)
+![image-20260125162157401](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601251621485.webp)
 
 ### 游戏资源
 
@@ -57,7 +57,7 @@ APK体积40M很小，没看。
 
 立绘都在a目录下，其他的是音频之类的。
 
-![image-20260125153317195](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601251533362.png)
+![image-20260125153317195](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601251533362.webp)
 
 
 
@@ -77,16 +77,6 @@ spine立绘
 
 `card` 卡牌静态立绘
 
-
-
-后缀prefab改为json
-
-[.Scripts/SpineFileProcess/SuffixConverter.py at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/SpineFileProcess/SuffixConverter.py)
-
-合并alpha通道
-
-[.Scripts/Png/MergePngAlpha.py at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/Png/MergePngAlpha.py)
-
-模型分类
-
-[.Scripts/Sort/SortAtlas&Skel&png(Any) v1.py at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/SpineFileProcess/Sort/SortAtlas%26Skel%26png(Any).py)
+1. 用 [ReplaceFilesExt.py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/FileOperation/ReplaceFilesExt.py) 修改后缀。设置 `SrcEXT=".prefab"`、`DstEXT=".json"`，把 `INPUT_PATH` 指向导出目录。先用 `DRY_RUN=True` 预览，确认后改为 `False`。重名时脚本会删除较小的文件，大小相同则删除源文件。
+2. 用 [merge_alpha.py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/Png/merge_alpha.py) 合并 Alpha 通道。把 `TARGET_DIR` 指向素材副本。脚本会覆盖同名 PNG，合并成功后删除 Alpha 图和非 PNG 原图。
+3. 把 [sort_spine_by_name.py](https://github.com/violet-wdream/.Scripts/blob/main/SpineFileProcess/Sort/sort_spine_by_name.py) 的 `INPUT_PATH` 设为合并后的素材目录，按 `.atlas` 文件名整理模型。如果骨骼或贴图缺失，或有重名的 PNG，脚本会跳过整组。

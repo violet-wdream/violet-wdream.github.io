@@ -19,9 +19,9 @@
 
 产品展示。 质量有点顶，一众黄油里算比较有竞争力了。
 
-![image-20251120123316139](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511201233559.png)
+![image-20251120123316139](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511201233559.webp)
 
-![image-20251121192628644](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511211926913.png)
+![image-20251121192628644](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511211926913.webp)
 
 ### 资源
 

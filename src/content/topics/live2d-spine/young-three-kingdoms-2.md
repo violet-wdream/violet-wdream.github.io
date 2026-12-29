@@ -21,21 +21,21 @@
 
 
 
-![1200090](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601121644429.png)
+![1200090](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601121644429.webp)
 
 
 
-![210040](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601131755886.png)
+![210040](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601131755886.webp)
 
 国服这里和谐了，俩大黑块。
 
-![1100070](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601131759161.png)
+![1100070](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601131759161.webp)
 
 
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601221948949.png" alt="image-20260122194844788" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601221948949.webp" alt="image-20260122194844788" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601221950733.png" alt="image-20260122195011610" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601221950733.webp" alt="image-20260122195011610" style="zoom:50%;" />
 
 ### 资源获取
 
@@ -49,7 +49,7 @@
 
 然后登录游戏，走新手引导后下载后续资源。
 
-![image-20260125213519519](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601252135810.png)
+![image-20260125213519519](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601252135810.webp)
 
 
 
@@ -61,11 +61,11 @@ APK里面 assets > res > pic > knight_spine
 
 APK里面的疑似都是清朝老片
 
-![200003](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601121655216.png)
+![200003](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601121655216.webp)
 
 近现代，这个应该是上一次更新的角色，官号能找得到。
 
-![1200160](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601121655765.png)
+![1200160](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601121655765.webp)
 
 
 
@@ -79,7 +79,7 @@ APK里面的疑似都是清朝老片
 
 前两个都是预览图，最后一个就是spine了。
 
-![image-20260112160347459](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601121603543.png)
+![image-20260112160347459](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601121603543.webp)
 
 国服这里资源并不完全。应该少了很多很多，甚至没有澡堂子的皮肤，还有貂蝉什么的都没见到。
 
@@ -120,11 +120,11 @@ horse pet等等都是装饰物
 
 实测确实有和谐
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601121653594.png" alt="image-20260112165339303"  />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601121653594.webp" alt="image-20260112165339303"  />
 
 但是值得一提的是并没删除原来的素材，而是保留了，通过插槽也能看出。但是这个剩下的插槽开关并没有任何效果，猜测是atlas的问题。
 
-![image-20260112165756346](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601121657423.png)
+![image-20260112165756346](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601121657423.webp)
 
 找到atlas中的相关信息。
 
@@ -168,15 +168,15 @@ aOp2
 
 成功搞定。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601121716893.png" alt="image-20260112171626752" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601121716893.webp" alt="image-20260112171626752" style="zoom:50%;" />
 
 但是其余模型的命名又不太一样，纯纯是海底捞针，太浪费力气了。
 
 下面这个模型还少了第一张纹理图，私人游戏，不过说到底还是国服太脑残了。
 
-![image-20260112170836827](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601121708892.png)
+![image-20260112170836827](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601121708892.webp)
 
-![image-20260112170942117](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601121709180.png)
+![image-20260112170942117](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601121709180.webp)
 
 虽然缺了张纹理图，但是从这里还是能看出确实是保留了原来的部件，但是没找到一致的处理方式来反和谐。
 

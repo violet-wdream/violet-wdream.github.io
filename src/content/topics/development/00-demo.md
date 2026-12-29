@@ -22,19 +22,19 @@ Creat -> 2D object -> Tilemap -> Rectangle
 
 ## Layer
 
-![image-20241013103837544](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102204682.png)
+![image-20241013103837544](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102204682.webp)
 
 ## Add component
 
-![image-20241013101532878](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102204475.png)
+![image-20241013101532878](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102204475.webp)
 
 - Tilemap Collider 2D
 
-  ![image-20241013101651791](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102204690.png)
+  ![image-20241013101651791](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102204690.webp)
 
 - Rigidbody 2D
 
-  ![image-20241013101811746](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102204602.png)
+  ![image-20241013101811746](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102204602.webp)
 
 - Composite Collider 2D
 
@@ -44,7 +44,7 @@ Creat -> 2D object -> Tilemap -> Rectangle
 
 Find the Asserts-> Terrian, and adjust the size (100->16, Pixels Per Unit), use Sprite Editor to edit it.
 
-![image-20241013103048679](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102204225.png)
+![image-20241013103048679](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102204225.webp)
 
 
 
@@ -52,7 +52,7 @@ Find the Asserts-> Terrian, and adjust the size (100->16, Pixels Per Unit), use 
 
 windows-> 2D -> Tile Palette   -> Create New Palette
 
-![image-20241013103407176](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102205124.png)
+![image-20241013103407176](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102205124.webp)
 
 Import: **Drag** the Terrian asserts to the Palette 
 
@@ -66,23 +66,23 @@ In addition, we won’t attach any component to  it.
 
 The layer of it should be the minium.
 
-![image-20241013104208707](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102208237.png)
+![image-20241013104208707](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102208237.webp)
 
 ## Palette 
 
 Just as the TileMap, we should adjust the size of assert. 
 
-![image-20241013104446468](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102209319.png)
+![image-20241013104446468](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102209319.webp)
 
 PPU 越小，图像越大
 
-![image-20241013104612900](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102209434.png)
+![image-20241013104612900](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102209434.webp)
 
 Import: **Drag** the Terrian asserts to the Palette 
 
 # 玩家Player
 
-![image-20241013104805918](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102209409.png)
+![image-20241013104805918](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102209409.webp)
 
 ## Creat
 
@@ -90,23 +90,23 @@ Creat -> 2D object -> Sprites -> Rectangle…
 
 ## Add  Component
 
-![image-20241013105021563](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102209904.png)
+![image-20241013105021563](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102209904.webp)
 
 - Rigidbody 2D
 
-![image-20241013105115075](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102209761.png)
+![image-20241013105115075](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102209761.webp)
 
 - Box Collider 2D or other … Capsule …
 
   Use this button to edit the box.
 
-![image-20241013105256848](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102209052.png)
+![image-20241013105256848](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102209052.webp)
 
 ## Add Script
 
 ### Creat -> C# Script  -> name
 
-![image-20241013105427459](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102209826.png)
+![image-20241013105427459](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102209826.webp)
 
 
 
@@ -243,7 +243,7 @@ public class PlayerMovement : MonoBehaviour
 
 Then we should add it to Player as a component 
 
-![image-20241013110436217](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102209658.png)
+![image-20241013110436217](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102209658.webp)
 
 
 
@@ -253,75 +253,75 @@ Then we should add it to Player as a component
 
 Creat an Empty object under the Player  and name it as Animator.
 
-![image-20241013110806385](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102210058.png)
+![image-20241013110806385](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102210058.webp)
 
 Then we should delete the Player Sprites Renderer and add it to Animator
 
-![image-20241013110957710](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102210054.png)
+![image-20241013110957710](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102210054.webp)
 
-![image-20241013111009970](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102210907.png)
+![image-20241013111009970](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102210907.webp)
 
 And you can edit the Sprite from all your asserts 
 
-![image-20241013111103059](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102210765.png)
+![image-20241013111103059](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102210765.webp)
 
 ### 2.Window
 
 window->Animation -> Animation
 
-![image-20241013111611791](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102210441.png)
+![image-20241013111611791](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102210441.webp)
 
 window->Animation -> Animator
 
-![image-20241013111710411](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102210160.png)
+![image-20241013111710411](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102210160.webp)
 
 ### 3.Creat  Controller /Anim 
 
 creat -> Animation Controller 
 
-![image-20241013111921764](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102211759.png)
+![image-20241013111921764](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102211759.webp)
 
 Import: Drag it to Animator
 
-![image-20241013112042844](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102211393.png)
+![image-20241013112042844](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102211393.webp)
 
 
 
 Creat anim  (click Animator)
 
-![image-20241013112444674](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102211319.png)
+![image-20241013112444674](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102211319.webp)
 
-![image-20241013112223376](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102211735.png)
+![image-20241013112223376](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102211735.webp)
 
 if you have already a anim, creat new clips
 
-![image-20241013112412084](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102211579.png)
+![image-20241013112412084](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102211579.webp)
 
 then we can add animation frames to .anim(Shift+click, drag them to the linebox ), and adjust the **Samples** to balance the speed
 
-![image-20241013112731373](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102211730.png)
+![image-20241013112731373](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102211730.webp)
 
 ### 4.Transition
 
 As you can see, we have different animation, but how can we use them? 
 
-![image-20241013113134701](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102211055.png)
+![image-20241013113134701](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102211055.webp)
 
 **==Set Parameters==**:
 
-![image-20241013113418500](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102212403.png)
+![image-20241013113418500](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102212403.webp)
 
 Right-clik the object module and make transition to other modules:
 
-![image-20241013113820291](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102212089.png)
+![image-20241013113820291](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102212089.webp)
 
 Inspect the transition, add conditions
 
-![image-20241013114733561](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102212583.png)
+![image-20241013114733561](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102212583.webp)
 
 cancel the duration:
 
-![image-20241013115324675](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102212600.png)
+![image-20241013115324675](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102212600.webp)
 
 
 
@@ -384,15 +384,15 @@ private void OnDrawGizmos()
 
 Adjust the Radius until the line touches the ground
 
-![image-20241013220053698](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102212808.png)
+![image-20241013220053698](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102212808.webp)
 
-![image-20241013220206499](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102214005.png)
+![image-20241013220206499](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102214005.webp)
 
 Set the layer of the TileMap as ground and edit the parameters of Player
 
-![image-20241013220419897](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102214389.png)
+![image-20241013220419897](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102214389.webp)
 
-![image-20241013220450368](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102214926.png)
+![image-20241013220450368](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102214926.webp)
 
 
 
@@ -444,27 +444,27 @@ private void CheckGroundStatus()//额外的检测，在update中不断检测状�
 
 Creat -> 2D -> Physics 2D material ->Friction ->0
 
-![image-20241015103102028](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102214927.png)
+![image-20241015103102028](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102214927.webp)
 
-![image-20241015103118781](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102215382.png)
+![image-20241015103118781](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102215382.webp)
 
 Drag the material to Player Rigidbody material
 
-![image-20241015103041008](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102215489.png)
+![image-20241015103041008](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102215489.webp)
 
 ## 物品收集器ItemCollector & UI Text
 
 Creat-> UI -> Legacy -> Text 
 
-![image-20241015103436379](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102215313.png)
+![image-20241015103436379](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102215313.webp)
 
 Install a Font from web  
 
-![image-20241015103514491](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102215560.png)
+![image-20241015103514491](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102215560.webp)
 
 Add Script to Player
 
-![image-20241015103626355](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102216876.png)
+![image-20241015103626355](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102216876.webp)
 
 ```c#
 using System.Collections;
@@ -489,11 +489,11 @@ public class ItemCollector : MonoBehaviour
 
 Edit the Item Trigger and Tag (**Apple**)
 
-![image-20241015103852125](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102216908.png)
+![image-20241015103852125](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102216908.webp)
 
 Adjust the text window position
 
-![image-20241015104137448](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102216256.png)
+![image-20241015104137448](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102216256.webp)
 
 
 
@@ -501,7 +501,7 @@ Adjust the text window position
 
 Creat a Spike Trap just like Apple  and set it Tag as **Trap** 
 
-![image-20241015132321880](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102216786.png)
+![image-20241015132321880](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102216786.webp)
 
 PlayerDeath.cs
 
@@ -560,9 +560,9 @@ public class ReStart : MonoBehaviour
 
 Apply the Script to Player and Animator 
 
-![image-20241015140814982](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102216112.png)
+![image-20241015140814982](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102216112.webp)
 
-![image-20241015143000584](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102216640.png)
+![image-20241015143000584](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102216640.webp)
 
 
 
@@ -571,9 +571,9 @@ Death **Animation**
 - Record the key frame by cancel the Sprite Renderer 
 - Add event Restart and bind it with Function Restart()
 
-![image-20241015143255128](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102216699.png)
+![image-20241015143255128](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102216699.webp)
 
-![image-20241015143430567](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102216717.png)
+![image-20241015143430567](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102216717.webp)
 
 
 
@@ -587,17 +587,17 @@ Death **Animation**
 
 创建一个empty对象命名为Platforms，表示路径点和平台的集合体
 
-![image-20241016220258832](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102217956.png)
+![image-20241016220258832](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102217956.webp)
 
 point设置参考  [循环移动](#物体循环移动)
 
-![image-20241016220316383](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102217857.png)
+![image-20241016220316383](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102217857.webp)
 
 设置平台的触发器和碰撞箱
 
 触发器设置在上面较小的区域，使得角色不会被其他部分附着（Setparent）
 
-![image-20241213093551989](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412130935103.png)
+![image-20241213093551989](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412130935103.webp)
 
 WayPoints.cs
 
@@ -687,13 +687,13 @@ private void jump()
 
 将需要的场景添加到BuildSettins （File）调整顺序
 
-![image-20241019195044559](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102217608.png)
+![image-20241019195044559](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102217608.webp)
 
 跳转脚本，可以通过Button触发或者通过碰撞事件：
 
 按钮： 触发事件需要绑定为按钮对象，同时设定触发函数为Startmenu里面的StartGame函数
 
-![image-20241207112643260](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102217479.png)
+![image-20241207112643260](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102217479.webp)
 
 ```c#
 using System.Collections;
@@ -800,13 +800,13 @@ void Update()
 
 
 
-![image-20241019200536541](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102218597.png)
+![image-20241019200536541](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102218597.webp)
 
 用Ctrl D 可以直接复制一份路径点，拖动即可。**把路径点的y值设得比物体低一点，可以减少抖动问题。**
 
 > 值得注意的是，这样写只是在不断改变  transform.position   ，实际上物体的速度是0
 
-![image-20241019200642119](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412102218757.png)
+![image-20241019200642119](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412102218757.webp)
 
 **改变速度实现移动**
 

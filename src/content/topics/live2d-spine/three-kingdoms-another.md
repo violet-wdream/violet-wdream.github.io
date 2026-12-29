@@ -21,21 +21,21 @@
 
 
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601182156623.png" alt="image-20260118215653483" style="zoom: 67%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601182156623.webp" alt="image-20260118215653483" style="zoom: 67%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601182147237.png" alt="image-20260118214756071" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601182147237.webp" alt="image-20260118214756071" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601182136231.png" alt="image-20260118213610034" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601182136231.webp" alt="image-20260118213610034" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601181232250.png" alt="image-20260118123247069" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601181232250.webp" alt="image-20260118123247069" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601181228721.png" alt="image-20260118122757462" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601181228721.webp" alt="image-20260118122757462" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601181229708.png" alt="image-20260118122911544" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601181229708.webp" alt="image-20260118122911544" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601181230021.png" alt="image-20260118123043984" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601181230021.webp" alt="image-20260118123043984" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601181231199.png" alt="image-20260118123152014" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601181231199.webp" alt="image-20260118123152014" style="zoom:50%;" />
 
 ### 游戏资源
 
@@ -49,7 +49,7 @@
 
 我们做了一个艰难的决定，mamba out🤣🤣🤣
 
-![image-20260124133644069](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601241336196.png)
+![image-20260124133644069](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601241336196.webp)
 
 ### 资产路径
 
@@ -57,11 +57,11 @@
 
 都在APK里面，这里忘记看了，所以安装了。应该也是APK里面有分块APK，找到下面这个。
 
-![image-20260117113506697](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601171135783.png)
+![image-20260117113506697](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601171135783.webp)
 
 在以下这个路径里面
 
-![image-20260117170405787](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601171704896.png)
+![image-20260117170405787](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601171704896.webp)
 
 这里的native就是所有的资源文件，import和 index.jsc 没什么用。
 
@@ -73,7 +73,7 @@ config.json很重要，是用来还原文件名的。这里先解压出来。
 
 在下面这个位置。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601181458666.png" alt="image-20260118145852589" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601181458666.webp" alt="image-20260118145852589" style="zoom:50%;" />
 
 
 
@@ -113,4 +113,4 @@ config.json很重要，是用来还原文件名的。这里先解压出来。
 
 总共172个，有个模型缺了atals，应该是这个`nvzhulihui_pifu2`，其他的该有的都有了。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601182204500.png" alt="nv_2" style="zoom:50%;" />
+<img src="https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202601182204500.webp" alt="nv_2" style="zoom:50%;" />

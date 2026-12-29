@@ -29,7 +29,7 @@ PC端可以B服直接下载。
 
 牛大了，40G，好消息是只需要下载20G。是先把分卷下载完再解压，所以必须全额下载。
 
-![image-20251105111400963](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511051114357.png)
+![image-20251105111400963](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511051114357.webp)
 
 
 
@@ -41,7 +41,7 @@ PC端可以B服直接下载。
 
 解压出来0.98G左右。
 
-![image-20251111130929734](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511111309866.png)
+![image-20251111130929734](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511111309866.webp)
 
 #### 热更新资源
 
@@ -49,7 +49,7 @@ PC端可以B服直接下载。
 
 文件很多，有15G左右。
 
-![image-20251111152239927](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511111522038.png)
+![image-20251111152239927](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511111522038.webp)
 
 合并静态资源和热更新资源（静态的移动到热更资源里面去）。有两个重复资源，保留热更包资源。合并后大约16G。
 
@@ -61,33 +61,33 @@ PC端可以B服直接下载。
 
 或者你搜索这个路径`ui/vfxs/spine/`然后全部导出来也可以。
 
-![image-20251105160955950](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511051610260.png)
+![image-20251105160955950](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202511051610260.webp)
 
 导出选择“selected assets”导出
 
 再往下面划，找到`spine_chishihong_character`为起点，
 
-![image-20251105162528831](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511051625922.png)
+![image-20251105162528831](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511051625922.webp)
 
 `spine_animal_maomi_01`为终点，全部选中后导出。
 
-![image-20251105162618479](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511051626569.png)
+![image-20251105162618479](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511051626569.webp)
 
 在往下划`node_spine`开头的这一段有两个模型。导出步骤同理。
 
-![image-20251105163112205](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511051631285.png)
+![image-20251105163112205](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511051631285.webp)
 
 再往下划，找到最后一部分模型，含有`gacha`关键词（是抽卡的意思，应该是卡池的动画），一路选中到最后一个资源。导出步骤同理。
 
-![image-20251105163332368](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511051633467.png)
+![image-20251105163332368](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511051633467.webp)
 
 导出来主要就是四个部分，
 
-![image-20251105163705372](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511051637430.png)
+![image-20251105163705372](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511051637430.webp)
 
 导出来的spine结构是：skel在根目录，而贴图和atlas单独放在了一个目录下
 
-![image-20260129210849176](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601292108307.png)
+![image-20260129210849176](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601292108307.webp)
 
 目前导出有点问题，有几个角色模型没找到。。疑似是更新包体原因
 

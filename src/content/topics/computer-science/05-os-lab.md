@@ -30,7 +30,7 @@ git clone git@192.168.130.193:$CGUSERID-lab
 
 然后左边会出现一个lab文件夹
 
-![image-20250109162033713](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202501091620813.png)
+![image-20250109162033713](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202501091620813.webp)
 
 ## 2.进入目录
 
@@ -41,7 +41,7 @@ git branch -a
 git checkout lab0
 ```
 
-![image-20250109163355873](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202501091633911.png)
+![image-20250109163355873](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202501091633911.webp)
 
 为了后面提交实验，随便写个邮箱和名称
 
@@ -60,21 +60,21 @@ git clone https://gitee.com/z114514_1919/OSlab.git
 
 左边会出现一个OSlab文件夹
 
-![image-20250109164319251](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202501091643280.png)
+![image-20250109164319251](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202501091643280.webp)
 
 把OSlab的所有文件和文件夹（全部选中然后手动移动）移到上一级文件夹（学号-lab文件夹）
 
 如何移动？比如：
 
-![image-20250109164637012](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202501091646039.png)
+![image-20250109164637012](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202501091646039.webp)
 
 选择覆盖已有文件
 
-![image-20250109164443128](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202501091644156.png)
+![image-20250109164443128](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202501091644156.webp)
 
 完成后的文件夹布局
 
-![image-20250109164533330](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202501091645379.png)
+![image-20250109164533330](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202501091645379.webp)
 
 
 
@@ -90,7 +90,7 @@ git add .; git commit -m "lab"; git push
 
 
 
-![image-20250109164832796](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202501091648830.png)
+![image-20250109164832796](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202501091648830.webp)
 
 
 
@@ -106,7 +106,7 @@ git checkout lab1;#替换为分支lab1，你做的实验二就换成lab2
 git branch -a ; #查看当前分支
 ```
 
-![image-20250109165100226](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202501091651263.png)
+![image-20250109165100226](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202501091651263.webp)
 
 ### 5.提交所有实验
 

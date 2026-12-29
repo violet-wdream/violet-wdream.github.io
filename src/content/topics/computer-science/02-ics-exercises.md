@@ -14,7 +14,7 @@
 
 ---
 
-![image-20241227110324127](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412271103231.png)
+![image-20241227110324127](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412271103231.webp)
 
 
 
@@ -42,7 +42,7 @@ bias = 127; 移码8位1~254;
 
 负数部分对称；
 
-![image-20241226230704925](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412262307964.png)
+![image-20241226230704925](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412262307964.webp)
 
 > float : 1+ 8+23 = 符号位  +  移码  +  小数 ； 偏置常数：127 =；   移码= 阶码（指数） + 偏置常数；
 >
@@ -141,13 +141,13 @@ bias = 127; 移码8位1~254;
 
 
 
-![image-20241012161619392](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161718889.png)
+![image-20241012161619392](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161718889.webp)
 
-![image-20241012161610699](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161718035.png)
+![image-20241012161610699](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161718035.webp)
 
 
 
-![image-20241012155333114](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161719433.png)
+![image-20241012155333114](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161719433.webp)
 
 ```c
 178 = 128 + 32 + 16 +2 = 1000 0000 + 0010 0000 + 0001 0000 +0000 0010
@@ -178,7 +178,7 @@ bias = 127; 移码8位1~254;
 
 # 9
 
-![image-20241216170939489](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161709517.png)
+![image-20241216170939489](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161709517.webp)
 
 ```c
 int x = -32768 ;//32768 = 2^15  65566 = 2^16
@@ -196,7 +196,7 @@ double 不考// 1 + 11 + 52  移码：2^10 -1 =1023；
 
 # 10
 
-![image-20241216170952949](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161709981.png)
+![image-20241216170952949](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161709981.webp)
 
 ```c
 int x = FFFF 0006 H；有符号数；= - 0000 FFFA H =- (2^16-1 -5) = - 65530;
@@ -216,7 +216,7 @@ double 不考
 
 # 18
 
-![image-20241216170918044](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161709081.png)
+![image-20241216170918044](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161709081.webp)
 
 ```c
 因为strlen 返回的类型是一个 unsigned int ， 所以 strlen(str1) - strlen(str2) 的值也是unsigned int ，一定会大于等于0，所以如果strlen(str1)<strlen(str2) 返回值还是一个正数，导致返回的结果不正确。
@@ -231,9 +231,9 @@ double 不考
 
 # 21
 
-![image-20241216171223043](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161712081.png)
+![image-20241216171223043](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161712081.webp)
 
-![image-20241216171236089](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161712126.png)
+![image-20241216171236089](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161712126.webp)
 
 ```c
 arith : return x*M + y/N;//注意y/N可能发生取整；
@@ -243,17 +243,17 @@ else return (x<<4 - x) + y>>2;// M=15
 
 ```
 
-![image-20241227112552626](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412271125665.png)
+![image-20241227112552626](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412271125665.webp)
 
 # 22
 
-![image-20241216171303534](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161713578.png)
+![image-20241216171303534](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161713578.webp)
 
 （6）
 
 
 
-![image-20241227121832621](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412271218659.png)
+![image-20241227121832621](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412271218659.webp)
 
 1位符号位； 8位阶码0~255； 23位尾数；偏置常数128
 
@@ -267,7 +267,7 @@ else return (x<<4 - x) + y>>2;// M=15
 
 答案错了
 
-![image-20241227121209298](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412271212359.png)
+![image-20241227121209298](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412271212359.webp)
 
 > 16位移码定点整数通常使用0x8000（32768）作为偏移量，将原本[-32768, +32767]的范围平移到[0x0000, 0xFFFF]区间。解码时再减去0x8000即可还原到[-32768, +32767]。
 >
@@ -298,7 +298,7 @@ else return (x<<4 - x) + y>>2;// M=15
 
 # 23
 
-![image-20241216171316461](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161713487.png)
+![image-20241216171316461](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161713487.webp)
 
 ```c
 IEEE 754; 1+8+23
@@ -328,7 +328,7 @@ IEEE 754; 1+8+23
 
 # 24
 
-![image-20241216171419823](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161714857.png)
+![image-20241216171419823](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161714857.webp)
 
 ```c
 4098 = 4096 +2 = 2^12 +2 = 00....1 0000 0000 0010 =00001002 H;
@@ -347,7 +347,7 @@ IEEE 754 : 符号位0 ， 1 0000 0000 0010 = 1.00000000001*2^12;
 
 # 28
 
-![image-20241216171432845](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161714885.png)
+![image-20241216171432845](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161714885.webp)
 
 ```c
 float x y;
@@ -381,9 +381,9 @@ i: 符号位0：  64+32+4 = 0110 0100 = 00 64 H ;
 
 # 29
 
-![image-20241227160123086](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412271601125.png)
+![image-20241227160123086](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412271601125.webp)
 
-![image-20241216171447753](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161714800.png)
+![image-20241216171447753](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161714800.webp)
 
 | **表示**   | **X**    | **x** | **Y**    | **y** | **X+Y** | **x+y** | **OF** | **SF** | **CF** | **X-Y** | **x-y** | **OF** | **SF** | **CF** |
 | ---------- | -------- | ----- | -------- | ----- | ------- | ------- | ------ | ------ | ------ | ------- | ------- | ------ | ------ | ------ |
@@ -403,11 +403,11 @@ CF：操作数视为无符号数时结果溢出。CF溢出则OF必溢出
 
 # 31
 
-![image-20241227161436799](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412271614843.png)
+![image-20241227161436799](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412271614843.webp)
 
-![image-20241216171512945](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161715996.png)
+![image-20241216171512945](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161715996.webp)
 
-![image-20241227161642229](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412271616283.png)
+![image-20241227161642229](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412271616283.webp)
 
 ```c
 int copy_array(int *array, int count){
@@ -437,7 +437,7 @@ int copy_array(int *array, int count){
 
 # 34
 
-![image-20241216171532407](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161715457.png)
+![image-20241216171532407](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161715457.webp)
 
 ```c
 ux = |x|; uy = |y|;int x, y;
@@ -453,7 +453,7 @@ x>y == -x< -y ; x = -2147483648 -x = -2147483648 ; if -x < -y , y=1; x<y 非永�
 (int) (ux-uy) == -(y-x); ux - uy结果为unsigned ->int ; -(y-x) =x-y ->int;永真;
 ```
 
-![image-20241216171542749](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161715779.png)
+![image-20241216171542749](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161715779.webp)
 
 ```c
 (x >>2 )<<2 相当于把低2位置0，对于负数或者正数，都会变小/不变； 永真;
@@ -471,7 +471,7 @@ x*~y + ux*uy == -x; => x*~y + x*y ==-x;  => x*(y+~y); -y=~y+1; y+~y=-1; 永真�
 
 # 35
 
-![image-20241216171558185](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161715241.png)
+![image-20241216171558185](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161715241.webp)
 
 ```c
 dx * dx >=0 无论是否溢出，符号位单独运算（异或），0； 永真;
@@ -486,9 +486,9 @@ dx/dx == dy/dy;if dx or dy =0  ; 非永真
 
 # 41
 
-![image-20241216171617593](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161716628.png)
+![image-20241216171617593](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161716628.webp)
 
-![image-20241216171653369](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202412161716453.png)
+![image-20241216171653369](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412161716453.webp)
 
 1
 

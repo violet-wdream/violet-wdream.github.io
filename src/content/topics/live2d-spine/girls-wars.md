@@ -23,13 +23,13 @@
 
 产品展示。质量顶中顶，动作很有创意，就是这个画风有点一般，可以给到一个顶级。
 
-![image-20251121165642111](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511211656446.png)
+![image-20251121165642111](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511211656446.webp)
 
-![image-20251121170953709](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511211709034.png)
+![image-20251121170953709](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511211709034.webp)
 
-![image-20251122204430003](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511222044157.png)
+![image-20251122204430003](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511222044157.webp)
 
-![image-20251122205349719](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511222053866.png)
+![image-20251122205349719](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511222053866.webp)
 
 ### 资源
 
@@ -45,10 +45,10 @@
 
 模拟器路径如下，游戏资源需要登录游玩下载，并不是预下载，所以Live2D不通过下载器下载就会缺。
 
-![image-20251121192051417](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511211921348.png)
+![image-20251121192051417](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511211921348.webp)
 
 ### Spine
 
 也是下载器下载的资源，Spine应该是全的，APK里面的资源和这些一致。
 
-![image-20251122202627646](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511222026763.png)
+![image-20251122202627646](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511222026763.webp)

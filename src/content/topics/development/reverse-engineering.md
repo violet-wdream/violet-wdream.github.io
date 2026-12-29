@@ -40,11 +40,11 @@
 
 MT管理器左侧功能，提取套件（Extract APK）
 
-![image-20260207140719098](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602071407245.png)
+![image-20260207140719098](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602071407245.webp)
 
-![image-20260207140736492](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602071407555.png)
+![image-20260207140736492](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602071407555.webp)
 
-![image-20260207141909677](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602071419740.png)
+![image-20260207141909677](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602071419740.webp)
 
 ### Cocos
 
@@ -83,33 +83,33 @@ Fork本体[violet-wdream/Zygisk-Il2CppDumper: Using Zygisk to dump il2cpp data a
 
 [Workflow runs · violet-wdream/Zygisk-Il2CppDumper](https://github.com/violet-wdream/Zygisk-Il2CppDumper/actions) 这个是我改过的。
 
-![image-20251112114757145](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511121147244.png)
+![image-20251112114757145](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511121147244.webp)
 
 ### 获取包名
 
 下载MT 管理器，找到左侧 提取APK 功能
 
-![image-20260630124749723](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202606301247789.png)
+![image-20260630124749723](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202606301247789.webp)
 
 找到对应app即可。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202606301248365.png" alt="image-20260630124821290"  />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202606301248365.webp" alt="image-20260630124821290"  />
 
 
 
 输入包名构建模块
 
-然后你点击这个Build，进去下载这个构建好的工件，下载后是一个压缩包（模块）。![image-20260207143753003](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602071437112.png)
+然后你点击这个Build，进去下载这个构建好的工件，下载后是一个压缩包（模块）。![image-20260207143753003](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602071437112.webp)
 
 magisk安装这个构建的模块。
 
-![image-20251112115650744](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511121156812.png)
+![image-20251112115650744](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511121156812.webp)
 
 安装完毕后，重启模拟器/设备。
 
 启动游戏，会在`/data/user/0/GamePackageName/files/`或者`/data/data/0/GamePackageName/files/`目录下生成`dump.cs`
 
-![image-20251112115318123](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511121153187.png)
+![image-20251112115318123](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202511121153187.webp)
 
 
 
@@ -121,7 +121,7 @@ magisk安装这个构建的模块。
 
 对于global-metadata.dat和libil2cpp.so都正常的情况：会生成以下这些文件，这些东西是给IDA用的。
 
-![image-20260114214423024](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601142144096.png)
+![image-20260114214423024](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601142144096.webp)
 
 如果你没有指定目录，那么就会这些生成在Il2CppDumper安装目录
 
@@ -131,7 +131,7 @@ magisk安装这个构建的模块。
 
 需要把exe路径修改成自己的
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202606301253245.png" alt="image-20260630125328194" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202606301253245.webp" alt="image-20260630125328194" style="zoom:50%;" />
 
 
 
@@ -173,7 +173,7 @@ python main.py -p "D:\Tools\IDA"
 
 成功激活后如下
 
-![image-20251111230515010](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511112305090.png)
+![image-20251111230515010](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511112305090.webp)
 
 ### 使用
 
@@ -199,7 +199,7 @@ shift + F12 查看所有string
 
    对于global-metadata.dat和libil2cpp.so都正常的情况：会生成以下这些文件
 
-   ![image-20260114214423024](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601142144096.png)
+   ![image-20260114214423024](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601142144096.webp)
 
    如果你没有指定目录，那么就会这些生成在Il2CppDumper安装目录
 
@@ -267,7 +267,7 @@ frida -U -n jp.glee.girl -l hook.js #附加注入
 
 查看模拟器adb端口
 
-![image-20251113135216351](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511131352397.png)
+![image-20251113135216351](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511131352397.webp)
 
 找到adb路径`D:\Games\Mumu\MuMuPlayer\nx_device\12.0\shell`，getprop查询CPU架构为`x86_64`
 
@@ -277,7 +277,7 @@ adb.exe shell
 getprop ro.product.cpu.abi
 ```
 
-![image-20251113135346077](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511131353104.png)
+![image-20251113135346077](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511131353104.webp)
 
 找到对应版本下载。https://github.com/frida/frida/releases/download/16.1.0/frida-server-16.1.0-android-x86_64.xz
 
@@ -291,19 +291,19 @@ getprop ro.product.cpu.abi
 adb push ...\frida /data/local/tmp 
 ```
 
-![image-20251113142748911](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511131427988.png)
+![image-20251113142748911](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511131427988.webp)
 
 打开root explorer或者任意root管理器，找到frida文件
 
-![image-20251113142910547](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511131429592.png)
+![image-20251113142910547](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511131429592.webp)
 
 再次移动frida，移动到tmp目录，因为其他目录下不能修改这个文件的权限。
 
-![image-20251113143136570](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511131431618.png)
+![image-20251113143136570](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511131431618.webp)
 
 修改文件权限为777，全部勾选即可。
 
-![image-20251113143206934](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511131432986.png)
+![image-20251113143206934](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511131432986.webp)
 
 接下来cd进这个目录，启动frida
 
@@ -331,7 +331,7 @@ cd /data/local/tmp
 
 然后如果命令行一动不动，说明模拟器frida服务成功开启了
 
-![image-20251113145652991](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511131456040.png)
+![image-20251113145652991](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511131456040.webp)
 
 ### 物理机连接frida服务
 
@@ -358,13 +358,13 @@ pip install frida==16.1.0 frida-tools==12.3.0
 frida-ps -U
 ```
 
-![image-20251113153704169](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511131537209.png)
+![image-20251113153704169](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511131537209.webp)
 
 ### hook
 
 模拟器frida服务容易掉线，如果出现了问题可以检查一下是不是frida服务掉线了。
 
-最后一个参数是包名，[获取方式在Zygisk-Il2CppDumper这个章节](#Zygisk-Il2CppDumper)，这里是目标游戏放置少女的包名。
+最后一个参数是包名，[获取方式在Zygisk-Il2CppDumper这个章节](#zygisk-il2cppdumper)，这里是目标游戏放置少女的包名。
 
 在物理机下输入以下指令，会自动启动，同时附加到进程。
 
@@ -372,7 +372,7 @@ frida-ps -U
 frida -U -f "jp.glee.girl"
 ```
 
-![image-20251113154533916](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511131545008.png)
+![image-20251113154533916](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511131545008.webp)
 
 这里就完成了Frida功能的初步验证。
 
@@ -426,7 +426,7 @@ frida -Uf jp.glee.girl -l _agent.js
 
 模拟器链接CE[如何在MuMu模拟器上使用CheatEngine_MuMu模拟器_安卓模拟器](https://mumu.163.com/help/20240731/35047_1171082.html)
 
-Unity 可以参考[哥特少女勇闯恶魔城2 Sinisistar2](#哥特少女勇闯恶魔城2 Sinisistar2 - AES - Rijindael)
+Unity 可以参考[哥特少女勇闯恶魔城2 Sinisistar2](#哥特少女勇闯恶魔城2-sinisistar2---aes---rijindael)
 
 
 
@@ -436,7 +436,7 @@ Unity 可以参考[哥特少女勇闯恶魔城2 Sinisistar2](#哥特少女勇闯
 
 [Project SEKAI 逆向 - 笔记归档 | mos9527](https://mos9527.com/posts/pjsk/archive-20240105/#1-解密-metadata)
 
-![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202606262316425.png)
+![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202606262316425.webp)
 
 ### so/dll
 
@@ -471,17 +471,17 @@ PC端
 
       会有以下特点，版本号/库文件/类型声明等，这里可以通用搜索的字符串`4.0` / `mscorlib.dll` / `Object` / `Void` …
 
-      <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202606261707743.png" alt="image-20260626170709555" style="zoom: 33%;" />
+      <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202606261707743.webp" alt="image-20260626170709555" style="zoom: 33%;" />
 
    2. 接下来寻找`MetadataCache::Initialize`，可以在`4.0` 和 `mscorlib.dll` 这两个串中间部分的某一个函数找到，数量不多，可以逐个尝试。
 
-      <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202606261739781.png" alt="image-20260626173900739" style="zoom: 50%;" />
+      <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202606261739781.webp" alt="image-20260626173900739" style="zoom: 50%;" />
 
       有趣的是这里有一个if判断部分`sub_18018D550`，恰好就是我们要找的目标，从工程角度来看，初始化函数需要返回操作是否成功，成功则后续代码执行，否则抛出异常。
 
       这个函数的特点就是会有大量的`qword`内存指针出现：
 
-      <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202606261752367.png" alt="image-20260626175209318" style="zoom: 50%;" />
+      <img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202606261752367.webp" alt="image-20260626175209318" style="zoom: 50%;" />
 
    3. 最后找`MetadataLoader::LoadMetadataFile`，谜底就在谜面上：
 
@@ -491,7 +491,7 @@ PC端
 
       因为这里不仅仅是混淆，还包裹了一层`sub_18016DDC0`，这里才是真正的`MetadataLoader::LoadMetadataFile`
       
-      ![image-20260626182115391](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202606261821453.png)
+      ![image-20260626182115391](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202606261821453.webp)
 
    查看`sub_18016DDC0`，发现 `Metadata` 以及 `ERROR: Could not open %s`
 
@@ -526,7 +526,7 @@ __int64 __fastcall sub_18016DDC0(unsigned int *YQSY){
 
 调试工具
 
-1. Frida动态dump，PC端和移动端均可使用。 [DumpMetadata.js](https://github.com/violet-wdream/.Scripts/blob/main/Frida/DumpMetadata.js)
+1. Frida动态dump，PC端和移动端均可使用。 `DumpMetadata.js`（原文件已从主分支移除）
 
 
 
@@ -563,11 +563,11 @@ __int64 __fastcall sub_18016DDC0(unsigned int *YQSY){
 
 搜索`SetAssetBundleDecryptKey`
 
-![image-20260129193440305](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601291934473.png)
+![image-20260129193440305](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601291934473.webp)
 
-![image-20260129195036875](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601291950066.png)
+![image-20260129195036875](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601291950066.webp)
 
-![image-20260129214644106](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601292146207.png)
+![image-20260129214644106](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601292146207.webp)
 
 `ResonanceRebornR` String -> Hex
 
@@ -575,7 +575,7 @@ __int64 __fastcall sub_18016DDC0(unsigned int *YQSY){
 
 得到`5265736F6E616E63655265626F726E52`
 
-![image-20260129184109816](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601291841994.png)
+![image-20260129184109816](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202601291841994.webp)
 
 
 
@@ -589,11 +589,11 @@ __int64 __fastcall sub_18016DDC0(unsigned int *YQSY){
 
 搜索`GameAOT_AOT$$Awake`发现`Game_GenerateData$$Generate`为`SetAssetBundleDecryptKey`提供了参数。
 
-![image-20260201215248183](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602012152314.png)
+![image-20260201215248183](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602012152314.webp)
 
 查看`Game_GenerateData$$Generate`定义，发现一个可疑的string
 
-![image-20260201215341782](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602012153893.png)
+![image-20260201215341782](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602012153893.webp)
 
 得到原始key，后续得知这个其实是RC4的seed
 
@@ -603,7 +603,7 @@ __int64 __fastcall sub_18016DDC0(unsigned int *YQSY){
 
 但还不是真正的结果，发现还有一层处理
 
-![image-20260201220642925](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602012206023.png)
+![image-20260201220642925](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602012206023.webp)
 
 ```python
 System_Byte_array *Game_Helper__Encrypt(System_Byte_array *pwd, System_Byte_array *data, const MethodInfo *method)
@@ -780,11 +780,11 @@ public static byte[] Generate()
 
 可以看到这里创建一个256字节的数组，明显是RC4相关的数据。接着应该是使用常量`Field_eval_p_eval_b`来初始化。
 
-![image-20260201223818094](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602012238188.png)
+![image-20260201223818094](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602012238188.webp)
 
 跳转到定义
 
-![image-20260201223949229](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602012239266.png)
+![image-20260201223949229](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602012239266.webp)
 
 到这里还是有点迷惑，并没有给出实质性的数据，只有`System_RuntimeFieldHandle_o <<800002F1h>>`这个信息，gpt说这个`800002F1h`是一个token，需要查`global-metadata.dat`得出结果。
 
@@ -913,7 +913,7 @@ return ascii.GetBytes(encrypted);
 
 其实这段是gpt反编译的，IDA反编译这一段失败了。
 
-![image-20260202201906554](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602022019664.png)
+![image-20260202201906554](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602022019664.webp)
 
 但是大致可以推测是因为il2cpp编译的时候优化了这个部分。从汇编的角度来看就只是操作寄存器了，也就是直接移动内存数据进行计算。
 
@@ -945,23 +945,23 @@ return ascii.GetBytes(tmp);
 
 SetABEncryption <- SetAssetBundleDecryptKey <- SetAssetBundleKey
 
-![image-20260212235856117](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602122358331.png)
+![image-20260212235856117](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202602122358331.webp)
 
-![image-20260213000034219](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130000264.png)
+![image-20260213000034219](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130000264.webp)
 
 dump.cs
 
-![image-20260213000114713](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130001746.png)
+![image-20260213000114713](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130001746.webp)
 
 Unity内部的虚拟路径。
 
-![image-20260213000216478](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130002542.png)
+![image-20260213000216478](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130002542.webp)
 
 点击mono后需要导入DummyDLL还原数据
 
-![image](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130016187.png)
+![image](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130016187.webp)
 
-![image-20260213000345862](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130003919.png)
+![image-20260213000345862](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130003919.webp)
 
 
 
@@ -981,7 +981,7 @@ il2cppdumper处理dll的时候最好直接使用游戏目录的`GameAssembly.dll
 
 常规导入IDA后，发现没有.text 以及其他字段，尝试复原函数名也出现了很多报错，发现dll被套壳了
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202603101102401.png" alt="image-20260310110202278" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202603101102401.webp" alt="image-20260310110202278" style="zoom:50%;" />
 
 查看`DllEntryPoint`，看不太懂，丢给llm，大致得出两个方法：
 
@@ -990,11 +990,11 @@ il2cppdumper处理dll的时候最好直接使用游戏目录的`GameAssembly.dll
 
 动态dump，通常可以绕过壳
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202603102205709.png" alt="image-20260310220537646" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202603102205709.webp" alt="image-20260310220537646" style="zoom:50%;" />
 
 `Allycs` 动态dump出了一个新的`GameAssembly.dll` 原来的体积是20M，这个新的是60M，同样导入IDA，尝试还原函数名，成功找到了 `UnityEngine_AssetBundle$$SetAssetBundleDecryptKey` 
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202603102053068.png" alt="image-20260310205351992" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202603102053068.webp" alt="image-20260310205351992" style="zoom:50%;" />
 
 查找引用，发现唯一的引用是`Z1ClientUpdater_GameUpdater__Awake`
 
@@ -1028,7 +1028,7 @@ UnityEngine_AssetBundle__SetAssetBundleDecryptKey(KeySafe, 0);
 
 但是到这里还没有结束，我测了一下还是不行。
 
-![image-20260310212813410](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202603102128463.png)
+![image-20260310212813410](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202603102128463.webp)
 
 后面发现是因为团结引擎的包结构不太一样，key倒是对了。
 
@@ -1075,7 +1075,7 @@ cocos引擎，xxtea加密
 wf-game-card
 ```
 
-![image-20260117172729244](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601171727352.png)
+![image-20260117172729244](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601171727352.webp)
 
 或者IDA里面搜索xxtea相关的函数也能找到。
 
@@ -1085,7 +1085,7 @@ wf-game-card
 AppDelegate::applicationDidFinishLaunching(void)
 ```
 
-![image-20260117173020279](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601171730416.png)
+![image-20260117173020279](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601171730416.webp)
 
 
 
@@ -1153,7 +1153,7 @@ if ( !memcmp(cocos2d::Image::initWithImageData(unsigned char const*,long)::ENCRY
 
 astc处理为正常格式后，还需要分类，
 
-![image-20260117134749840](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601171347917.png)
+![image-20260117134749840](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601171347917.webp)
 
 上面提到了很多种图片格式，这里统一处理为png格式的（spine的贴图是png的），这里只会处理astc
 
@@ -1165,7 +1165,7 @@ astc处理为正常格式后，还需要分类，
 
 根据上文找到的key，可以通过jsc反编译器[jsc解加密工具-Orange.zip - 蓝奏云](https://beisheng.lanzoui.com/iSxKhplgnch)来查看源码`index.jsc`。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601171748158.png" alt="image-20260117174828082" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601171748158.webp" alt="image-20260117174828082" style="zoom:50%;" />
 
 这里得到`index.jsc`，目前看来没什么用。推测是引擎自己使用的逻辑，有兴趣可以自行了解一下。
 
@@ -1208,13 +1208,13 @@ config.json里记载的uuid是22位的被压缩的uuid，而文件名称都是36
 
 发现还缺了挺多东西的，不知道是不是鉴权，下面这几个角色有一大半没有。
 
-![image-20260118124502024](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601181245110.png)
+![image-20260118124502024](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601181245110.webp)
 
 从头像数量来看，应该有211个的spine，config的路径里面`spines/beauty/spine/`开头的有168个，分类后实际42个。
 
 我找了一个没有的角色头像，同时也是未被分类的，计算出来的path应该是8790，而这里刚好没有。这就产生了一个疑点。
 
-![image-20260118130301744](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601181303813.png)
+![image-20260118130301744](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601181303813.webp)
 
 搜索武则天，在官网也能找到对应的立绘，但是本地只能找到小人，config里面也只有小人的相关文件，并没有立绘的。
 
@@ -1222,17 +1222,17 @@ config.json里记载的uuid是22位的被压缩的uuid，而文件名称都是36
 
 实测游戏内可以看到立绘，而且是动态的。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601181432989.png" alt="image-20260118143258827" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601181432989.webp" alt="image-20260118143258827" style="zoom:50%;" />
 
 在游戏里面切换立绘十分流畅，几乎可以肯定都是本地资源。
 
 又经过了一番探索，发现了问题的端倪，APK里的只有500MB，而游戏体积占大头的一定是资产，所以这1.69G里面肯定有资产。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601181457189.png" alt="image-20260118145735093" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601181457189.webp" alt="image-20260118145735093" style="zoom:50%;" />
 
 在`/data/data/包名/`这个路径下，remote目录
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601181458666.png" alt="image-20260118145852589" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601181458666.webp" alt="image-20260118145852589" style="zoom:50%;" />
 
 这里还有个很重要的表`cacheList.json`，一并保存下来。
 
@@ -1244,7 +1244,7 @@ config.json里记载的uuid是22位的被压缩的uuid，而文件名称都是36
 
 注意到文件的命名都不是36位的uuid，而是类似`17686595069780`的一串数字。这里`cacheList.json`就发挥作用了，这里又是一层映射关系，url -> uuid36
 
-![image-20260118153929977](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601181539097.png)
+![image-20260118153929977](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601181539097.webp)
 
 然后接下来的处理方式跟之前一致。
 
@@ -1352,7 +1352,7 @@ xxtea也魔改了，太难了。
 
 1. 依据`config.json`分类，脚本跟之前那个一样 [SortUuid36Files.py](https://github.com/violet-wdream/.Scripts/blob/main/CocosFileProcess/SortUuid36Files.py)
 2. 解密QDREAM，大部分bin是骨骼（有部分是二进制config），png 和 astc都是解密后都是astc形式，webp没有加密，用llm简化下其实也就几十行，如果直接爆破的话只需要对照astc的头就可以把三个XOR密钥轻松搞定（其实都算不上爆破，答案推导过程），前面的八卦表都可以丢了 [DecryptQdream.py](https://github.com/violet-wdream/.Scripts/blob/main/Games/OmniHeroes/DecryptQdream.py)
-3. astc → png，astcenc 这玩意有点慢，后面换个多线程的试试 [Astc2Png.py](https://github.com/violet-wdream/.Scripts/blob/main/Png/Astc2Png.py)
+3. 之前用 `astcenc` 转 PNG 有点慢。现在把 ASTC 贴图放进 `data/`，用 [Texture2Png.py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/Png/Texture2Png.py) 转换，输出在 `result/`。不同目录下的同名贴图要分批处理。
 
 
 
@@ -1392,9 +1392,9 @@ https://t.me/huangyou_A/99826
 
 虽然解决的不是很干净利索，但也算是完工了，抛砖引玉下吧。
 
-![stand_base](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130007508.png)
+![stand_base](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130007508.webp)
 
-![stand_normal](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130007494.png)
+![stand_normal](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202602130007494.webp)
 
 
 
@@ -1406,7 +1406,7 @@ https://t.me/huangyou_A/99826
 
 有DES RC2 3DES Rijindael AES这几种加密算法的信息，前面这三个都过时了，很显然应该使用的是后面这两个算法，不过也得看引用情况，说不准是混淆之类的。
 
-![image-20260204112211250](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130008574.png)
+![image-20260204112211250](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130008574.webp)
 
 这里区分一下Rijindael和AES的关系：
 
@@ -1425,7 +1425,7 @@ https://t.me/huangyou_A/99826
 
 看到输入的参数里有paddingMode，以及fLase （应该是判断是否为Last，也就是最后一块）
 
-![image-20260204205837048](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130008590.png)
+![image-20260204205837048](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130008590.webp)
 
 接下来寻找工作模式，值得一提的是，既然需要选择padding的模式，也就说明工作模式肯定是需要padding的，对应的也就是CBC、ECB、PCBC这三种，根据经验来看，默认是CBC了。
 
@@ -1454,7 +1454,7 @@ if ( paddingMode != 3 )
 
 接下来只要获取IV和Key就可以尝试破解了。搜索关键词`key`
 
-![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130010468.png)
+![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130010468.webp)
 
 发现这个keyExpansion出现的很频繁，但是找不到IV相关的定义，可能是由其他变量名替代了。
 
@@ -1520,7 +1520,7 @@ struct __declspec(align(8)) System_Security_Cryptography_RijndaelManagedTransfor
 
 其实也没有太多固定的方法，大多数时候要点运气，后来在`dump.cs`里面搜到了一个Util类
 
-![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130011739.png)
+![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130011739.webp)
 
 然后可以看下Util类的方法
 
@@ -1622,7 +1622,7 @@ LABEL_14:
 
 这里的几个数字很有趣
 
-![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130011867.png)
+![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130011867.webp)
 
 aes的数据类型一路溯源可以找到
 
@@ -1662,7 +1662,7 @@ struct __declspec(align(8)) System_Security_Cryptography_SymmetricAlgorithm_Fiel
 
  所以**Rijndael-CBC-256**
 
-![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130012584.png)
+![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130012584.webp)
 
 ```c
 aes.IV = Encoding.UTF8.GetBytes(Util.IV);
@@ -1723,7 +1723,7 @@ void Util__Update(const MethodInfo *method)
 
 查看汇编视图直接得到了这几个常量的字符值。其中两个数字和字母组成的串已经在dump.cs里面看过了。
 
-![image-20260205005153917](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130013799.png)
+![image-20260205005153917](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202602130013799.webp)
 
 可以初步得到的信息：
 
@@ -1745,7 +1745,7 @@ object应该是从这个路径`"Manager/unique"`上加载的一个文件，同�
 
 以及拼接使用的字符值偏移量20h，28h
 
-![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130014855.png)
+![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130014855.webp)
 
 可以在`dump.cs`找到Unique定义，发现这里的偏移量也是20和28，正好对应上了。
 
@@ -1781,11 +1781,11 @@ IV = x + "01127802CDEF00BC"; # x是 32-16 = 16个字符
 
 大概就是这些玩意
 
-![image-20260205170130643](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130014914.png)
+![image-20260205170130643](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130014914.webp)
 
 设置里需要打开`Display all assets`然后导入文件，不然看不到unique。
 
-![image](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130016655.png)
+![image](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130016655.webp)
 
 ---
 
@@ -1793,19 +1793,19 @@ https://live2dhub.com/t/topic/5678/7?u=twistzz
 
 这里之前没有x和y的值，因为之前选择Monobehaviour时候AS会弹出一个框让你选择assembly加载dll还原数据，之前没想太多就关了
 
-![image](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130016187.png)
+![image](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130016187.webp)
 顺利导入后就会正常显示x和y
 
-![image](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130016935.png)
+![image](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130016935.webp)
 
 或者导出原始数据查看。
 https://live2dhub.com/t/topic/5678/9?u=twistzz
 
-![image](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130019234.png)
+![image](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130019234.webp)
 
-![image](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130019971.png)
+![image](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130019971.webp)
 
-![image-20260213001806180](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130020539.png)
+![image-20260213001806180](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130020539.webp)
 
 
 
@@ -1825,7 +1825,7 @@ https://live2dhub.com/t/topic/5678/9?u=twistzz
 
 比如这里搜`01127802CDEF00BC`会显示有50个地址。（注意搜索的值类型）
 
-![image-20260205163729880](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130020581.png)
+![image-20260205163729880](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130020581.webp)
 
 然后向前添加一位，尝试0~F，发现添加0之后还是可以搜索到50多个地址，但是添加1就什么都没有，可以说明添加0是对的。
 
@@ -1833,7 +1833,7 @@ https://live2dhub.com/t/topic/5678/9?u=twistzz
 
 这里保存下前三个搜索结果，然后重新进行搜索：
 
-![image-20260205164420816](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130020790.png)
+![image-20260205164420816](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130020790.webp)
 
 发现地址确实跟假设的一样，是相邻的。不妨大胆一点，直接算一下地址，这里已经找到了1位，所以还剩15位，也就是地址偏移`0x0F`
 
@@ -1841,7 +1841,7 @@ https://live2dhub.com/t/topic/5678/9?u=twistzz
 
 手动添加一下地址`0x1CA76F26070` ，这里自动读出来了内容。
 
-![image-20260205165239219](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130020982.png)
+![image-20260205165239219](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130020982.webp)
 
 成功得到了IV`D9AB89AA56F5673001127802CDEF00BC`
 
@@ -1849,7 +1849,7 @@ https://live2dhub.com/t/topic/5678/9?u=twistzz
 
 `0x1C98502A9E0 - Ox10 = 0x1C98502A9D0`
 
-![image-20260205165803706](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602130028024.png)
+![image-20260205165803706](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602130028024.webp)
 
 虽然有点丑陋，不过好在没有烂尾。
 
@@ -1857,19 +1857,19 @@ https://live2dhub.com/t/topic/5678/9?u=twistzz
 
 CE对Unity的程序有额外支持，附加之后在顶部会额外出现一个mono选项
 
-![img](https://raw.githubusercontent.com/violet-wdream/Drawio/3b6efb63ab42c6863bc6cb869597ebfb99bae792/PNG/202602071128159.png)
+![img](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202602071128159.webp)
 
-![img](https://raw.githubusercontent.com/violet-wdream/Drawio/66532ab3842358b11fa32adc0e0b3c14d6a994ec/PNG/202602071129164.png)
+![img](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202602071129164.webp)
 
-![202602071130784.png (761×622)](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602071130784.png)
+![202602071130784.png (761×622)](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602071130784.webp)
 
 可以选择实例
 
-![202602071150927.png (1096×297)](https://raw.githubusercontent.com/violet-wdream/Drawio/2fa4da2675316f70652d885d7d0a9bffb795f4fd/PNG/202602071150927.png)
+![202602071150927.png (1096×297)](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202602071150927.webp)
 
 双击ctor，进入内存视图然后CTRL + F 搜索数值。
 
-![202602071138191.png (1618×939)](https://raw.githubusercontent.com/violet-wdream/Drawio/3c815e1ce54623d05cf4fd2d9f2eac3bfdc2c8fe/PNG/202602071138191.png)
+![202602071138191.png (1618×939)](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202602071138191.webp)
 
 
 
@@ -1981,10 +1981,10 @@ IDE为Rider
 
 `MSbuild` 选择IDE自带的17.0版本。
 
-![image-20251106203527957](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511062035072.png)
+![image-20251106203527957](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511062035072.webp)
 
 配置选择GUI，设置为`.NET8.0` 后启动。
 
-![image-20251106203928618](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511062039727.png)
+![image-20251106203928618](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511062039727.webp)
 
 ### 项目架构

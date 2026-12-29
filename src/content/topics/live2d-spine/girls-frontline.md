@@ -31,11 +31,11 @@ Steam上中文搜索下载 10G
 
 烧钱这个皮肤精髓就在姿态、神情和色彩层次的把握，不需要太多复杂的线条抑或是浓重的色彩，只是谈谈几笔之间，景与角相映成趣。最大的失败也就是角色的名字是枪械，根本记不住…
 
-![image-20251110012158498](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511100121621.png)
+![image-20251110012158498](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511100121621.webp)
 
-![image-20251130121233630](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511301212784.png)
+![image-20251130121233630](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511301212784.webp)
 
-![image-20251110011752359](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511100117590.png)
+![image-20251110011752359](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511100117590.webp)
 
 ### 路径
 

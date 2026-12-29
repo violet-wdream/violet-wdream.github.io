@@ -19,13 +19,13 @@
 
 成品展示。可以给到一个顶级。
 
-![image-20251126120822046](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511261208157.png)
+![image-20251126120822046](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511261208157.webp)
 
-![image-20251126121746070](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511261217258.png)
+![image-20251126121746070](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511261217258.webp)
 
-![image-20251126121838320](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511261218488.png)
+![image-20251126121838320](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511261218488.webp)
 
-![image-20251126122055912](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511261220059.png)
+![image-20251126122055912](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511261220059.webp)
 
 ### 资源
 
@@ -33,7 +33,7 @@
 
 [【绅士冒险】spine文件分享 - 资源 - Live2DHub](https://live2dhub.com/t/topic/4791)
 
-角色CG：链接:https://pan.baidu.com/s/1a4vL9H_eUCW4_v1xieOK1g提取码:  star
+角色CG：链接:<https://pan.baidu.com/s/1a4vL9H_eUCW4_v1xieOK1g> 提取码:  star
 
 HCG：链接:[百度网盘 请输入提取码](https://pan.baidu.com/s/1mtH-JBQaKBO-2_kSehB6xA)提取码:  star
 

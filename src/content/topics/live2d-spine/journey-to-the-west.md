@@ -21,15 +21,15 @@
 
 158003这张被和谐了，加了俩布料..直接盖在扔子part上面没法处理。
 
-![158003](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601101150600.png)
+![158003](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601101150600.webp)
 
 扫完一 蜘蛛精
 
-![154002](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601101152198.png)
+![154002](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601101152198.webp)
 
 
 
-![154003](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601101156503.png)
+![154003](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601101156503.webp)
 
 ### 资源获取
 
@@ -45,11 +45,11 @@
 
 #### 热更资源
 
-![image-20260109181507112](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601091815183.png)
+![image-20260109181507112](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601091815183.webp)
 
 注意 要手机号登录然后实名认证，然后下载剩余内容。否则后续有的角色缺失。
 
-![image-20260110003505692](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601100035904.png)
+![image-20260110003505692](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202601100035904.webp)
 
 下载完后把热更资源的bundles和APK里头的bundles合并一下。
 
@@ -65,17 +65,17 @@ Spine`assets/objects/spine/hero_live/`筛选图片和文本资产导出贴图和
 
 对任一模型路径进行查看，根据这三个动作不难判断下面这两个bytes文件就是骨架。处理后的MD5值就是名称。
 
-![image-20260109170128033](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601091701137.png)
+![image-20260109170128033](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601091701137.webp)
 
 搜索一下哈希值果然发现了文件，可以判断其他模型也一样。
 
-![image-20260109170302087](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601091703146.png)
+![image-20260109170302087](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601091703146.webp)
 
-![image-20260109170616436](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601091706859.png)
+![image-20260109170616436](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601091706859.webp)
 
 所以只需要搜索`_aniinfo`按照容器排序导出所有info文件即可。
 
-![image-20260109171039854](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601091710943.png)
+![image-20260109171039854](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601091710943.webp)
 
 热更资源同理
 
@@ -99,7 +99,7 @@ Spine`assets/objects/spine/hero_live/`筛选图片和文本资产导出贴图和
 
 破案了，要手机号登录然后实名认证，然后让你下载剩余内容。下载完所有资源后重新按照之前的思路处理就没什么问题了。
 
-![image-20260110003505692](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601100035904.png)
+![image-20260110003505692](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202601100035904.webp)
 
 模型命名的槽点也很多，1开头的基本都是角色（有两个敌人），2或者3开头的应该就是敌人。
 

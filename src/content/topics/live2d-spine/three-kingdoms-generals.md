@@ -25,11 +25,11 @@
 
 APK
 
-![image-20260206154939898](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602061549052.png)
+![image-20260206154939898](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602061549052.webp)
 
 热更，这里的assets就是上面APK的32个package，下面的patch是更新部分，看起来是一个ttf文件。
 
-![image-20260206160331924](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602061603178.png)
+![image-20260206160331924](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602061603178.webp)
 
 ### package结构
 

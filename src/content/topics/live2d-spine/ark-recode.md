@@ -19,17 +19,17 @@
 
 产品展示。经典黄二油，质量不必多说，就是3a大作有点多，也算是erolab的经典了。如果人物是透明/缺失的，需要在左侧切换皮肤，因为默认皮肤的缺的。
 
-![image-20251202214521219](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512022145425.png)
+![image-20251202214521219](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512022145425.webp)
 
-![image-20251202214432539](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512022144714.png)
+![image-20251202214432539](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512022144714.webp)
 
-![image-20251202211910359](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512022119567.png)
+![image-20251202211910359](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512022119567.webp)
 
-![image-20251202211829207](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512022118345.png)
+![image-20251202211829207](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512022118345.webp)
 
-![image-20251202211558655](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512022115824.png)
+![image-20251202211558655](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512022115824.webp)
 
-![image-20251118203314680](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511182033888.png)
+![image-20251118203314680](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511182033888.webp)
 
 ### 资源获取
 
@@ -41,7 +41,7 @@
 
 二油资源下载器（见文章开头）下载找到如下路径，就hero和cg两个包，这里下载的是热更资源。
 
-![image-20251116113445009](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511161134141.png)
+![image-20251116113445009](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511161134141.webp)
 
 erolab的有些游戏都是不会一次把热更资源全部下载完，需要你浏览内容才会下载，所以用资源清单下载更直接。
 
@@ -53,7 +53,7 @@ erolab的有些游戏都是不会一次把热更资源全部下载完，需要�
 
 APK里有一部分静态资源，不过看起来像是缺的，其余部分有待考究
 
-![image-20251202181505478](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512021815550.png)
+![image-20251202181505478](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202512021815550.webp)
 
 PC版本类似
 
@@ -69,8 +69,8 @@ PC版本类似
 
 脚本
 
-[.Scripts/ArkRecode at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/tree/main/ArkRecode)
+[ArkRecode](https://github.com/violet-wdream/.Scripts/tree/main/Games/ArkRecode)
 
 使用说明
 
-[violet-wdream/.Scripts: Personal AssetUnpack Script](https://github.com/violet-wdream/.Scripts?tab=readme-ov-file#arkrecode)
+[ArkRecode 使用说明](https://github.com/violet-wdream/.Scripts/blob/1b9923f24b5a66b596a33a841b67450220834626/README.md#arkrecode)

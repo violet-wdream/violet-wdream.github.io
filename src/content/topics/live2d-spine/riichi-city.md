@@ -19,15 +19,15 @@
 
 还行，放上战果。
 
-![image-20251108001014115](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511080010258.png)
+![image-20251108001014115](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511080010258.webp)
 
-![image-20251107235615598](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511072356762.png)
+![image-20251107235615598](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202511072356762.webp)
 
 模拟器Qoo搜索下载，总共5G左右。
 
 ### 路径
 
-![image-20251107215822594](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511072158685.png)
+![image-20251107215822594](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511072158685.webp)
 
 ### 解密
 
@@ -41,7 +41,7 @@
 
 `assets/rawres/effect/ugui/skillspine/`
 
-![image-20251107220412991](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511072204071.png)
+![image-20251107220412991](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511072204071.webp)
 
 注意到这里的skel文件是json格式的，所以导出后需要添加json后缀。
 
@@ -49,7 +49,7 @@
 
 如果显示没脸，说明你没有切换表情，默认表情是没有脸的。这默认参数设计的挺脑残…
 
-![image-20251107235014284](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511072350416.png)
+![image-20251107235014284](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511072350416.webp)
 
 
 

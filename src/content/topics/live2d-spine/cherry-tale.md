@@ -21,19 +21,19 @@
 
 如果没有脸或者缺少了部位，需要在皮肤这一栏选择一个脸/部位。
 
-![image-20251130104421862](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511301044006.png)
+![image-20251130104421862](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511301044006.webp)
 
 黑丝做的还是挺细节的，拉远了能看到摩尔纹。
 
-![image-20251130105027553](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511301050681.png)
+![image-20251130105027553](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511301050681.webp)
 
-![image-20251130105443633](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511301054752.png)
+![image-20251130105443633](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511301054752.webp)
 
-![image-20251130110929318](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511301109473.png)
+![image-20251130110929318](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511301109473.webp)
 
-![image-20251130111754652](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511301117771.png)
+![image-20251130111754652](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511301117771.webp)
 
-![image-20251130111914794](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511301119963.png)
+![image-20251130111914794](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511301119963.webp)
 
 ### 资源获取
 
@@ -43,7 +43,7 @@
 
 最后应该是这两个目录，不过都是散的文件，需要分类。
 
-![image-20251118204228362](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511182042409.png)
+![image-20251118204228362](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511182042409.webp)
 
 
 
@@ -67,7 +67,7 @@
 
 资源并不在常规的游戏目录下面，而是在appdata这里。
 
-![image-20251201121804937](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202512011218018.png)
+![image-20251201121804937](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202512011218018.webp)
 
 一直往下翻可以找到下载清单`index_save.txt`是json格式的URL列表
 

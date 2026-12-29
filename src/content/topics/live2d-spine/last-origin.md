@@ -53,7 +53,7 @@ APK里什么都没有
 
 热更资源：
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511261437352.png" alt="image-20251126143748197" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511261437352.webp" alt="image-20251126143748197" style="zoom:50%;" />
 
 2dmodel_
 

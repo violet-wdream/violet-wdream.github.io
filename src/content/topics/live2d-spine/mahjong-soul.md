@@ -19,17 +19,17 @@
 
 成品展示。人物还是比较精美的，就是动作比较单调，幅度很小，这个服饰设计和清晰度又弥补了这一点，可以给到夯
 
-![image-20251127235743939](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511272357250.png)
+![image-20251127235743939](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511272357250.webp)
 
 这张确实夯中夯，比较出圈的一张了
 
-![image-20251127235940450](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511272359619.png)
+![image-20251127235940450](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511272359619.webp)
 
-![image-20251128000126336](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511280001602.png)
+![image-20251128000126336](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511280001602.webp)
 
-![image-20251128000445747](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511280004920.png)
+![image-20251128000445747](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511280004920.webp)
 
-![image-20251128000756407](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511280007667.png)
+![image-20251128000756407](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511280007667.webp)
 
 ### 资源
 

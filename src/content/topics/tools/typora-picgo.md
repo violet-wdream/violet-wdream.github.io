@@ -47,13 +47,13 @@
 
 主页点击右上角 + ，选择 New repository，
 
-![image-20241111221232798](https://raw.githubusercontent.com/violet-wdream/Drawio/main/PNG/202411112212827.png)
+![image-20241111221232798](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411112212827.webp)
 
 
 
 名字取一个简单一点的，比如说picbed，假如你的github用户名是 xxx，记下 用户名/仓库名（xxx/picbed），配置PicGo要用。
 
-![image-20241111221420148](https://raw.githubusercontent.com/violet-wdream/Drawio/main/PNG/202411112214170.png)
+![image-20241111221420148](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411112214170.webp)
 
 
 
@@ -65,17 +65,17 @@
 
 
 
-![image-20241111221908965](https://raw.githubusercontent.com/violet-wdream/Drawio/main/PNG/202411112219984.png)
+![image-20241111221908965](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411112219984.webp)
 
 生成一个新的token，注意选择classic的token
 
-![image-20241111222222691](https://raw.githubusercontent.com/violet-wdream/Drawio/main/PNG/202411112222714.png)
+![image-20241111222222691](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411112222714.webp)
 
 
 
-![image-20241111222422614](https://raw.githubusercontent.com/violet-wdream/Drawio/main/PNG/202411112224645.png)
+![image-20241111222422614](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411112224645.webp)
 
-![image-20241111222613943](https://raw.githubusercontent.com/violet-wdream/Drawio/main/PNG/202411112226967.png)
+![image-20241111222613943](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411112226967.webp)
 
 1. note随意
 2. 保质期看你自己
@@ -99,15 +99,15 @@
 6. 自定义域名如果你上传的太慢了，可以使用 `jsdelivr`，自行查阅
 7. 确定，设定为默认图床
 
-<img src="https://raw.githubusercontent.com/violet-wdream/Drawio/main/PNG/202411112208790.png" alt="image-20241111220806754" style="zoom: 80%;" />
+<img src="https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411112208790.webp" alt="image-20241111220806754" style="zoom: 80%;" />
 
 回到上传区：
 
-![image-20241111223208704](https://raw.githubusercontent.com/violet-wdream/Drawio/main/PNG/202411112232738.png)
+![image-20241111223208704](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411112232738.webp)
 
 选择上传一个图片，如果成功。右下角会有系统提示，同时在仓库中应该可以看到，比如我刚刚上传了一个png（其他文件请无视）。
 
-![image-20241111223116423](https://raw.githubusercontent.com/violet-wdream/Drawio/main/PNG/202411112231462.png)
+![image-20241111223116423](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411112231462.webp)
 
 
 
@@ -117,7 +117,7 @@
 
 如图所示配置选项：
 
-![image-20241111223506422](https://raw.githubusercontent.com/violet-wdream/Drawio/main/PNG/202411112235467.png)
+![image-20241111223506422](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411112235467.webp)
 
 PicGo路径选择你安装的地方, 路径不要有中文。
 

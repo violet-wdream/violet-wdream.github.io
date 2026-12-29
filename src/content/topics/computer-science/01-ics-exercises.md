@@ -16,7 +16,7 @@
 
 
 
-![image-20241226225936109](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412262259137.png)
+![image-20241226225936109](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412262259137.webp)
 
 
 
@@ -24,7 +24,7 @@ CPI * MIPS *10^6 = f   ，  f频率 是一个时钟周期的倒数，表示1s可
 
 ## 2
 
-![image-20240923171722083](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202501021140206.png)
+![image-20240923171722083](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202501021140206.webp)
 
 
 
@@ -43,7 +43,7 @@ CPI * MIPS *10^6 = f   ，  f频率 是一个时钟周期的倒数，表示1s可
 
 ## 6
 
-![image-20240923171740154](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412262223054.png)
+![image-20240923171740154](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412262223054.webp)
 
 1
 
@@ -75,7 +75,7 @@ M2: T:1/1.2G = 5/6 ns; CPI-P1 = (5s/(5/6ns))/1.5*10^8 = 40
 
 ## 7
 
-![image-20240923171802720](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412262223590.png)
+![image-20240923171802720](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412262223590.webp)
 
 (10\*6)\*MIPS \* CPI = f
 
@@ -101,7 +101,7 @@ M1 更快; 每条指令平均快0.13(ns)
 
 ## 8
 
-![image-20241226213623084](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412262136113.png)
+![image-20241226213623084](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412262136113.webp)
 
 ```c
 f1 = 1.25G ; f2 = 5/6 G;  设有N个指令
@@ -116,7 +116,7 @@ M1快 每条指令平均快0.8ns
 
 ## 10
 
-![image-20241226222315083](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412262223120.png)
+![image-20241226222315083](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412262223120.webp)
 
 ```c
 S1: 10 ;
@@ -137,7 +137,7 @@ S2: 26/ 500M ;
 
 ## 11
 
-![image-20241226213633214](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202412262136241.png)
+![image-20241226213633214](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202412262136241.webp)
 
 ```c
 f =1.2G;

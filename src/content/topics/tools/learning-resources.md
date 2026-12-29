@@ -23,7 +23,7 @@ https://pan.quark.cn/s/ddae2bc0623e 提取码：tp4i
 
 shadps4简易更新到最新版
 
-![image-20250319091745440](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202503190917530.png)
+![image-20250319091745440](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202503190917530.webp)
 
 ## 塞尔达传说旷野之息 cemu模拟器
 
@@ -85,13 +85,13 @@ PS PR AE AI  …
 
 资源贴：[嬴政天下 Adobe全家桶 2020.2021.2022.2023.2024.2025大师版](https://www.mefcl.com/adobe.html)
 
-[夸克网盘分享](https://pan.quark.cn/s/06e57534e18f#/list/share/6bbfa3c85bb24e3298e33825a6aeff9c-71/aa27ffeccd24436c9948fbcc8d591ff6-2025 Win x64 SP版/8629720f32004a67ad6eb44db1f6c1ba-2024年12月版/216e4316c6fc4042b349f1c0d2393fd3-一键安装激活/b761931f6e134b06860816e5f50bf6c1-单文件（易和谐）)
+[夸克网盘分享](https://pan.quark.cn/s/06e57534e18f#/list/share/6bbfa3c85bb24e3298e33825a6aeff9c-71/aa27ffeccd24436c9948fbcc8d591ff6-2025%20Win%20x64%20SP版/8629720f32004a67ad6eb44db1f6c1ba-2024年12月版/216e4316c6fc4042b349f1c0d2393fd3-一键安装激活/b761931f6e134b06860816e5f50bf6c1-单文件（易和谐）)
 
 AE插件红巨星：[AE/PR插件：Red Giant Trapcode Suite 18.1.0_红巨星粒子特效套装（Win&Mac](https://jpsmile.com/red-giant-trapcode-suite-18/)
 
 
 
-![image-20250423125639247](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202504231256285.png)
+![image-20250423125639247](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202504231256285.webp)
 
 提示你去shop offers
 
@@ -156,7 +156,7 @@ end_year = args.end_date or (now.year + 10)
 python main.py -p "D:\Tools\IDA"
 ```
 
-![image-20251111230515010](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511112305090.png)
+![image-20251111230515010](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511112305090.webp)
 
 
 

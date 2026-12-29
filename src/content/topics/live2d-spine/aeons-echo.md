@@ -25,11 +25,11 @@ https://mega.nz/file/MkZUBALT#jgTBp_KAqVKzY7kPN7LuSuybv3P-RQgxFiqxRR8YEkI
 
 产品展示，3a大作有点多，质量一般，cg是好几个spine拆分组合的。
 
-![image-20251120151106903](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511201511044.png)
+![image-20251120151106903](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511201511044.webp)
 
-![image-20251120145841001](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511201458254.png)
+![image-20251120145841001](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511201458254.webp)
 
-![image-20251120150207841](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511201502013.png)
+![image-20251120150207841](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511201502013.webp)
 
 
 

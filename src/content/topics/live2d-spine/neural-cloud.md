@@ -21,9 +21,9 @@
 
 成果展示，可惜了这么好皮肤啊，可以给到一个夯
 
-![image-20251110152426077](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511101524353.png)
+![image-20251110152426077](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511101524353.webp)
 
-![image-20251110115529578](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511101155913.png)
+![image-20251110115529578](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511101155913.webp)
 
 [《云图计划》-少前系列Roguelike策略手游](https://42lab.sunborngame.com/)
 
@@ -37,7 +37,7 @@ byd 有 22 个包要下载，10G。
 
 找到这个路径，然后一直往下面翻，当你能看到z开头的目录时，说明Live2D的资源已经下齐了，剩下的资源不用下了。因为我之前之下了一个包，然后只有n开头的目录，我猜测是顺序下载的。
 
-![image-20251110105312996](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511101053093.png)
+![image-20251110105312996](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511101053093.webp)
 
 
 

@@ -21,11 +21,11 @@
 
 成品展示。基本上都是立绘，spine都不是，而且分辨率也不是很高，令人失望
 
-![image-20251129174525788](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511291745981.png)
+![image-20251129174525788](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511291745981.webp)
 
-![image-20251129175516474](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511291755691.png)
+![image-20251129175516474](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511291755691.webp)
 
-![image-20251129175041832](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511291750045.png)
+![image-20251129175041832](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511291750045.webp)
 
 
 
@@ -39,7 +39,7 @@ APK里面什么都没有
 
 热更资源路径，文件数量很多，需要加载一会。
 
-![image-20251129154232808](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511291542931.png)
+![image-20251129154232808](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511291542931.webp)
 
 ### 导出
 

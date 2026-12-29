@@ -17,9 +17,9 @@
 
 ---
 
-![image-20260214004413769](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602140044073.png)
+![image-20260214004413769](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602140044073.webp)
 
-![image-20260214004604893](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602140046073.png)
+![image-20260214004604893](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602140046073.webp)
 
 文件乱七八糟的，同时部分spine是自定义格式的，把动作和基础骨骼分离开了，而其他部分则是可以正常播放的。
 
@@ -27,7 +27,7 @@
 
 APK
 
-![image-20260213115639385](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602131156576.png)
+![image-20260213115639385](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602131156576.webp)
 
 1. ab文件
 2. spineanimations目录下都是.spineani文件，也就是自定义spine中被分离开的动作。
@@ -38,7 +38,7 @@ Update
 
 结构与APK完全一致。
 
-![image-20260213115812899](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602131158948.png)
+![image-20260213115812899](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602131158948.webp)
 
 1. ab文件
 2. assets目录下找到spineanimations
@@ -68,9 +68,9 @@ Update
 
 然后再把之前的`spineanimations`的所有.spineani文件也放到这个混合目录RES下。这样skel atlas png spineani 都在同一个目录RES之下。
 
-[DelFileSuf(.txt .bytes .asset .prefab).bat](https://github.com/violet-wdream/.Scripts/blob/main/DelFileSuf(.txt .bytes .asset .prefab).bat)
+用 [ReplaceFilesExt.py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/FileOperation/ReplaceFilesExt.py) 批量去掉后缀。把 `INPUT_PATH` 指向 `RES`，保持 `DstEXT=""`，依次把 `SrcEXT` 设为 `.txt`、`.bytes`、`.asset`、`.prefab`，分四次处理。
 
-批量去除文件后缀` asset prefab txt bytes`
+每次先用 `DRY_RUN=True` 预览，确认后改为 `False`。重名时脚本会删除较小的文件，大小相同则删除源文件。
 
 #### Live2d
 
@@ -102,12 +102,10 @@ Spine_Animation__Deserialize
 
 手动改为`5FAFFFFF`，应该是多了一个F
 
-![image-20260214005123535](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202602140051574.png)
+![image-20260214005123535](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202602140051574.webp)
 
 
 
 ### 分类
 
-[SortAtlas&Skel&png(Any).py](https://github.com/violet-wdream/.Scripts/blob/main/SpineFileProcess/Sort/SortAtlas%26Skel%26png(Any).py)
-
-把同一个spine的skel/json png atlas 放在同名目录下。
+把 [sort_spine_by_name.py](https://github.com/violet-wdream/.Scripts/blob/main/SpineFileProcess/Sort/sort_spine_by_name.py) 的 `INPUT_PATH` 设为 `RES`。脚本会把同一个模型的 `.atlas`、同名的 `.skel` 或 `.json` 和图集引用的 PNG 放进同名目录。遇到缺失文件或重名 PNG 时会跳过整组。

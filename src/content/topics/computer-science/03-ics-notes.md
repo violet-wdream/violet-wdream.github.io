@@ -27,7 +27,7 @@
 
 
 
-![image-20241130160838082](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411301608162.png)
+![image-20241130160838082](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411301608162.webp)
 
 > - **%eax**：累加寄存器，用于算术运算和函数返回值result。 acc / res 
 >
@@ -133,7 +133,7 @@
     movl %esp, %ebp  ; 将 %esp 的值复制到 %ebp
     ```
 
-![image-20241130140945791](https://raw.githubusercontent.com/violet-wdream/Picbed2/main/202411301409837.png)
+![image-20241130140945791](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411301409837.webp)
 
 ### x86-32标志寄存器（EFLAGS）介绍
 
@@ -182,7 +182,7 @@ jb  label    # 无符号小于时跳转 (CF=1)
 
 ## 高级语言转换成机械代码的过程
 
-![image-20241130153429762](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411301534826.png)
+![image-20241130153429762](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411301534826.webp)
 
 1. 预处理：在高级语言源程序.c中插入include和define宏   .i
 2. 编译：预处理后的源程序文件.i 编译成相应的汇编程序  .s
@@ -300,17 +300,17 @@ leal (%eax,%ebx,4), %ecx  # ecx = eax + ebx*4
 
 
 
-![image-20241129171129293](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411291711394.png)
+![image-20241129171129293](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411291711394.webp)
 
 1. 从右到左读取参数
 2. esp指向栈顶（返回地址），而不是esp指向了返回地址
 3. 进入函数前，会先把参数压入栈中，再保存ebp
 
-![image-20241129172515945](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411291725982.png)
+![image-20241129172515945](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411291725982.webp)
 
-![image-20241129172603170](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411291726214.png)
+![image-20241129172603170](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411291726214.webp)
 
-![image-20241129173138666](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411291731721.png)
+![image-20241129173138666](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411291731721.webp)
 
 1. caller结束后，返回P。变量a  y作为临时变量被销毁，P中没有变量接收y，故无法返回y
 
@@ -318,7 +318,7 @@ leal (%eax,%ebx,4), %ecx  # ecx = eax + ebx*4
 
 ## 递归调用
 
-![image-20241129174628161](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411291746206.png)
+![image-20241129174628161](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411291746206.webp)
 
 
 
@@ -367,13 +367,13 @@ movb - 移动8位数据
 
 ## a+b
 
-![image-20241128222935955](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202411282229014.png)
+![image-20241128222935955](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411282229014.webp)
 
 
 
 movl 表示mov一个long32bit
 
-![image-20241130141020619](https://raw.githubusercontent.com/violet-wdream/Picbed2/main/202411301410672.png)
+![image-20241130141020619](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411301410672.webp)
 
 
 
@@ -589,7 +589,7 @@ movl -4(%ebp), %eax    # 再次加载到eax用于返回
 
 
 
-![image-20241130141049853](https://raw.githubusercontent.com/violet-wdream/Picbed2/main/202411301410914.png)
+![image-20241130141049853](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411301410914.webp)
 
 1. 如果a-10 大于7 ，返回a；   ja ： jump  if above  unsigned cmp
 2. 否则，跳转至 4*eax +.L8  ,4字节对齐eax 为偏移量，.L8为基址 
@@ -699,9 +699,9 @@ leal (%eax,%ebx), %ecx ;ecx = eax + ebx ， 不访存，通过特别的方法完
 
 ## 数组计算地址
 
-![image-20241130141108600](https://raw.githubusercontent.com/violet-wdream/Picbed2/main/202411301411659.png)
+![image-20241130141108600](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411301411659.webp)
 
-![image-20241130141122437](https://raw.githubusercontent.com/violet-wdream/Picbed2/main/202411301411480.png)
+![image-20241130141122437](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411301411480.webp)
 
 
 
@@ -732,7 +732,7 @@ struct Example {
 - int只要求4字节对齐
 - 所以padding长度不同
 
-![image-20241130141144431](https://raw.githubusercontent.com/violet-wdream/Picbed2/main/202411301411477.png)
+![image-20241130141144431](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411301411477.webp)
 
 1. edx 默认存放了buf[0]的地址，作为基址，或者用buf 指针头作为基址
 
@@ -740,7 +740,7 @@ struct Example {
 
 ### 初始化
 
-![image-20241130141216663](https://raw.githubusercontent.com/violet-wdream/Picbed2/main/202411301412723.png)
+![image-20241130141216663](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411301412723.webp)
 
 
 
@@ -752,7 +752,7 @@ leal -8(%ebp), %edx
 
 ### 数组与指针
 
-![image-20241130141231473](https://raw.githubusercontent.com/violet-wdream/Picbed2/main/202411301412535.png)
+![image-20241130141231473](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411301412535.webp)
 
 `*(&A[0]+i-1)`==>`A[i-1]`
 
@@ -783,7 +783,7 @@ p = a+1 , *p = 2
 
 
 
-![image-20241130150649752](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411301506819.png)
+![image-20241130150649752](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411301506819.webp)
 
   ```assembly
   movl pn(,%ecx,4), %edx
@@ -810,7 +810,7 @@ short short short short   # 每个short 2字节
 
 
 
-![image-20241130152647549](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411301526614.png)
+![image-20241130152647549](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411301526614.webp)
 
 
 
@@ -818,13 +818,13 @@ short short short short   # 每个short 2字节
 struct cont_info x={“0000000”, “ZhangS”, 210022, “273 long street, High Building #3015”, “12345678”}；
 ```
 
-![image-20241130154259658](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411301542741.png)
+![image-20241130154259658](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411301542741.webp)
 
 
 
 ## Union
 
-![image-20241130154416500](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411301544579.png)
+![image-20241130154416500](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411301544579.webp)
 
 ```c
 union Data {
@@ -840,7 +840,7 @@ enum Color {
 };//固定大小（通常4字节）
 ```
 
-![image-20241130155215063](https://cdn.jsdelivr.net/gh/violet-wdream/Picbed2/202411301552140.png)
+![image-20241130155215063](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202411301552140.webp)
 
 ```c
 int main() {
@@ -968,7 +968,7 @@ int main() {
 
 
 
-![image-20241130141247927](https://raw.githubusercontent.com/violet-wdream/Picbed2/main/202411301412989.png)
+![image-20241130141247927](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411301412989.webp)
 
 ### 注意事项
 
@@ -1014,7 +1014,7 @@ a[2] = 1073741824;  // i = 2 时
 
 ## 逆向工程（汇编翻译成高级语言）
 
-![image-20241130141316342](https://raw.githubusercontent.com/violet-wdream/Picbed2/main/202411301413396.png)
+![image-20241130141316342](https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202411301413396.webp)
 
 1. `i = 0`
 2. `i != 32`

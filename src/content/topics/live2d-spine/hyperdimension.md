@@ -31,7 +31,7 @@ size_t __fastcall gamedc(const void *src, size_t n, __int128 *a3, size_t *a4)
 
 其中hotRes下的`protector.dat ` 解密后 大小会变成7MB
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202603011719702.png" alt="image-20260301171934509" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202603011719702.webp" alt="image-20260301171934509" style="zoom:50%;" />
 
 其中的内容为以下格式 `物理文件名 相对路径/虚拟文件名`，也就是文件名的还原表。
 

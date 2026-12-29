@@ -32,11 +32,11 @@
 
 前几个文件没什么规律直接跳过了，但是后面找到了下面这个。`IDAT`是png的数据块，但是这里头部字节并不是预期的`\x89PNG`，应该是被加密过了。
 
-![image-20260707142615570](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202607071426640.png)
+![image-20260707142615570](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202607071426640.webp)
 
 如果不是巧合，在文件的尾部应该还能找到`IEND`，实际上也确实如此。
 
-![image-20260707143032943](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202607071430991.png)
+![image-20260707143032943](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202607071430991.webp)
 
 所以接下来先对文件进行解密，再考虑后续的分类问题。
 
@@ -126,15 +126,15 @@ mlist经过了zlib压缩，同时头部4B是解压后大小（LE读取u32，2505
 
 游戏目录下，还有个`localfile.db`，是一个标准的sqlite数据库，用Datagrip打开
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202607022028610.png" alt="image-20260702202847394" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202607022028610.webp" alt="image-20260702202847394" style="zoom:50%;" />
 
-![image-20260702182813243](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202607021828318.png)
+![image-20260702182813243](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202607021828318.webp)
 
 
 
 对比一下可以得到`mlist`的结构是
 
-![image-20260702184104990](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202607021841078.png)
+![image-20260702184104990](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202607021841078.webp)
 
 ```
 (number) filename CRC size (version)
@@ -142,7 +142,7 @@ mlist经过了zlib压缩，同时头部4B是解压后大小（LE读取u32，2505
 
 同时注意到还有一些名称带有`upd`的pak
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202607071522270.png" alt="image-20260707152201089" style="zoom: 50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202607071522270.webp" alt="image-20260707152201089" style="zoom: 50%;" />
 
 
 
@@ -182,7 +182,7 @@ https://resdy.jzyx.com/v8/2026070302/mlist
 
 `ff46fd2c5a406d1c00e758663a37c251` 是一个多块zlib压缩拼接的数据块（每个块都是zlib头）。可以单独拆分解压，但是解压后内容未知。
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202607062312388.png" alt="image-20260706231206159" style="zoom: 80%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202607062312388.webp" alt="image-20260706231206159" style="zoom: 80%;" />
 
 
 

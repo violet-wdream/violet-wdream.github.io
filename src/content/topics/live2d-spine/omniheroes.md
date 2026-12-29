@@ -21,4 +21,4 @@
 
 1. 依据`config.json`分类，脚本跟之前那个一样 [SortUuid36Files.py](https://github.com/violet-wdream/.Scripts/blob/main/CocosFileProcess/SortUuid36Files.py)
 
-3. astc → png，astcenc 这玩意有点慢，后面换个多线程的试试 [Astc2Png.py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/Png/Astc2Png.py)
+3. 之前用 `astcenc` 转 PNG 有点慢。现在把 ASTC 贴图放进 `data/`，用 [Texture2Png.py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/Png/Texture2Png.py) 转换，输出在 `result/`。不同目录下的同名贴图要分批处理。

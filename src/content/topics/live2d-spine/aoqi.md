@@ -22,31 +22,31 @@
 
 这个应该是新出的皮肤，7060
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601301954592.png" alt="image-20260130195235868" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601301954592.webp" alt="image-20260130195235868" style="zoom:50%;" />
 
 时间过的真快😩，十年老兵，难凉热血
 
-![image-20260130170114763](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601301701900.png)
+![image-20260130170114763](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601301701900.webp)
 
 现在已经变成邵g传说了。碍于这个web端的性能，分辨率属实可惜，不过也有可能是webp的问题，但是我比对了一下png和webp的两个版本，几乎看不出任何区别。
 
 7114
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601301954873.png" alt="image-20260130195414677" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601301954873.webp" alt="image-20260130195414677" style="zoom:50%;" />
 
 这不是我们碧蓝航线的圣路易斯吗，下次记得标明出处🥵
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601301958750.png" alt="image-20260130195829531" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601301958750.webp" alt="image-20260130195829531" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601302000002.png" alt="image-20260130200039830" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601302000002.webp" alt="image-20260130200039830" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601301950614.png" alt="image-20260130195034338" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601301950614.webp" alt="image-20260130195034338" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601301951710.png" alt="image-20260130195105517" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601301951710.webp" alt="image-20260130195105517" style="zoom:50%;" />
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601302005769.png" alt="image-20260130200503560" style="zoom:50%;" />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601302005769.webp" alt="image-20260130200503560" style="zoom:50%;" />
 
-![image-20260130220749205](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202601302207356.png)
+![image-20260130220749205](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202601302207356.webp)
 
 万物起源
 
@@ -58,9 +58,9 @@
 
 参考[网页动画应该如何提取呢（已解决） - 讨论 - Live2DHub](https://live2dhub.com/t/topic/4008/2)
 
-现在只获取到了90kb版本https://aoqi.100bt.com/h5/version.json，没什么用
+现在只获取到了90kb版本 <https://aoqi.100bt.com/h5/version.json>，没什么用
 
-之前有3621kb的，来自隔壁。[GamesArchive/AoQiChuanShuo/File/version~202510101760026048.json at main · violet-wdream/GamesArchive](https://github.com/violet-wdream/GamesArchive/blob/main/AoQiChuanShuo/File/version~202510101760026048.json)
+之前有3621kb的，来自隔壁。[version~202510101760026048.json](https://github.com/violet-wdream/GamesArchive/blob/6b85aa890eb4e4eb50b3ec612743c2897689e0d3/AoQiChuanShuo/File/version~202510101760026048.json)
 
 **根据batman提供的信息，目标变得很明确了。**
 
@@ -113,7 +113,7 @@ aria2c -i output.txt -d output
 
 或者
 
-[DownLoader](https://github.com/violet-wdream/.Scripts/blob/main/DownLoad/UrlsDownLoader.py)
+[DownLoader](https://github.com/violet-wdream/.Scripts/blob/main/Utils/DownLoad/UrlsDownLoader.py)
 
 ### 解压mix文件
 

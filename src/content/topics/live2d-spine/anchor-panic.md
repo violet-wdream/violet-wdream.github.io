@@ -27,9 +27,9 @@ mumu模拟器下载的是过时的版本，然后会跳转到TapTap下载。。�
 
 有一部分的立绘还是挺可以的，比较符合审美。另一部分就比较潦草了。
 
-![image-20251107184257398](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511071842622.png)
+![image-20251107184257398](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511071842622.webp)
 
-![image-20251107172909000](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511071729189.png)
+![image-20251107172909000](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511071729189.webp)
 
 ### Spine路径
 
@@ -41,13 +41,13 @@ mumu模拟器下载的是过时的版本，然后会跳转到TapTap下载。。�
 
 在这个路径，排序一下找到spine关键字就能找到目标文件。
 
-![image-20251101120204610](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511011202758.png)
+![image-20251101120204610](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511011202758.webp)
 
 #### 热更新资源（后续可能会更新）
 
 后续游戏的新角色应该会放在这里。
 
-![image-20251101110306391](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511011103461.png)
+![image-20251101110306391](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511011103461.webp)
 
 这个路径下的文件就是资源文件。
 
@@ -55,7 +55,7 @@ mumu模拟器下载的是过时的版本，然后会跳转到TapTap下载。。�
 
 搜索`spine`得到目标文件
 
-![image-20251101110330618](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511011103672.png)
+![image-20251101110330618](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511011103672.webp)
 
 #### 合并资源
 
@@ -71,16 +71,14 @@ mumu模拟器下载的是过时的版本，然后会跳转到TapTap下载。。�
 
 过滤选择`TextAsset` `Texture2D`导出
 
-把所有文件的`.asset` `.prefab`后缀都删除
+用 [ReplaceFilesExt.py](https://github.com/violet-wdream/.Scripts/blob/main/Utils/FileOperation/ReplaceFilesExt.py) 分两次去掉后缀。把 `INPUT_PATH` 指向导出目录，保持 `DstEXT=""`，先设 `SrcEXT=".prefab"`，再换成 `SrcEXT=".asset"`。
 
-[.Scripts/DelFileSuf(.prefab).bat at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/DelFileSuf(.prefab).bat)
+每次先用 `DRY_RUN=True` 预览，确认后改为 `False`。[文件重名时](https://github.com/violet-wdream/.Scripts/blob/main/Utils/FileOperation/ReplaceFilesExt.py#L33-L47)会删除较小的文件，大小相同则删除源文件。
 
-[.Scripts/DelFileSuf(.asset).bat at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/DelFileSuf(.asset).bat)
+剩下没有后缀的是 JSON 格式的骨骼文件，给它们补上 `.json` 后缀。
 
-后无后缀的文件就是骨骼文件，不过是json格式的，所以需要添加`.json`后缀
+[AddFileSuf(.json).py](https://github.com/violet-wdream/.Scripts/blob/831725bc3a949a9ac72548172912caadc5e0a3c4/AddFileSuf%28.json%29.py)
 
-[.Scripts/AddFileSuf(.json).py at main · violet-wdream/.Scripts](https://github.com/violet-wdream/.Scripts/blob/main/AddFileSuf(.json).py)
+![image-20251101111157476](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511011111857.webp)
 
-![image-20251101111157476](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511011111857.png)
-
-![image-20251101112701301](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202511011127595.png)
+![image-20251101112701301](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202511011127595.webp)

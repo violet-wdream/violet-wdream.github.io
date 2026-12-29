@@ -17,7 +17,7 @@
 [【Unity教程】从0编程制作类银河恶魔城游戏_哔哩哔哩_bilibili](https://www.bilibili.com/video/BV1cM4y1p7RF?spm_id_from=333.788.videopod.episodes&vd_source=cc62639f8cba7649c1be3fdeff181bb1)
 
 # 1.状态机StateMachine
-![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202501252132735.png)
+![img](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202501252132735.webp)
 
 - Player.cs
 
@@ -129,13 +129,13 @@ public class PlayerState   //不继承MonoBehaviour，通过Update()方法来实
 
 - PlayerIdleState  PlayerMoveState  继承PlayerState，采用快速操作生成构造以及重写
 
-![alt text](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202501252132442.png)
+![alt text](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202501252132442.webp)
 
 
 
-![alt text](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202501252132731.png)
+![alt text](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202501252132731.webp)
 
-![alt text](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202501252133020.png)
+![alt text](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202501252133020.webp)
 
 
 
@@ -384,7 +384,7 @@ public class PlayerMoveState : PlayerState
 
 - 双击JumpFall 进入, 去掉勾选Automate Thresholds, 添加Motion Field  :  playerJump, playerFall 
 
-![alt text](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202501252134549.png)
+![alt text](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202501252134549.webp)
 
 
 

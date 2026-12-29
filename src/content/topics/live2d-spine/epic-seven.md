@@ -24,7 +24,7 @@
 
 国服有和谐，自行反和谐[第七史诗和谐方法_第七史诗](https://www.bilibili.com/video/BV15RauzJE6J/?spm_id_from=333.337.search-card.all.click&vd_source=cc62639f8cba7649c1be3fdeff181bb1)
 
-国际服[[Download\] Epic Seven | Global - QooApp Game Store](https://apps.qqaoop.com/en/app/6830)
+国际服[Epic Seven | Global - QooApp Game Store](https://apps.qoo-app.com/en/app/6830)
 
 APK很小，应该没什么资源
 
@@ -97,9 +97,9 @@ npc 1332 1370 1383
 
 c 1153_s01
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202603201406811.png" alt="image-20260320140615487"  />
+<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202603201406811.webp" alt="image-20260320140615487"  />
 
-![image-20260320141700111](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202603201417279.png)
+![image-20260320141700111](https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/WEBP/202603201417279.webp)
 
 ```c
 lz4::uncompress
@@ -143,4 +143,4 @@ http://dqssupdate.zlongame.com/DQSS/online/update/res_1376/_res2_1373_9d7dfe3100
 http://dqssupdate.zlongame.com/DQSS/online/update/text_1373/_text_zhs_1373_b64db5582537bd768a6880b0c7cf8522.pcarch
 ```
 
-<img src="https://cdn.jsdelivr.net/gh/violet-wdream/Drawio/PNG/202603021213283.png" alt="image-20260302121335189" style="zoom:50%;" />
+<img src="https://raw.githubusercontent.com/violet-wdream/Drawio/main/WEBP/202603021213283.webp" alt="image-20260302121335189" style="zoom:50%;" />
