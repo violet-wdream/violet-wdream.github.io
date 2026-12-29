@@ -13,6 +13,7 @@ class HomeGallery extends HTMLElement {
     const counter = this.querySelector<HTMLElement>('[data-current]');
     const play = this.querySelector<HTMLButtonElement>('[data-play]')!;
     const stage = this.querySelector<HTMLElement>('.home-stage')!;
+    const loader = this.querySelector<HTMLElement>('.home-model-loading')!;
     const container = this.querySelector<HTMLElement>('.home-renderer')!;
     const options = { container, assetBaseUrl: this.dataset.assetBase };
     const home = document.querySelector('home-overview')!;
@@ -24,13 +25,12 @@ class HomeGallery extends HTMLElement {
     let failed = false;
     let player: Live2DPlayer | SpinePlayer | undefined;
     let generation = 0;
-    let loading = false;
     let timer: number | undefined;
 
     function release() {
       clearTimeout(timer);
       generation++;
-      loading = false;
+      loader.hidden = true;
       stage.classList.remove('is-live');
       player?.destroy();
       player = undefined;
@@ -44,7 +44,7 @@ class HomeGallery extends HTMLElement {
 
     // A late import / texture completion must never replace a newer selection.
     async function load() {
-      loading = true;
+      loader.hidden = false;
       const token = ++generation;
       const { engine, index, scale, offsetY } = slides[current].dataset;
       try {
@@ -67,7 +67,7 @@ class HomeGallery extends HTMLElement {
         const info = await player.loadModel(Number(index));
         if (token !== generation) return;
         if (!info) throw new Error('Preview unavailable');
-        loading = false;
+        loader.hidden = true;
         stage.classList.add('is-live');
       } catch {
         if (token !== generation) return;
@@ -86,14 +86,14 @@ class HomeGallery extends HTMLElement {
       clearTimeout(timer);
       if (widget) return release();
       if (!visible || document.hidden || paused || failed) {
-        if (loading) return release();
+        if (!loader.hidden) return release();
         player?.setActive(false);
         if (player && (!visible || document.hidden)) timer = window.setTimeout(release, 10000);
         return;
       }
       if (player) player.setActive(true);
       // Skip intermediate slides on a rapid sequence of clicks.
-      else if (!loading) timer = window.setTimeout(load, 120);
+      else if (loader.hidden) timer = window.setTimeout(load, 120);
     }
 
     function select(index: number) {

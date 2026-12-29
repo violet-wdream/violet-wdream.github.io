@@ -3,6 +3,7 @@ import { modelCatalog } from '../../scripts/model-catalog';
 import { SITE, homeSection, type HomeSettings } from '../../config';
 import icons from '../../data/model-icons.json';
 import Icon from '../acg/Icon.astro';
+import ModelLoadingIcon from '../ModelLoadingIcon.astro';
 
 const { href, action } = homeSection('gallery');
 const { groups, picks }: HomeSettings['gallery'] = SITE.home.gallery;
@@ -56,11 +57,14 @@ const slides = picks.flatMap(pick => {
         </button>
       </div>
     </div>
-    <div class="home-stage" aria-hidden="true">
+    <div class="home-stage">
       {slides.map(({ thumb }, i) => (
         <img src={'/model-icons/thumbs/' + thumb} alt="" loading="lazy" decoding="async" hidden={i !== 0} />
       ))}
-      <div class="home-renderer"></div>
+      <div class="home-renderer" aria-hidden="true"></div>
+      <div class="home-model-loading cut cut-frame" role="status" hidden>
+        <ModelLoadingIcon />模型加载中
+      </div>
     </div>
   </home-gallery>
 ) : <a class="btn" href={href}>{action} ↗</a>}
