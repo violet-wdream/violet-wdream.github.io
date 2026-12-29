@@ -12,10 +12,10 @@ const missing = new Set();
 let posts = 0;
 for (const page of fs.readdirSync('dist', { recursive: true })) {
   const route = page.split(path.sep).join('/');
-  if (!/^(?:\d{4}\/\d{2}|archive\/live2d-spine)\/.+\/index\.html$/.test(route)) continue;
+  if (!/^(?:\d{4}\/\d{2}|archive)\/.+\/index\.html$/.test(route)) continue;
   const tree = fromHtml(fs.readFileSync(path.join('dist', page)));
   visit(tree, 'element', prose => {
-    if (!['post-prose', 'study-prose'].includes(prose.properties.id)) return;
+    if (!['post-prose', 'study-prose', 'topic-intro'].includes(prose.properties.id)) return;
     posts++;
     visit(prose, { type: 'element', tagName: 'img' }, ({ properties: { src } }) => {
       if (/^https:\/\//i.test(src) && !sizes[src]) missing.add(src);

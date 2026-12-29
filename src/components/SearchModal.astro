@@ -190,11 +190,11 @@
       if (studyRequest || !input.value.trim()) return;
       studyRequest = fetch('/studies.json').then(async res => {
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        const studies: { title: string; url: string; names: string; tags: string[] }[] = await res.json();
-        studyIndex = studies.map(({ title, url, names, tags }) => ({
-          item: { title, url, tags, date: '资源解包', excerpt: names, content: names },
+        const studies: { title: string; url: string; names: string; tags: string[]; topic?: string }[] = await res.json();
+        studyIndex = studies.map(({ title, url, names, tags, topic }) => ({
+          item: { title, url, tags, date: topic ?? '资源解包', excerpt: names, content: names },
           title: title.toLowerCase(),
-          tags: tags.join(' ').toLowerCase(),
+          tags: [topic, ...tags].join(' ').toLowerCase(),
           content: names.toLowerCase(),
         }));
         if (searchIndex) renderResults(input.value);
@@ -212,7 +212,7 @@
           .then((data: SearchRecord[]) => {
             searchIndex = data.map(item => {
               const title = item.title.toLowerCase();
-              const tags = item.tags.join(' ').toLowerCase();
+              const tags = [item.topic, ...item.tags].join(' ').toLowerCase();
               const content = item.content.toLowerCase();
               return { item, title, tags, content };
             });

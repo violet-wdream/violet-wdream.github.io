@@ -1,3 +1,5 @@
+export const gameTopic = 'live2d-spine';
+
 export const markers = /** @type {const} */ (['TODO', '停更', '关服', '未标注']);
 
 /** @param {string} heading */

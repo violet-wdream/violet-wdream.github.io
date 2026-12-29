@@ -48,7 +48,7 @@ class StudyIndex extends HTMLElement {
 
     const restore = () => {
       const query = new URLSearchParams(location.search);
-      const status = query.get('status') ?? '';
+      const status = keys.includes('status') ? query.get('status') ?? '' : '';
       const legacy = /^(?:已关服|已停服|停服了?|已跑路|懒得更|停更了|完结了|未完待续|可更新|更新器|下载器更新|PC更新)$/.test(status);
       if (legacy) query.set('status', studyMarker(status));
       input.value = query.get('q') ?? '';
@@ -77,7 +77,7 @@ class StudyIndex extends HTMLElement {
       // Preserve filters on both explicit return links without adding them to case URLs.
       if (location.search) {
         for (const link of event.newDocument.querySelectorAll<HTMLAnchorElement>('[data-index-return]')) {
-          link.search = location.search;
+          if (link.pathname === location.pathname) link.search = location.search;
         }
       }
       this.controller?.abort();

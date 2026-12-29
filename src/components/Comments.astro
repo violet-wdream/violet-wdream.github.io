@@ -1,6 +1,10 @@
 ---
 import { SITE } from '../config';
 
+interface Props { originalUrl?: string }
+const { originalUrl } = Astro.props;
+// Giscus pathname mapping drops the leading slash but retains URL encoding.
+const originalTerm = originalUrl ? new URL(originalUrl, SITE.url).pathname.slice(1) : undefined;
 const cfg = SITE.comments;
 const isReady = Boolean(cfg?.repo && cfg?.repoId && cfg?.category && cfg?.categoryId);
 ---
@@ -22,7 +26,8 @@ const isReady = Boolean(cfg?.repo && cfg?.repoId && cfg?.category && cfg?.catego
       data-repo-id={cfg.repoId}
       data-category={cfg.category}
       data-category-id={cfg.categoryId}
-      data-mapping={cfg.mapping}
+      data-mapping={originalTerm ? 'specific' : cfg.mapping}
+      data-term={originalTerm}
       data-strict={cfg.strict}
       data-reactions-enabled={cfg.reactionsEnabled}
       data-emit-metadata={cfg.emitMetadata}
@@ -153,6 +158,7 @@ const isReady = Boolean(cfg?.repo && cfg?.repoId && cfg?.category && cfg?.catego
     script.setAttribute('data-category', host.dataset.category || 'Announcements');
     script.setAttribute('data-category-id', categoryId);
     script.setAttribute('data-mapping', host.dataset.mapping || 'pathname');
+    if (host.dataset.term) script.setAttribute('data-term', host.dataset.term);
     script.setAttribute('data-strict', host.dataset.strict || '0');
     script.setAttribute('data-reactions-enabled', host.dataset.reactionsEnabled || '1');
     script.setAttribute('data-emit-metadata', host.dataset.emitMetadata || '0');

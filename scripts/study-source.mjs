@@ -1,8 +1,9 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { parseStudyHeader, registerOptions, splitStudy } from './study-header.mjs';
 import legacy from '../src/data/study-legacy.json' with { type: 'json' };
+import { gameTopic } from '../src/utils/study-markers.mjs';
 
 export const volumeFiles = [1, 2].map(n => '2024-01-30- Live2D Spine资源解包' + n + '.md');
 
@@ -18,12 +19,51 @@ for (const [i, ids] of legacy.entries()) {
 export function studyId(filename) {
   const id = filename.replace(/\.md$/i, '').normalize('NFKC').trim().replace(/\s+/g, '-').toLowerCase();
   if (!/^[\p{L}\p{N}][\p{L}\p{N}._-]*$/u.test(id) || /^(?:updates|guide|private|con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/.test(id)) {
-    throw new Error('无效或保留的游戏文件名 ' + filename);
+    throw new Error('无效或保留的文件名 ' + filename);
   }
   return id;
 }
 
+export function topicId(name) {
+  const id = studyId(name);
+  if (name !== id) throw new Error('专题目录名应为 ' + id + '，当前为 ' + name);
+  return id;
+}
+
+// _index.md owns the archive entry, even for a new topic with no articles.
+export function topicEntries(root, dev = false, only) {
+  const topics = [];
+  for (const dir of readdirSync(root, { withFileTypes: true })) {
+    if (!dir.isDirectory() || dir.name.startsWith('.') || (only && dir.name !== only)) continue;
+    const base = join(root, dir.name);
+    const path = join(base, '_index.md');
+    if (!existsSync(path)) continue;
+    const id = topicId(dir.name);
+    const { header, body } = splitStudy(readFileSync(path, 'utf8'), path);
+    const { data, groups } = parseStudyHeader(header, path, false);
+    if (data.private && !dev) continue;
+    const features = groups.get('功能');
+    const tags = data.attributes.find(group => group.name === '标签')?.values ?? [];
+    const dates = data.attributes.find(group => group.name === '发布日期')?.values ?? [];
+    const date = dates[0] ?? statSync(path).mtime.toISOString().slice(0, 10);
+    if (dates.length > 1 || !/^\d{4}-\d\d-\d\d$/.test(date) ||
+        !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
+      throw new Error(path + ' 发布日期应为单个有效日期 YYYY-MM-DD');
+    }
+    const index = features?.get('文章索引') ?? true;
+    const intro = features?.get('专题介绍') ?? false;
+    if (!index && !intro) throw new Error(path + ' 请至少勾选文章索引或专题介绍');
+    topics.push({ id, base, path, body, data: {
+      title: data.heading, date, tags, private: data.private,
+      description: body.trim().split(/\r?\n/)[0].replace(/^#+\s*/, '') || data.heading,
+      index, intro, history: features?.get('更新日志') ?? true,
+    } });
+  }
+  return topics.sort((a, b) => a.id.localeCompare(b.id, 'en'));
+}
+
 export function studyFiles(base, includePrivate = false) {
+  const game = basename(base) === gameTopic;
   const files = [];
   const ids = new Set();
   for (const folder of includePrivate ? ['', 'private'] : ['']) {
@@ -31,13 +71,14 @@ export function studyFiles(base, includePrivate = false) {
     if (!existsSync(dir)) continue;
     for (const file of readdirSync(dir, { withFileTypes: true })) {
       if (!file.isFile() || !/\.md$/i.test(file.name) || file.name.startsWith('.')) continue;
+      if (file.name === '_index.md' || file.name === '_template.md') continue;
       const id = studyId(file.name);
-      if (ids.has(id)) throw new Error('游戏网址重复 ' + id);
+      if (ids.has(id)) throw new Error('专题内文章网址重复 ' + id);
       ids.add(id);
       files.push({ id, path: join(dir, file.name), local: Boolean(folder) });
     }
   }
-  const priority = id => sources.get(id)?.order ?? sources.size;
+  const priority = id => game ? sources.get(id)?.order ?? sources.size : 0;
   return files.sort((a, b) => priority(a.id) - priority(b.id) || a.id.localeCompare(b.id, 'en', { numeric: true }));
 }
 
@@ -75,12 +116,13 @@ function datedNotes(body) {
   return [...updates.values()];
 }
 
-export function studyEntries(base, dev = false) {
+export function studyEntries(base, dev = false, history = true) {
+  const game = basename(base) === gameTopic;
   const entries = [];
   const groups = new Map();
   for (const { id, path, local } of studyFiles(base, dev)) {
     const { header, body } = splitStudy(readFileSync(path, 'utf8'), path);
-    const { data } = parseStudyHeader(header, path);
+    const { data } = parseStudyHeader(header, path, game);
     if (data.private && !dev) continue;
     data.models = registerOptions(groups, '模型类型', data.models);
     if (data.engine) data.engine = registerOptions(groups, '游戏引擎', [data.engine])[0];
@@ -89,7 +131,7 @@ export function studyEntries(base, dev = false) {
       id, path, body,
       data: {
         ...data, private: local || data.private, order: entries.length + 1,
-        source: sources.get(id)?.source, updates: datedNotes(body),
+        source: game ? sources.get(id)?.source : undefined, updates: history ? datedNotes(body) : [],
       },
     });
   }

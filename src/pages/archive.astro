@@ -1,39 +1,38 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { formatDate, getPostUrl, getSortedPosts, getTagMap, isPrivatePost, type PostEntry } from '../utils/posts';
-import { sourceVolume } from '../utils/studies';
+import { formatDate, getArchive, getTagMap, type ArchiveRow } from '../utils/posts';
 import '../styles/archive.css';
 
-const posts = await getSortedPosts();
-const years = new Map<number, PostEntry[]>();
+const { posts, topics } = await getArchive();
+const years = new Map<number, ArchiveRow[]>();
 for (const post of posts) {
-  const year = post.data.date.getUTCFullYear();
+  const year = post.date.getUTCFullYear();
   const list = years.get(year) || [];
   list.push(post);
   years.set(year, list);
 }
 
-// Prefer the most connected topic when opening the index without a specific tag.
+// Prefer the most connected tag when opening the index without a selection.
 const tags = getTagMap(posts).map(([name, items]) => ({
   name,
   count: items.length,
-  shared: items.filter(post => post.data.tags.length > 1).length,
+  shared: items.filter(post => post.tags.length > 1).length,
 })).sort((a, b) => b.shared - a.shared);
 const links = tags.reduce((sum, tag) => sum + tag.count, 0);
 const preview = 3;
 const extra = new Set(Array.from(years.values()).flatMap(items => (
-  items.length > 6 ? items.filter(item => !sourceVolume(item)).slice(preview) : []
+  items.length > 6 ? items.filter(item => !item.index).slice(preview) : []
 )));
 ---
 
-<BaseLayout title="文章归档" description={`按时间轴和标签浏览 ${posts.length} 篇文章`} watermark="POSTS">
+<BaseLayout title="文章归档" description="按时间轴、标签和主题浏览文章" watermark="POSTS">
   <post-archive data-view="timeline">
     <header class="page-header">
       <div class="page-eyebrow">POSTS<span class="slash">//</span>02</div>
       <h1 class="page-title">文章归档</h1>
     </header>
 
-    {tags.length > 0 && (
+    {(tags.length > 0 || topics.length > 0) && (
       <>
         <nav class="archive-views" aria-label="归档视图">
           <button type="button" data-view-tab="timeline" aria-pressed="true">
@@ -42,14 +41,26 @@ const extra = new Set(Array.from(years.values()).flatMap(items => (
             </svg>
             时间轴 <small class="font-mono">TIMELINE</small>
           </button>
-          <button type="button" data-view-tab="tags" aria-pressed="false">
+          <button type="button" data-view-tab="index" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M10 3h4v4h-4zM3 16h4v4H3zM17 16h4v4h-4zM11 7 6 16m7-9 5 9M7 18h10" />
+              <path d="M4 4h5v5H4zM4 15h5v5H4zM12 5h9M12 9h6M12 16h9M12 20h6" />
             </svg>
-            标签索引 <small class="font-mono">TAG INDEX</small>
+            索引 <small class="font-mono">INDEX</small>
           </button>
         </nav>
-        <section class="tag-index surface-card" aria-label="标签与文章的关系" hidden>
+        {tags.length > 0 && topics.length > 0 && (
+          <div class="index-switch" role="group" aria-label="索引类型" hidden>
+            <button type="button" data-index-tab="tags" aria-controls="tag-index" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3 6 21M18 3l-4 18M4 9h18M2 15h18" /></svg>
+              标签索引
+            </button>
+            <button type="button" data-index-tab="topics" aria-controls="topic-index" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l3 3h8v11H3zM3 11h18" /></svg>
+              主题索引
+            </button>
+          </div>
+        )}
+        <section id="tag-index" class="tag-index surface-card" aria-label="标签索引" hidden>
           <div class="tag-plot">
             {tags.map(({ name, count }) => (
               <button type="button" class="tag-node cut cut-frame" data-tag={name} aria-pressed="false">
@@ -58,10 +69,22 @@ const extra = new Set(Array.from(years.values()).flatMap(items => (
             ))}
           </div>
           <div class="tag-legend">
-            <span>单标签文章</span><span>多标签文章</span>
+            <span>单标签</span><span>多标签</span>
             <small class="font-mono">{posts.length} POSTS // {links} LINKS</small>
           </div>
         </section>
+        {topics.length > 0 && (
+          <section id="topic-index" class="topic-index" aria-label="主题索引" hidden>
+            {topics.map(({ title, url, description, count, unit, local }) => (
+              <a class="topic-card surface-card hud-card" href={url} data-astro-prefetch="false">
+                <h2>{title}{local && <small class="local-note">仅本地</small>}</h2>
+                <span class="topic-size font-mono">{count} {unit}</span>
+                {description !== title && <p>{description}</p>}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg>
+              </a>
+            ))}
+          </section>
+        )}
       </>
     )}
 
@@ -77,17 +100,22 @@ const extra = new Set(Array.from(years.values()).flatMap(items => (
           </div>
           <ul class="year-items" id={`posts-${year}`}>
             {items.map(post => {
-              const date = formatDate(post.data.date);
+              const date = formatDate(post.date);
               return (
                 <li class="year-item" data-extra={extra.has(post) ? '' : undefined}>
                   <time class="font-mono" datetime={date}><span>{date.slice(0, 5)}</span>{date.slice(5)}</time>
-                  <a href={getPostUrl(post)} class="item-link">
-                    {sourceVolume(post) && <small class="study-label">专题</small>}
-                    {post.data.title}
-                    {isPrivatePost(post) && <small class="local-note">仅本地</small>}
-                  </a>
+                  <div class="item-heading">
+                    {post.topic && !post.index && (
+                      <a href={post.topic.url} class="study-label">{post.topic.title}</a>
+                    )}
+                    <a href={post.url} class="item-link">
+                      {post.index && <span class="study-label">{post.topic?.title}</span>}
+                      {post.title}
+                      {post.local && <small class="local-note">仅本地</small>}
+                    </a>
+                  </div>
                   <div class="item-tags">
-                    {post.data.tags.map(tag => (
+                    {post.tags.map(tag => (
                       <a href={`#tags/${encodeURIComponent(tag)}`} class="tag-chip" data-tag={tag}>#{tag}</a>
                     ))}
                   </div>
@@ -95,7 +123,7 @@ const extra = new Set(Array.from(years.values()).flatMap(items => (
               );
             })}
           </ul>
-          {items.length > 6 && (
+          {items.some(post => extra.has(post)) && (
             <button type="button" class="year-toggle" aria-expanded="false" aria-controls={`posts-${year}`}>
               <span>展开其余 {items.filter(post => extra.has(post)).length} 篇 ＋</span><span>收起 −</span>
             </button>

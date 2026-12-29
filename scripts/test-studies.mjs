@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { newStudy } from './new-study.mjs';
+import { newTopic } from './new-topic.mjs';
 import { parseStudyHeader, readStudyHeader, splitStudy } from './study-header.mjs';
-import { studyEntries } from './study-source.mjs';
+import { studyEntries, topicEntries } from './study-source.mjs';
 
 function fixture(t) {
   const root = realpathSync('node_modules');
@@ -13,7 +14,9 @@ function fixture(t) {
     assert.equal(dirname(realpathSync(dir)), root);
     rmSync(dir, { recursive: true, force: true });
   });
-  return dir;
+  const games = join(dir, 'live2d-spine');
+  mkdirSync(games);
+  return games;
 }
 
 const header = [
@@ -113,4 +116,62 @@ test('new articles collect checked and unchecked options, without inheriting sel
   const local = await newStudy(dir, '本地笔记', { private: true });
   assert.equal(local, join(dir, 'private', '本地笔记.md'));
   assert.equal(studyEntries(dir).length, 3);
+});
+
+test('topic settings, optional pages and slugs are independent of the game library', t => {
+  const root = dirname(fixture(t));
+  const dir = newTopic(root, 'Unity 开发笔记', 'unity');
+  const index = join(dir, '_index.md');
+  const original = readFileSync(index, 'utf8');
+  assert.equal(topicEntries(root)[0].data.history, true);
+  assert.deepEqual(studyEntries(dir), []);
+  assert.throws(() => newTopic(root, '重复目录', 'unity'), /已存在/);
+  assert.throws(() => newTopic(root, '非法路径', '../other'), /文件名/);
+  const intro = original.replace('[ ] 笔记', '[x] 笔记').replace('[x] 更新日志', '[ ] 更新日志')
+    .replace('[x] 文章索引', '[ ] 文章索引').replace('[ ] 专题介绍', '[x] 专题介绍') + '专题说明';
+  writeFileSync(index, intro);
+  const [topic] = topicEntries(root);
+  assert.equal(topic.id, 'unity');
+  assert.equal(topic.data.title, 'Unity 开发笔记');
+  assert.equal(topic.data.description, '专题说明');
+  assert.deepEqual(topic.data.tags, ['笔记']);
+  assert.equal(topic.data.history, false);
+  assert.equal(topic.data.intro, true);
+  assert.equal(topic.data.index, false);
+  writeFileSync(index, intro.replace('[x] 专题介绍', '[ ] 专题介绍'));
+  assert.throws(() => topicEntries(root), /至少勾选/);
+  writeFileSync(index, intro.replace(/\d{4}-\d\d-\d\d/, '2026-02-30'));
+  assert.throws(() => topicEntries(root), /发布日期/);
+  writeFileSync(index, intro.replace('# Unity 开发笔记', '# Unity 开发笔记 #private'));
+  assert.deepEqual(topicEntries(root), []);
+  assert.equal(topicEntries(root, true, 'unity')[0].data.private, true);
+});
+
+test('templates collect only this topic’s options and keep drafts out of public files', async t => {
+  const games = fixture(t);
+  const dir = newTopic(dirname(games), 'Unity 开发笔记', 'unity');
+  const slug = 'azur-lane';
+  writeFileSync(join(games, slug + '.md'), header + '---\n');
+  const article = await newStudy(dir, '动画系统（Animation）', { slug });
+  const original = readFileSync(article, 'utf8');
+  assert.doesNotMatch(original, /模型类型|游戏引擎|Windows|关服/);
+  const selected = original.replace('[ ] 已完成', '[x] 已完成')
+    .replace('---', '- 技术方向\n  - [x] 动画\n  - [ ] 灯光\n\n---');
+  writeFileSync(article, selected + body);
+  const draft = await newStudy(dir, '草稿', { private: true });
+  writeFileSync(draft, '# 草稿\n\n- 技术方向\n  - [x] 草稿选项\n\n---\n');
+  writeFileSync(join(dir, 'hidden.md'), '# 隐藏 #private\n\n- 标记\n  - [x] 隐藏选项\n\n---\n');
+  const [entry] = studyEntries(dir);
+  assert.equal(entry.data.source, undefined);
+  assert.equal(entry.body, body);
+  assert.deepEqual(entry.data.updates, [{ date: '2026-02-03', note: '补图' }]);
+  assert.deepEqual(studyEntries(dir, false, false)[0].data.updates, []);
+  assert.deepEqual(entry.data.attributes, [
+    { name: '标记', values: ['已完成'] }, { name: '技术方向', values: ['动画'] },
+  ]);
+  assert.equal(studyEntries(dir).length, 1);
+  assert.equal(studyEntries(dir, true).length, 3);
+  const next = readFileSync(await newStudy(dir, '渲染', { slug: 'render' }), 'utf8');
+  assert.match(next, /- 技术方向\n  - \[ \] 动画\n  - \[ \] 灯光/);
+  assert.doesNotMatch(next, /\[x\]|草稿选项|隐藏选项|补图/);
 });

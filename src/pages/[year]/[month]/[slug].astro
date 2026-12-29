@@ -1,11 +1,13 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getCollection, getEntry, render } from 'astro:content';
 import katexStyles from 'katex/dist/katex.min.css?url';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Toc from '../../../components/Toc.astro';
 import Comments from '../../../components/Comments.astro';
 import LegacyVolume from '../../../components/studies/LegacyVolume.astro';
-import { library, sourceVolume } from '../../../utils/studies';
+import { gameTopic } from '../../../utils/study-markers.mjs';
+import { SITE } from '../../../config';
+import { originalPost, sourceVolume, studyUrl } from '../../../utils/studies';
 import {
   formatDate,
   getCleanExcerpt,
@@ -13,20 +15,21 @@ import {
   getPostUrl,
   getReadingTime,
   getSortedPosts,
+  getStudies,
   isPrivatePost,
-  type PostEntry,
+  type PostEntry, type ArchiveEntry,
 } from '../../../utils/posts';
 
 export async function getStaticPaths() {
   const posts = await getSortedPosts();
-  const pages = posts.map((post, index) => ({
+  const pages = posts.flatMap((post, index) => post.collection === 'topics' ? [] : [{
     params: getPostParams(post),
     props: {
       post,
       newerPost: index > 0 ? posts[index - 1] : null,
       olderPost: index < posts.length - 1 ? posts[index + 1] : null,
     },
-  })).filter(page => !sourceVolume(page.props.post));
+  }]);
 
   const originals = await getCollection('posts', post => !!sourceVolume(post) && !isPrivatePost(post));
   for (const post of originals) {
@@ -37,23 +40,47 @@ export async function getStaticPaths() {
     const alias = sourceVolume(post) === 1 ? { year: '2026', month: '01' } : { year: '2025', month: '10' };
     pages.push({ params: { ...params, ...alias }, props });
   }
-  return pages;
+
+  const moved = (await getStudies()).flatMap(entry => {
+    const original = originalPost(entry);
+    if (!original || isPrivatePost(entry)) return [];
+    const [, year, month, slug] = original.url.split('/');
+    return [{ params: { year, month, slug }, props: { destination: studyUrl(entry) } }];
+  });
+  return [...pages, ...moved];
 }
 
-interface Props {
+type Props = { destination: string } | {
   post: PostEntry;
-  newerPost: PostEntry | null;
-  olderPost: PostEntry | null;
+  newerPost: ArchiveEntry | null;
+  olderPost: ArchiveEntry | null;
+};
+
+// Return only the redirect document. Old bookmarks do not need the site's CSS or scripts.
+const props = Astro.props;
+if ('destination' in props) {
+  const path = encodeURI(props.destination);
+  const canonical = new URL(path, SITE.url).href;
+  return new Response(`<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>文章已迁移</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="${canonical}">
+<script data-destination="${path}">location.replace(document.currentScript.dataset.destination + location.search + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0;url=${path}"></noscript>
+</head><body><a href="${path}">前往专题文章</a></body></html>`, {
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  });
 }
 
-const { post, newerPost, olderPost } = Astro.props;
+const { post, newerPost, olderPost } = props;
 const volume = sourceVolume(post);
 const localOnly = isPrivatePost(post);
 const { Content, headings } = await render(post);
 const hasMath = post.rendered?.html?.includes('class="katex') ?? true;
 const dateStr = formatDate(post.data.date);
 const readingTime = getReadingTime(post.body);
-const description = volume ? library.description : post.data.description || getCleanExcerpt(post.body, post.data.title, 150) || post.data.title;
+const description = volume ? (await getEntry('topics', gameTopic))?.data.description : post.data.description || getCleanExcerpt(post.body, post.data.title, 150) || post.data.title;
 const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 4);
 ---
 

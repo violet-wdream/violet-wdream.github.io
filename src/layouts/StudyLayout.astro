@@ -1,24 +1,28 @@
 ---
 import BaseLayout from './BaseLayout.astro';
-import { library } from '../utils/studies';
+import { topicUrl, type Topic } from '../utils/studies';
+import { gameTopic } from '../utils/study-markers.mjs';
 import '../styles/studies.css';
 
-interface Props { view: 'games' | 'updates' }
-const { view } = Astro.props;
+interface Props { topic: Topic; view: 'index' | 'updates' }
+const { topic, view } = Astro.props;
+const library = topic.data;
+const game = topic.id === gameTopic;
+const title = library.title.split(' / ');
 const tabs = [
-  { id: 'games', label: '游戏索引', en: 'GAME INDEX', path: '', icon: 'M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z' },
+  { id: 'index', label: !library.index ? '专题介绍' : game ? '游戏索引' : '文章索引', en: !library.index ? 'INTRO' : game ? 'GAME INDEX' : 'INDEX', path: '', icon: 'M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z' },
   { id: 'updates', label: '更新日志', en: 'HISTORY', path: 'updates/', icon: 'M3 5v5h5 M3 10a9 9 0 1 1 1 7 M12 7v6l4 2' },
 ];
 const label = tabs.find(tab => tab.id === view)!.label;
 ---
 
-<BaseLayout title={label + ' · ' + library.title} description={library.description} watermark="MODELS">
+<BaseLayout title={label + ' · ' + library.title} description={library.description} watermark={game ? 'MODELS' : 'TOPICS'}>
   <div class="model-library">
     <header class="library-head">
       <div>
-        <a href="/archive/" class="library-back">← 文章归档</a>
-        <span class="slash">//</span><span class="en-sub">MODEL LIBRARY</span>
-        <h1 class="page-title">Live2D <span class="slash">/</span> Spine 资源解包</h1>
+        <a href="/archive/" class="library-back" data-archive-return>← 文章归档</a>
+        <span class="slash">//</span><span class="en-sub">{game ? 'MODEL LIBRARY' : 'TOPIC'}</span>
+        <h1 class="page-title">{title.map((part, i) => <Fragment>{i > 0 && <span class="slash"> / </span>}{part}</Fragment>)}</h1>
       </div>
       <svg class="mesh" viewBox="0 0 256 98" fill="none" aria-hidden="true">
         <path d="M3 12h8m-4-4v8m-4 69h8m-4-4v8M243 12h8m-4-4v8m-4 69h8m-4-4v8" />
@@ -31,14 +35,14 @@ const label = tabs.find(tab => tab.id === view)!.label;
         ))}
       </svg>
     </header>
-    <nav class="library-tabs" aria-label="专题栏目">
+    {library.history && <nav class="library-tabs" aria-label="专题栏目">
       {tabs.map(tab => (
-        <a href={library.path + tab.path} aria-current={view === tab.id ? 'page' : undefined}>
+        <a href={topicUrl(topic.id) + tab.path} aria-current={view === tab.id ? 'page' : undefined}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d={tab.icon} /></svg>
           {tab.label}<small class="font-mono">{tab.en}</small>
         </a>
       ))}
-    </nav>
+    </nav>}
     <slot />
   </div>
 </BaseLayout>

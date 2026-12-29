@@ -2,11 +2,11 @@ import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { glob, type Loader } from 'astro/loaders';
 import { readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { imageSizes } from '../scripts/rehype-post-media.mjs';
 import { postTags } from '../scripts/post-tags.mjs';
-import { studyEntries } from '../scripts/study-source.mjs';
+import { studyEntries, topicEntries } from '../scripts/study-source.mjs';
 import { markers } from './utils/study-markers.mjs';
 
 function withMediaDigest(markdown: Loader): Loader {
@@ -43,15 +43,21 @@ const posts = defineCollection({
   }).transform(({ tags, ...data }) => ({ ...data, ...postTags(tags) })),
 });
 
-const studies = defineCollection({
-  loader: withMediaDigest({
-    name: 'study-markdown',
+function topicLoader(index: boolean): Loader {
+  return withMediaDigest({
+    name: index ? 'topic-index' : 'topic-articles',
     async load({ config, store, watcher, generateDigest, parseData, renderMarkdown, logger }) {
       const root = fileURLToPath(config.root);
-      const base = join(root, 'src/content/studies');
-      const sync = async () => {
-        const entries = studyEntries(base, import.meta.env.DEV);
-        const stale = new Set(store.keys());
+      const base = join(root, 'src/content/topics');
+      const sync = async (only?: string) => {
+        const topics = topicEntries(base, import.meta.env.DEV, only);
+        const entries = index ? topics : topics.flatMap(topic =>
+          studyEntries(topic.base, import.meta.env.DEV, topic.data.history).map(item => ({
+            ...item, id: topic.id + '/' + item.id,
+            data: { ...item.data, topic: topic.id, private: topic.data.private || item.data.private },
+          }))
+        );
+        const stale = new Set([...store.keys()].filter(key => !only || key.split('/')[0] === only));
         for (const { id, body, data, path } of entries) {
           stale.delete(id);
           const filePath = relative(root, path).replaceAll('\\', '/');
@@ -66,20 +72,35 @@ const studies = defineCollection({
         for (const id of stale) store.delete(id);
       };
       await sync();
-      // Serialize saves so an old render cannot replace a newer edit.
       if (watcher) {
         watcher.add(base);
         let pending = Promise.resolve();
         watcher.on('all', (event, file) => {
           if (!['add', 'change', 'unlink'].includes(event) || !/\.md$/i.test(file)) return;
-          const dir = dirname(resolve(file));
-          if (dir !== base && dir !== join(base, 'private')) return;
-          pending = pending.then(sync).catch(error => logger.error(String(error)));
+          const [folder, ...parts] = relative(base, resolve(file)).split(sep);
+          if (!folder || folder.startsWith('.') || !parts.length || parts[0] === '_template.md') return;
+          if (index && parts[0] !== '_index.md') return;
+          // Keep changes local to one topic, including removal of its index.
+          pending = pending.then(() => sync(folder)).catch(error => logger.error(String(error)));
         });
       }
     },
-  }),
+  });
+}
+
+const topics = defineCollection({
+  loader: topicLoader(true),
   schema: z.object({
+    title: z.string().min(1), tags: z.array(z.string()), description: z.string(),
+    date: z.coerce.date(), private: z.boolean(),
+    index: z.boolean(), history: z.boolean(), intro: z.boolean(),
+  }),
+});
+
+const studies = defineCollection({
+  loader: topicLoader(false),
+  schema: z.object({
+    topic: z.string().min(1),
     title: z.string().min(1),
     heading: z.string(),
     aliases: z.array(z.string()).default([]),
@@ -94,4 +115,4 @@ const studies = defineCollection({
   }),
 });
 
-export const collections = { posts, studies };
+export const collections = { posts, topics, studies };

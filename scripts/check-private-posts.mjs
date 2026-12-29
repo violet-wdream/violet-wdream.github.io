@@ -39,7 +39,7 @@ async function stagedHeader(file, read = readHeader) {
   });
   const closed = once(child, 'close');
   try {
-    const header = await read(child.stdout);
+    const header = await read(child.stdout, file);
     if (header === null && (await closed)[0] !== 0) throw new Error('Cannot read staged blob');
     return header;
   } finally {
@@ -52,19 +52,22 @@ async function checkStagedPosts() {
   // With rename detection off, a move checks its destination and skips the deletion.
   const paths = execFileSync('git', [
     'diff', '--cached', '--no-renames', '--diff-filter=ACMT', '--name-only', '-z',
-    '--', ':(icase)src/content/posts/', ':(icase)src/content/studies/',
+    '--', ':(icase)src/content/posts/', ':(icase)src/content/studies/', ':(icase)src/content/topics/',
   ], { encoding: 'utf8', windowsHide: true }).split('\0');
 
   let blocked = false;
   for (const file of paths) {
-    if (/^src\/content\/(?:posts|studies)\/private\//i.test(file)) {
+    if (/^src\/content\/(?:posts|studies|topics\/[^/]+)\/private\//i.test(file)) {
       console.error('[private] 私有目录中的文件不能提交', file);
     } else if (/\.md$/i.test(file)) {
       try {
-        if (/^src\/content\/studies\//i.test(file)) {
-          const { readStudyHeader, parseStudyHeader } = await import('./study-header.mjs');
+        if (/^src\/content\/(?:studies|topics)\//i.test(file)) {
+          const { readStudyHeader, parseStudyHeader, parseTemplate } = await import('./study-header.mjs');
+          const { gameTopic } = await import('../src/utils/study-markers.mjs');
           const header = await stagedHeader(file, readStudyHeader);
-          if (!parseStudyHeader(header, file).data.private) continue;
+          const parse = /\/_template\.md$/i.test(file) ? parseTemplate : parseStudyHeader;
+          const game = file.startsWith('src/content/studies/') || file.startsWith('src/content/topics/' + gameTopic + '/');
+          if (!parse(header, file, game && !file.endsWith('/_index.md')).data.private) continue;
         } else {
           const header = await stagedHeader(file);
           if (!header) continue;

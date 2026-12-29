@@ -31,7 +31,9 @@ export async function readStudyHeader(stream, file = '') {
       start = length;
     }
   }
-  return splitStudy(buffer.toString('utf8', 0, length), file).header;
+  const raw = buffer.toString('utf8', 0, length);
+  if (/(^|[\\/])_template\.md$/i.test(file)) return raw;
+  return splitStudy(raw, file).header;
 }
 
 export function splitStudy(raw, file = '') {
@@ -45,17 +47,17 @@ export function splitStudy(raw, file = '') {
   };
 }
 
-export function parseStudyHeader(header, file = '') {
+export function parseStudyHeader(header, file = '', game = true) {
   const fail = message => { throw new Error(file + ' ' + message); };
   const text = header.replace(/^\uFEFF/, '').trim();
   const [h1, ...lists] = fromMarkdown(text, tasks).children;
-  if (h1?.type !== 'heading' || h1.depth !== 1) fail('首行需要 # 游戏名称');
+  if (h1?.type !== 'heading' || h1.depth !== 1) fail('首行需要 # 标题');
   const line = text.slice(h1.position.start.offset, h1.position.end.offset).replace(/^#\s+/, '').trim();
   let local = /\s+#private$/i.test(line);
   const heading = line.replace(/\s+#private$/i, '').trim();
   const names = heading.match(/^(.+?)\s*[（(]([^()（）]+)[）)]$/);
   const title = (names?.[1] ?? heading).trim();
-  if (!title || title === '#') fail('游戏名称不能为空');
+  if (!title || title === '#') fail('标题不能为空');
   const aliases = names ? names[2].split(/[/／]/).map(s => s.trim()).filter(Boolean) : [];
   const groups = new Map();
   const label = node => {
@@ -86,8 +88,10 @@ export function parseStudyHeader(header, file = '') {
           local ||= item.checked;
           continue;
         }
-        value = defaults.get(name)?.find(option => key(option) === key(value)) ?? value;
-        if (name === '标记' && !markers.includes(value)) fail('未知标记“' + value + '”，请使用 ' + markers.join('、'));
+        if (game) {
+          value = defaults.get(name)?.find(option => key(option) === key(value)) ?? value;
+          if (name === '标记' && !markers.includes(value)) fail('未知标记“' + value + '”，请使用 ' + markers.join('、'));
+        }
         if (seen.has(key(value))) fail('“' + name + '”重复选项“' + value + '”');
         seen.add(key(value));
         values.set(value, item.checked);
@@ -100,13 +104,18 @@ export function parseStudyHeader(header, file = '') {
     if (values.length > 1) fail('“' + name + '”只能勾选一项，当前为 ' + values.join('、'));
     return values[0];
   };
-  const attributes = [...groups.keys()].filter(name => !defaults.has(name))
+  const attributes = [...groups.keys()].filter(name => !game || !defaults.has(name))
     .map(name => ({ name, values: selected(name) })).filter(group => group.values.length);
   const data = {
-    title, heading, aliases, models: selected('模型类型'), engine: single('游戏引擎'),
-    status: single('标记') ?? '未标注', attributes, private: local,
+    title, heading, aliases, models: game ? selected('模型类型') : [], engine: game ? single('游戏引擎') : undefined,
+    status: (game && single('标记')) || '未标注', attributes, private: local,
   };
   return { data, groups };
+}
+
+// Templates contain only the list of options, no article heading or body.
+export function parseTemplate(text, file, game) {
+  return parseStudyHeader('# Template\n\n' + text, file, game);
 }
 
 // Reuse the first spelling in a group so Godot and godot share a filter.
@@ -121,12 +130,12 @@ export function registerOptions(groups, name, values) {
 }
 
 // Unchecked options are reusable suggestions, never public facets.
-export function studyTemplate(heading, headers = []) {
+export function studyTemplate(heading, headers = [], game = true) {
   const groups = new Map();
-  for (const [name, values] of defaults) registerOptions(groups, name, values);
+  if (game) for (const [name, values] of defaults) registerOptions(groups, name, values);
   for (const header of headers) {
     for (const [name, options] of header.groups) {
-      if (options.size && name !== '标记') registerOptions(groups, name, options.keys());
+      if (options.size && (!game || name !== '标记')) registerOptions(groups, name, options.keys());
     }
   }
   const blocks = ['# ' + heading];

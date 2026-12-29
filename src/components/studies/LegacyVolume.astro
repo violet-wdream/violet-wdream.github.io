@@ -3,12 +3,13 @@ import type { MarkdownHeading } from 'astro';
 import { render } from 'astro:content';
 import { Content as VolumeStart } from './VolumeStart.md';
 import { getStudies, isPrivatePost } from '../../utils/posts';
-import { library, studyUrl, volumeUrl, type Volume } from '../../utils/studies';
+import { gameTopic } from '../../utils/study-markers.mjs';
+import { gameUrl, studyUrl, volumeUrl, type Volume } from '../../utils/studies';
 import Comments from '../Comments.astro';
 
 interface Props { volume: Volume; headings: MarkdownHeading[] }
 const { volume, headings } = Astro.props;
-const games = await getStudies();
+const games = await getStudies(gameTopic);
 const entries = games.filter(entry => entry.data.source?.[0] === volume && !isPrivatePost(entry));
 const hasOther = games.some(entry => entry.data.source?.[0] === (volume === 1 ? 2 : 1) && !isPrivatePost(entry));
 const original = volumeUrl(volume);
@@ -28,8 +29,8 @@ for (const { depth, text, slug } of headings) {
   }
   const target = bySection.get(section);
   if (sectionName === 'AS合集') links.push([slug, original + '#' + slug]);
-  else if (sectionName === '后文') links.push([slug, hasOther ? volumeUrl(2) : library.path]);
-  else if (sectionName === 'TODO-LIST') links.push([slug, library.path + 'updates/#todo-list']);
+  else if (sectionName === '后文') links.push([slug, hasOther ? volumeUrl(2) : gameUrl]);
+  else if (sectionName === 'TODO-LIST') links.push([slug, gameUrl + 'updates/#todo-list']);
   else if (target) {
     const sub = depth > 2 && target.headings.find(h => h.depth === depth && h.text === text);
     links.push([slug, target.url + (sub ? '#' + sub.slug : '')]);
@@ -39,10 +40,10 @@ for (const { depth, text, slug } of headings) {
 
 <study-volume data-fragments={JSON.stringify(links)} data-original={original}>
   <div class="page-header">
-    <a class="page-eyebrow" href={library.path}>← MODEL LIBRARY <span class="slash">//</span> VOL. 0{volume}</a>
+    <a class="page-eyebrow" href={gameUrl}>← MODEL LIBRARY <span class="slash">//</span> VOL. 0{volume}</a>
     <h1 class="page-title">Live2D Spine资源解包 {volume}</h1>
   </div>
-  <p>本卷已按游戏分篇。可以从下方继续阅读，或在<a href={library.path}>游戏索引</a>中跨卷查找。</p>
+  <p>本卷已按游戏分篇。可以从下方继续阅读，或在<a href={gameUrl}>游戏索引</a>中跨卷查找。</p>
   <nav aria-label="原卷目录">
     {entries.map(entry => <a href={studyUrl(entry)} title={titles[entry.data.source![1] - 1]}>{entry.data.title}</a>)}
   </nav>

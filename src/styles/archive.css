@@ -49,6 +49,60 @@ post-archive {
     background-color: var(--accent);
   }
 
+  .index-switch {
+    display: flex;
+    gap: 4px;
+    margin: 0 0 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .index-switch button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 17px;
+    min-height: 41px;
+    position: relative;
+    background-color: transparent;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .index-switch button[aria-pressed=true] { color: var(--text); }
+  .index-switch button[aria-pressed=true]::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 3px;
+    background-color: var(--accent);
+  }
+  .index-switch svg, .topic-card svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+  }
+  .topic-index {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .topic-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr auto;
+    gap: 10px 14px;
+    padding: clamp(18px, 2.5cqw, 26px);
+    overflow-wrap: anywhere;
+  }
+  .topic-card h2 { align-self: center; }
+  .topic-card svg { grid-area: 1 / 2; align-self: center; color: var(--text-muted); }
+  .topic-card p { grid-area: 2 / 1 / 3 / -1; margin: 0; font-size: 14px; line-height: 1.65; color: var(--text-secondary); }
+  .topic-size { grid-area: 3 / 1 / 4 / -1; font-size: 12px; color: var(--text-muted); }
+  .topic-card:is(:hover, :focus-visible) { background-color: var(--bg-card-hover); }
+  .topic-card:is(:hover, :focus-visible) svg { color: var(--accent-text); }
+
   .tag-index { margin-bottom: 18px; }
   .tag-index:hover { border-color: var(--line); }
   .tag-plot {
@@ -143,10 +197,29 @@ post-archive {
   }
 
   .year-item:is(:hover, :focus-within) { background-color: var(--bg-card-hover); }
+  .item-heading { display: flex; align-items: baseline; min-width: 0; }
   .item-link { font-size: 15px; font-weight: 600; line-height: 1.55; overflow-wrap: anywhere; }
   .item-link:is(:hover, :focus-visible) { text-decoration: underline var(--accent-line); text-underline-offset: 4px; }
   .local-note { margin-left: 8px; font-size: 11px; color: var(--text-muted); }
-  .study-label { margin-right: 8px; border-left: 3px solid var(--accent-line); padding: 1px 6px; font-size: 11px; background-color: var(--bg-code); }
+  .study-label {
+    display: inline-block;
+    flex: 0 0 auto;
+    max-width: 45%;
+    overflow-wrap: anywhere;
+    margin-right: 10px;
+    border-left: 3px solid var(--accent-line);
+    padding: 2px 6px;
+    font-size: 12px;
+    font-weight: 550;
+    line-height: 1.4;
+    color: var(--text-secondary);
+    background-color: var(--bg-code);
+  }
+  .item-link .study-label { max-width: 100%; }
+  a.study-label:is(:hover, :focus-visible), .item-link:is(:hover, :focus-visible) .study-label {
+    color: var(--bg);
+    background-color: var(--text);
+  }
   .item-tags { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
   .tag-chip { padding: 2px 8px; font-size: 12px; overflow-wrap: anywhere; white-space: normal; }
   .year-toggle { width: 100%; padding: 7px 6px; background-color: transparent; }
@@ -172,7 +245,8 @@ post-archive {
     &:defined .archive-year:not(.expanded) [data-extra] { display: none; }
   }
 
-  .archive-views button[aria-pressed=true], button:is(:hover, :focus-visible), .tag-chip:focus-visible {
+  .archive-views button[aria-pressed=true], .index-switch button:is(:hover, :focus-visible),
+  button:is(:hover, :focus-visible), .tag-chip:focus-visible {
     --frame: var(--text);
     background-color: var(--text);
     color: var(--bg);
@@ -185,6 +259,10 @@ post-archive {
   }
 
   @container (max-width: 640px) {
+    .index-switch button { flex: 1; padding: 0 6px; }
+    .topic-index { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .topic-card { gap: 6px 12px; padding: 15px 16px; }
+    .topic-card p { font-size: 13px; }
     .tag-node { padding: 0 7px; gap: 6px; font-size: 12px; }
     .tag-node small { padding-left: 6px; font-size: 11px; }
     .tag-legend small { display: none; }
@@ -196,7 +274,9 @@ post-archive {
     }
     &[data-view=timeline] .year-item { padding-left: 13px; }
     &[data-view=timeline] .archive-year { padding: 10px; }
-    .item-link { grid-area: 2 / 1 / 3 / 3; font-size: 14px; }
+    .item-heading { grid-area: 2 / 1 / 3 / 3; }
+    .item-link { font-size: 14px; }
+    .study-label { font-size: 11px; margin-right: 7px; }
     .item-tags { grid-area: 1 / 2; }
     .tag-chip { font-size: 11px; }
   }
