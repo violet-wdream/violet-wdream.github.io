@@ -1,0 +1,162 @@
+/* This frame can arrive before the main stylesheet and web fonts. */
+#home-startup {
+  --progress: 25;
+  --signal: #ffee00;
+  --grid: #ffffff09;
+  --dot: #ffffff14;
+  --paper: #141414;
+  color: #f2f2f2;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  z-index: 110;
+  overflow: hidden;
+  font: 16px/1 Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  background-color: var(--paper);
+  background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px),
+    radial-gradient(circle at 0 0, var(--dot) 1px, transparent 1.6px);
+  background-size: 36px 36px;
+}
+[data-theme='light'] #home-startup {
+  --signal: #22bbff;
+  --grid: #14181f0e;
+  --dot: #14181f18;
+  --paper: #f4f6f8;
+  color: #14181f;
+}
+.startup-field {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  width: 76%;
+  mask-image: linear-gradient(90deg, transparent, black 25%, black 66%, transparent);
+}
+.startup-trace {
+  stroke: var(--signal);
+  opacity: .72;
+  stroke-width: 1.5;
+  stroke-dasharray: 72 490;
+  animation: startup-trace 2.4s linear infinite;
+}
+@keyframes startup-trace { to { stroke-dashoffset: -562; } }
+.startup-brand {
+  position: absolute;
+  top: 50%;
+  left: 60%;
+  transform: translateY(-50%);
+}
+.startup-brand strong {
+  display: block;
+  font-size: min(8vw, 16vh);
+  letter-spacing: -.064em;
+}
+.startup-brand span { color: var(--signal); }
+.startup-brand div {
+  margin-top: 1em;
+  padding-top: .85em;
+  border-top: 1px solid var(--dot);
+  font-size: clamp(15px, 1.3vw, 24px);
+  letter-spacing: .025em;
+}
+.startup-track {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: clamp(6px, .7vw, 12px);
+  background-color: var(--dot);
+}
+.startup-fill {
+  position: absolute;
+  inset: 0;
+  background-color: var(--signal);
+  transform: translateY(calc((var(--progress) - 100) * 1%));
+  transition: transform .24s ease-out;
+}
+.startup-readout {
+  position: absolute;
+  top: 0;
+  left: clamp(26px, 3vw, 52px);
+  white-space: nowrap;
+  transform: translateY(calc(min(var(--progress) * 1dvh, 100dvh - 58px) - 50%));
+  transition: transform .24s ease-out;
+}
+.startup-readout span {
+  color: var(--signal);
+  font-size: clamp(20px, 2.6vw, 42px);
+  letter-spacing: -.045em;
+}
+@property --home-count {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 25;
+}
+.startup-readout b {
+  --home-count: var(--progress);
+  counter-reset: loaded var(--home-count);
+  transition: --home-count .24s ease-out;
+  margin-right: .08em;
+  font-size: 1.6em;
+  font-weight: 600;
+}
+.startup-readout b::before { content: counter(loaded); }
+.startup-readout small {
+  display: block;
+  margin-top: 8px;
+  font: bold 10px/1 monospace;
+  letter-spacing: .17em;
+}
+.startup-readout small::after {
+  content: '';
+  display: inline-block;
+  margin-left: 8px;
+  width: 16px;
+  height: 7px;
+  background: repeating-linear-gradient(115deg, currentColor 0 3px, transparent 3px 6px);
+  animation: startup-pulse .8s ease-in-out infinite alternate;
+}
+@keyframes startup-pulse { to { opacity: .25; } }
+@media (max-width: 720px) {
+  .startup-brand { top: 43%; left: 12%; }
+  .startup-brand strong { font-size: min(17vw, 22vh); }
+  .startup-field { width: 148%; left: -18%; top: 35%; opacity: .72; }
+  .startup-track {
+    inset: auto 0 0;
+    width: auto;
+    height: 7px;
+  }
+  .startup-fill {
+    transform: translateX(calc((var(--progress) - 100) * 1%));
+  }
+  .startup-readout {
+    top: auto;
+    bottom: 26px;
+    left: 0;
+    transform: translateX(calc(clamp(64px, var(--progress) * 1vw, 100vw - 64px) - 50%));
+  }
+}
+#home-startup.is-compact {
+  background: none;
+  pointer-events: none;
+}
+.is-compact .startup-track { width: 3px; }
+@media (max-width: 720px) {
+  .is-compact .startup-track { width: auto; height: 3px; }
+}
+.is-compact .startup-brand,
+.is-compact .startup-field,
+.is-compact .startup-readout { display: none; }
+#home-startup:not(.is-compact) { clip-path: inset(0); }
+#home-startup.is-done {
+  opacity: 0;
+  pointer-events: none;
+  clip-path: inset(0 100% 0 0);
+  transition: opacity .23s ease-in .11s, clip-path .28s ease-in-out .06s;
+}
+@media (max-width: 720px) {
+  #home-startup.is-done { clip-path: inset(100% 0 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #home-startup { display: none; }
+}

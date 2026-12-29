@@ -5,6 +5,8 @@ import Section from '../components/home/Section.astro';
 import Posts from '../components/home/Posts.astro';
 import Collection from '../components/home/Collection.astro';
 import Gallery from '../components/home/Gallery.astro';
+import Startup from '../components/home/Startup.astro';
+import startupStyles from '../styles/home-startup.css?inline';
 import { categories } from '../data/tools';
 import '../styles/home.css';
 import '../styles/home-sections.css';
@@ -23,7 +25,9 @@ const tools = categories.map(category => ({
     <script>
       import '../scripts/home/index.js';
     </script>
+    <style is:inline id="home-startup-style" set:html={startupStyles} />
   </Fragment>
+  <Startup slot="startup" />
   <home-overview id="home" data-home-section="/" data-watermark={watermark} tabindex="-1">
     <div class="home-intro">
       <div class="home-kicker font-mono">
@@ -63,6 +67,7 @@ const tools = categories.map(category => ({
       </svg>
     </a>
   </home-overview>
+  <script is:inline>document.dispatchEvent(new Event('home:markup'));</script>
 
   <Section id="archive">
     <Posts />

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { gzipSync } from 'node:zlib';
 import { createMarkdownProcessor, parseFrontmatter } from '@astrojs/markdown-remark';
 import { fromHtml } from 'hast-util-from-html';
 import ts from 'typescript';
@@ -472,6 +473,104 @@ test('continuous home keeps the standalone routes and previews only the public a
   assert.deepEqual(links[3].slice(1), tools.flatMap(group =>
     group.links.filter(link => link.featured).slice(0, support.limitPerGroup ?? undefined).map(link => link.url)));
   assert.deepEqual(links[4].slice(1), about.socialLinks.map(({ key }) => SITE.social[key]));
+});
+
+test('home startup can paint in the first response chunk without waiting for route styles', () => {
+  const html = read('index.html');
+  const elements = {};
+  visit(fromHtml(html), 'element', node => {
+    if (node.properties.id?.startsWith('home-startup')) elements[node.properties.id] = node;
+    if (node.tagName === 'style' && node.children[0]?.value.includes('.home-orbit')) elements.styles = node;
+    if (node.tagName === 'home-overview') elements.hero = node;
+  });
+  const panel = elements['home-startup'];
+  assert.equal(panel.properties.hidden, true, 'keep navigation usable without JavaScript');
+  assert.equal(panel.properties.role, 'progressbar');
+  const end = elements['home-startup-script'].position.end.offset;
+  assert.ok(elements['home-startup-style'].position.end.offset < panel.position.start.offset);
+  assert.ok(panel.position.end.offset < end && end <= elements.styles.position.start.offset);
+  assert.ok(elements.styles.position.end.offset < elements.hero.position.start.offset);
+  assert.ok(gzipSync(html.slice(0, end)).length < 8192, 'keep the startup frame small');
+  assert.doesNotMatch(read('archive/index.html'), /id="home-startup"/);
+});
+
+test('home startup follows first paint, skips return visits and releases links if the module fails', async () => {
+  let code;
+  visit(fromHtml(read('index.html')), { type: 'element', tagName: 'script' }, node => {
+    if (node.properties.id === 'home-startup-script') code = node.children[0].value;
+  });
+  assert.ok(code);
+  function open({ hash = '', slow = true, reduced = false, type = 'navigate', readyState = 'loading' } = {}) {
+    const timers = new Set();
+    const module = Promise.withResolvers();
+    const panel = {
+      hidden: true, removed: false, classList: new Set(), style: { setProperty() {} },
+      setAttribute(name, value) { this[name] = value; },
+      remove() { this.removed = true; },
+    };
+    const window = new EventTarget();
+    const document = Object.assign(new EventTarget(), { readyState, getElementById: () => panel });
+    runInNewContext(code, {
+      document, window, location: { hash }, AbortController,
+      performance: { now: () => slow ? 500 : 10, getEntriesByType: () => [{ type }] },
+      matchMedia: () => ({ matches: reduced }), customElements: { whenDefined: () => module.promise },
+      setTimeout(fn) { timers.add(fn); return fn; }, clearTimeout: fn => timers.delete(fn),
+    });
+    return {
+      panel, timers, module, window,
+      fire: (name, target = document) => target.dispatchEvent(new Event(name)),
+      expire() {
+        const next = timers.values().next().value;
+        if (timers.delete(next)) next();
+      },
+    };
+  }
+  for (const options of [{ hash: '#gallery' }, { reduced: true }, { type: 'back_forward' }, { readyState: 'complete' }]) {
+    const visit = open(options);
+    assert.equal(visit.panel.hidden, true);
+    assert.equal(visit.timers.size, 0);
+  }
+  const cold = open();
+  assert.equal(cold.panel.hidden, false);
+  cold.fire('home:markup');
+  assert.equal(cold.panel['aria-valuenow'], 50);
+  cold.module.resolve();
+  await cold.module.promise;
+  assert.equal(cold.panel['aria-valuenow'], 75);
+  cold.fire('home:paint');
+  assert.equal(cold.panel['aria-valuenow'], 100);
+  cold.expire();
+  assert.equal(cold.panel.removed, true);
+  const fast = open({ slow: false });
+  fast.fire('home:markup');
+  fast.fire('home:paint');
+  fast.expire();
+  assert.equal(fast.panel.hidden, true);
+  assert.equal(fast.timers.size, 0);
+  const late = open({ slow: false });
+  late.fire('home:markup');
+  late.expire();
+  assert.equal(late.panel.removed, false);
+  assert.ok(late.panel.classList.has('is-compact'));
+  late.fire('astro:before-swap');
+  const partial = open({ slow: false });
+  partial.expire();
+  assert.equal(partial.panel.classList.has('is-compact'), false);
+  partial.fire('pointerdown', partial.window);
+  assert.equal(partial.panel.removed, false, 'keep feedback while the HTML has no links');
+  partial.fire('home:markup');
+  partial.fire('wheel', partial.window);
+  assert.equal(partial.panel.removed, true);
+  assert.equal(partial.timers.size, 0);
+  const failed = open();
+  failed.fire('home:markup');
+  failed.expire();
+  assert.equal(failed.panel.removed, true);
+  const leaving = open();
+  leaving.fire('astro:before-swap');
+  leaving.fire('home:markup');
+  assert.equal(leaving.panel.removed, true);
+  assert.equal(leaving.timers.size, 0);
 });
 
 test('no static model dependency on the homepage, including shared chunks', () => {

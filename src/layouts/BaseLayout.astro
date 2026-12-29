@@ -78,6 +78,7 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
     <ClientRouter />
   </head>
   <body>
+    <slot name="startup" />
     <div class="hud-chrome" aria-hidden="true">
       <span class="hud-status font-mono"><i class="hud-led"></i>SYS.ONLINE<span class="slash">//</span>{buildStamp}</span>
       <span class="hud-coord font-mono" id="hud-coord">X:0000<span class="slash">//</span>Y:0000</span>

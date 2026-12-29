@@ -1,0 +1,84 @@
+---
+import { SITE } from '../../config';
+---
+
+<div id="home-startup" hidden role="progressbar" aria-label="首页加载中" aria-valuenow="25">
+  <svg class="startup-field" viewBox="0 0 920 720" fill="none" stroke="currentColor" aria-hidden="true">
+    <defs>
+      <path id="startup-contour" d="M-80 606C155 515 211 80 445 197S613 686 984 389" />
+    </defs>
+    <g opacity=".18">
+      {Array.from({ length: 29 }, (_, i) => (
+        <use href="#startup-contour" transform={`rotate(${(i - 14) * 1.625} 425 374)`} />
+      ))}
+    </g>
+    <use href="#startup-contour" class="startup-trace" />
+  </svg>
+  <div class="startup-brand">
+    <strong>{SITE.title}<span>.</span></strong>
+    <div>{SITE.description}</div>
+  </div>
+  <div class="startup-track">
+    <div class="startup-fill"></div>
+    <div class="startup-readout">
+      <span><b></b>%</span>
+      <small>LOADING</small>
+    </div>
+  </div>
+</div>
+<script is:inline id="home-startup-script">
+  (() => {
+    const panel = document.getElementById('home-startup');
+    if (document.readyState !== 'loading' || location.hash ||
+        performance.getEntriesByType('navigation')[0]?.type === 'back_forward' ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const controller = new AbortController();
+    const once = { once: true, signal: controller.signal };
+    let timeout, pending, linksReady = false;
+    const delay = 160 - performance.now();
+    if (delay <= 0) panel.hidden = false;
+    else {
+      pending = setTimeout(() => {
+        // Do not cover visible links if the HTML beat the animation module.
+        if (linksReady) panel.classList.add('is-compact');
+        panel.hidden = false;
+      }, delay);
+    }
+
+    function close() {
+      clearTimeout(pending);
+      clearTimeout(timeout);
+      controller.abort();
+      panel.remove();
+    }
+    function advance(value) {
+      if (controller.signal.aborted) return;
+      panel.style.setProperty('--progress', value);
+      panel.setAttribute('aria-valuenow', value);
+    }
+
+    // Start the fallback as soon as the links work, even if the rest of the document stalls.
+    document.addEventListener('home:markup', () => {
+      linksReady = true;
+      advance(50);
+      timeout = setTimeout(close, 2200);
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'scroll']) {
+        window.addEventListener(event, close, { ...once, passive: true });
+      }
+    }, once);
+    customElements.whenDefined('home-overview').then(() => {
+      clearTimeout(pending);
+      advance(75);
+    });
+    document.addEventListener('home:paint', () => {
+      if (panel.hidden) return close();
+      clearTimeout(timeout);
+      advance(100);
+      panel.classList.add('is-done');
+      timeout = setTimeout(close, 360);
+    }, once);
+    window.addEventListener('pagehide', close, once);
+    document.addEventListener('astro:before-swap', close, once);
+  })();
+</script>
