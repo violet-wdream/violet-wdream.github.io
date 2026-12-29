@@ -78,9 +78,6 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
     <ClientRouter />
   </head>
   <body>
-    <div class="hud-layer" aria-hidden="true">
-      <span class="hud-watermark">{watermark}</span>
-    </div>
     <div class="hud-chrome" aria-hidden="true">
       <span class="hud-status font-mono"><i class="hud-led"></i>SYS.ONLINE<span class="slash">//</span>{buildStamp}</span>
       <span class="hud-coord font-mono" id="hud-coord">X:0000<span class="slash">//</span>Y:0000</span>
@@ -92,6 +89,9 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
           <slot />
         </div>
       </main>
+      <div class="hud-layer" aria-hidden="true">
+        <span class="hud-watermark">{watermark}</span>
+      </div>
       <Footer />
     </div>
     <aside class="scroll-rail" id="scroll-progress-rail" aria-hidden="true">
@@ -144,11 +144,22 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
         transition: height 0.08s linear;
       }
 
+      .site-shell {
+        --watermark-size: clamp(96px, min(15vw, 16svh), 160px);
+      }
+
+      /* Keep the last card clear of the watermark. The home canvas fills its viewport. */
+      .page-container:not(:has(> :global(home-overview))) {
+        padding-bottom: var(--watermark-size);
+      }
+
       .hud-layer {
-        position: fixed;
-        inset: 0;
+        /* Anchor to the viewport bottom until the footer scrolls into view. */
+        position: sticky;
+        bottom: 0;
+        height: 0;
         pointer-events: none;
-        z-index: 0;
+        z-index: -1;
       }
 
       .hud-chrome {
@@ -161,8 +172,8 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
       .hud-watermark {
         position: absolute;
         right: 56px;
-        bottom: -0.14em;
-        font-size: clamp(120px, 15vw, 240px);
+        bottom: 0;
+        font-size: var(--watermark-size);
         font-weight: 800;
         letter-spacing: -0.04em;
         line-height: 1;
@@ -242,8 +253,11 @@ const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
           display: none;
         }
 
+        .site-shell {
+          --watermark-size: min(96px, 20vw);
+        }
+
         .hud-watermark {
-          font-size: 96px;
           right: 12px;
         }
       }
