@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { categories } from '../src/utils/acg.ts';
@@ -9,6 +10,7 @@ import { categories } from '../src/utils/acg.ts';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const endpoint = 'https://api.bgm.tv';
 const pageSize = 50;
+const validUsername = value => typeof value === 'string' && /^[a-zA-Z0-9_-]+$/.test(value);
 const text = value => typeof value === 'string' ? value.trim() : '';
 const count = value => Number.isSafeInteger(value) && value > 0 ? value : 0;
 
@@ -54,7 +56,7 @@ function collectionItem(row, category) {
 }
 
 export async function fetchCollection(username, request = fetch) {
-  if (typeof username !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(username)) {
+  if (!validUsername(username)) {
     throw new Error('请检查 .env.local 中的 BANGUMI_USERNAME');
   }
   const items = new Map();
@@ -90,10 +92,47 @@ export async function fetchCollection(username, request = fetch) {
     Date.parse(b.updatedAt) - Date.parse(a.updatedAt) || a.id - b.id) };
 }
 
-export async function syncBangumi(dir = root, request = fetch) {
+// An empty array is a valid sync. Missing, malformed or cross-account snapshots cannot be published.
+function cachedCount(file, username) {
+  let snapshot;
+  try {
+    snapshot = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return;
+  }
+  if (snapshot?.username !== username || !Array.isArray(snapshot.items)) return;
+  const ids = new Set();
+  for (const item of snapshot.items) {
+    if (!count(item?.id) || ids.has(item.id) || !categories.some(c => c.id === item.subjectType)
+        || ![1, 2, 3, 4, 5].includes(item.type) || !Number.isFinite(Date.parse(text(item.updatedAt)))
+        || !text(item.title) || !text(item.original) || typeof item.comment !== 'string'
+        || typeof item.date !== 'string' || item.cover !== cover(item.cover) || item.large !== cover(item.large)
+        || ![item.episodes, item.watched, item.rating].every(n => Number.isSafeInteger(n) && n >= 0)
+        || item.rating > 10 || item.private) return;
+    ids.add(item.id);
+  }
+  return ids.size;
+}
+
+export async function syncBangumi(dir = root, request = fetch, { pages = false, wait = delay } = {}) {
   const username = readUsername(dir);
-  const snapshot = await fetchCollection(username, request);
   const target = path.join(dir, 'src/data/acg.json');
+  let snapshot;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      snapshot = await fetchCollection(username, request);
+      break;
+    } catch (error) {
+      if (!pages || !validUsername(username)) throw error;
+      if (attempt === 3) {
+        const count = cachedCount(target, username);
+        if (count === undefined) throw new Error('没有同账号的有效快照，已停止发布。' + error.message);
+        return { count, changed: false, cached: true };
+      }
+      console.warn(`[acg] 第 ${attempt} 次同步失败，${attempt} 秒后重试。${error.message}`);
+      await wait(attempt * 1000);
+    }
+  }
   const content = JSON.stringify(snapshot, null, 2) + '\n';
   if (fs.existsSync(target) && fs.readFileSync(target, 'utf8').replaceAll('\r\n', '\n') === content) {
     return { count: snapshot.items.length, changed: false };
@@ -121,13 +160,17 @@ function useWindowsProxy() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const pages = process.argv.includes('--pages');
+  const optional = !pages && process.argv.includes('--optional');
   try {
-    if (process.argv.includes('--optional') && !readUsername(root)) process.exit(0);
+    if (optional && !readUsername(root)) process.exit(0);
     useWindowsProxy();
-    const { count, changed } = await syncBangumi();
-    console.log('[acg] 公开收藏 ' + count + ' 条，' + (changed ? '已同步' : '无变化'));
+    const { count, changed, cached } = await syncBangumi(root, fetch, { pages });
+    if (pages && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);
+    if (cached) console.warn(`::warning::[acg] 同步失败，使用上次成功同步的 ${count} 条公开收藏。`);
+    else console.log('[acg] 公开收藏 ' + count + ' 条，' + (changed ? '已同步' : '无变化'));
   } catch (error) {
-    console.error('[acg] 同步失败，保留本地快照。' + error.message);
-    if (!process.argv.includes('--optional')) process.exitCode = 1;
+    console.error('[acg] 同步失败。' + error.message);
+    if (!optional) process.exitCode = 1;
   }
 }

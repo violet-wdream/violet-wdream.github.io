@@ -33,9 +33,26 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Refresh public Bangumi collections
+      - name: Restore the last public Bangumi snapshot
+        id: bangumi_cache
         if: env.BANGUMI_USERNAME != ''
-        run: npm run acg:sync -- --optional
+        uses: actions/cache/restore@v6
+        with:
+          path: src/data/acg.json
+          key: bangumi-v1-${{ env.BANGUMI_USERNAME }}.${{ github.run_id }}.${{ github.run_attempt }}
+          restore-keys: bangumi-v1-${{ env.BANGUMI_USERNAME }}.
+
+      - name: Refresh public Bangumi collections
+        id: bangumi
+        if: env.BANGUMI_USERNAME != ''
+        run: npm run acg:sync -- --pages
+
+      - name: Save updated public Bangumi snapshot
+        if: steps.bangumi.outputs.changed == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: src/data/acg.json
+          key: ${{ steps.bangumi_cache.outputs.cache-primary-key }}
 
       - name: Build Astro site
         env:

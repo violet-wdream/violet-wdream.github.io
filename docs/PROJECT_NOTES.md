@@ -143,7 +143,9 @@ If blocked, unstage the file and move local-only material into the ignored folde
 
 Set `BANGUMI_USERNAME` to the username or ID after `/user/` in the Bangumi profile URL. Use `.env.local` for development and a repository variable for Pages. No token is required. The site displays public collection data, including ratings and comments.
 
-Development startup and Pages deployments refresh public collections. Run `npm run acg:sync` for a manual refresh. The old `npm run anime:sync` command remains available. The build reads the ignored `src/data/acg.json` snapshot for the configured account. Until the first full sync, the animation page can use a matching legacy `src/data/anime.json` snapshot. Missing data displays an empty state.
+Development startup refreshes public collections. Run `npm run acg:sync` for a manual refresh. The old `npm run anime:sync` command remains available. The build reads the ignored `src/data/acg.json` snapshot for the configured account. Until the first full sync, the animation page can use a matching legacy `src/data/anime.json` snapshot.
+
+With `BANGUMI_USERNAME` set, Pages restores that account’s last snapshot and runs `npm run acg:sync -- --pages`. It retries twice and saves changed public collections, including an empty collection. If all attempts fail, Pages warns and uses the last valid snapshot. Without one, deployment stops and the live site stays unchanged.
 
 The default `/acg/` page shows animation. Games, music, books and live action have separate pages under `/acg/game/`, `/acg/music/`, `/acg/book/` and `/acg/real/`. The old `/anime` route redirects to `/acg/`. Both redirects and category changes preserve the timeline (`#timeline`) or poster grid (`#collection`) view.
 
