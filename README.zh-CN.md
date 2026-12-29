@@ -1,6 +1,14 @@
-# Wdream Blog
+# [![Wdream Blog](docs/readme/wdream.svg)](https://wdream.site)
 
-[English](README.md) · **简体中文**
+<p align="center">
+  <a href="https://docs.astro.build/"><img src="https://img.shields.io/github/package-json/dependency-version/violet-wdream/violet-wdream.github.io/astro?style=flat-square&amp;logo=astro&amp;label=Astro&amp;color=BC52EE" alt="Astro 依赖版本"></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/github/package-json/dependency-version/violet-wdream/violet-wdream.github.io/dev/typescript?style=flat-square&amp;logo=typescript&amp;label=TypeScript&amp;color=3178C6" alt="TypeScript 开发依赖版本"></a>
+  <a href="https://github.com/violet-wdream/violet-wdream.github.io/actions/workflows/deploy.yml"><img src="https://github.com/violet-wdream/violet-wdream.github.io/actions/workflows/deploy.yml/badge.svg?branch=master" alt="GitHub Pages 部署状态"></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-26-5FA04E?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="Node.js 26"></a>
+  <a href="https://pixijs.com/"><img src="https://img.shields.io/github/package-json/dependency-version/violet-wdream/violet-wdream.github.io/pixi.js?style=flat-square&amp;label=PixiJS&amp;color=E72264" alt="PixiJS 依赖版本"></a>
+</p>
+
+<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
 
 [wdream.site](https://wdream.site) 是一个基于 Astro 7 的个人博客，支持全文搜索、Giscus 评论和 Live2D / Spine 模型展示。
 

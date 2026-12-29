@@ -1,6 +1,14 @@
-# Wdream Blog
+# [![Wdream Blog](docs/readme/wdream.svg)](https://wdream.site)
 
-**English** · [简体中文](README.zh-CN.md)
+<p align="center">
+  <a href="https://docs.astro.build/"><img src="https://img.shields.io/github/package-json/dependency-version/violet-wdream/violet-wdream.github.io/astro?style=flat-square&amp;logo=astro&amp;label=Astro&amp;color=BC52EE" alt="Astro dependency version"></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/github/package-json/dependency-version/violet-wdream/violet-wdream.github.io/dev/typescript?style=flat-square&amp;logo=typescript&amp;label=TypeScript&amp;color=3178C6" alt="TypeScript dev dependency version"></a>
+  <a href="https://github.com/violet-wdream/violet-wdream.github.io/actions/workflows/deploy.yml"><img src="https://github.com/violet-wdream/violet-wdream.github.io/actions/workflows/deploy.yml/badge.svg?branch=master" alt="GitHub Pages deployment status"></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-26-5FA04E?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="Node.js 26"></a>
+  <a href="https://pixijs.com/"><img src="https://img.shields.io/github/package-json/dependency-version/violet-wdream/violet-wdream.github.io/pixi.js?style=flat-square&amp;label=PixiJS&amp;color=E72264" alt="PixiJS dependency version"></a>
+</p>
+
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
 [wdream.site](https://wdream.site) is an Astro 7 blog with full-text search, Giscus comments, and a Live2D and Spine gallery.
 
