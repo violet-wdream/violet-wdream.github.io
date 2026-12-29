@@ -2,6 +2,7 @@ import { clamp, mix, ramp, surface } from './canvas.js';
 import { createFilm } from './acg-film.js';
 import { layout } from './field.js';
 import { drawModel, flightSize, models } from './models.js';
+import { mountSections } from './sections.js';
 
 function hoverTurn(progress) {
   const t = clamp(progress);
@@ -125,6 +126,7 @@ function mount(home, signal) {
   let active = items.find((item) => item.model === models.sphere) ?? items[0];
   let hovered, focused;
   let drawField,
+    visible = false,
     paused = reduced.matches,
     previous = 0,
     frameId = 0,
@@ -159,7 +161,7 @@ function mount(home, signal) {
   }
 
   function requestPaint() {
-    if (!frameId && !flight && !document.hidden && !signal.aborted) frameId = requestAnimationFrame(paint);
+    if (visible && !frameId && !flight && !document.hidden && !signal.aborted) frameId = requestAnimationFrame(paint);
   }
   function paint(now) {
     frameId = 0;
@@ -282,7 +284,7 @@ function mount(home, signal) {
   window.addEventListener(
     'pointermove',
     (e) => {
-      if (e.pointerType === 'touch' || flight) return;
+      if (!visible || e.pointerType === 'touch' || flight) return;
       aim.x = e.clientX / innerWidth - 0.5;
       aim.y = e.clientY / innerHeight - 0.5;
     },
@@ -307,6 +309,12 @@ function mount(home, signal) {
     { signal },
   );
   const bounds = new ResizeObserver(resize);
+  const viewport = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    previous = 0;
+    if (visible) requestPaint();
+  });
+  viewport.observe(orbit);
   const theme = new MutationObserver(requestPaint);
   bounds.observe(orbit);
   theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -314,6 +322,7 @@ function mount(home, signal) {
     'abort',
     () => {
       bounds.disconnect();
+      viewport.disconnect();
       theme.disconnect();
       cancelAnimationFrame(frameId);
       flight?.abort();
@@ -333,6 +342,10 @@ class HomeOverview extends HTMLElement {
     document.addEventListener('astro:before-swap', () => controller.abort(), {
       once: true,
       signal: controller.signal,
+    });
+    // Astro moves the persisted header into the new body after elements connect.
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) mountSections(this, controller.signal);
     });
     mount(this, controller.signal);
   }

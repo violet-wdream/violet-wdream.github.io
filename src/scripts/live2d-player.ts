@@ -255,6 +255,8 @@ function saveRenderSettings(settings: Live2DRenderSettings): void {
 
 export interface Live2DPlayerOptions {
   container: HTMLElement;
+  /** A passive preview never captures input or replaces the user's gallery choice. */
+  preview?: { scale?: number; offsetY?: number };
   models?: RawModelEntry[];
   assetBaseUrl?: string;
   onModelChange?: (info: Live2DModelInfo) => void;
@@ -390,6 +392,7 @@ async function ensureRuntimesLoaded(): Promise<EngineModule> {
 
 export class Live2DPlayer {
   private container: HTMLElement;
+  private readonly preview: Live2DPlayerOptions['preview'];
   private rawModels?: RawModelEntry[];
   private assetBaseUrl: string;
   private onModelChange?: (info: Live2DModelInfo) => void;
@@ -399,7 +402,7 @@ export class Live2DPlayer {
   private onError?: (err: Error) => void;
 
   private app: Application | null = null;
-  private settings: Live2DRenderSettings = loadSavedRenderSettings();
+  private settings: Live2DRenderSettings;
   private windowBound = false;
   private models: ModelListItem[] = [];
   private currentModel: Live2DModelType | null = null;
@@ -433,6 +436,10 @@ export class Live2DPlayer {
 
   constructor(options: Live2DPlayerOptions) {
     this.container = options.container;
+    this.preview = options.preview;
+    this.settings = this.preview
+      ? { ...DEFAULT_RENDER_SETTINGS, ...RENDER_PRESETS.eco, mouseFollow: false }
+      : loadSavedRenderSettings();
     this.rawModels = options.models;
     this.assetBaseUrl = (options.assetBaseUrl || '').replace(/\/$/, '');
     this.onModelChange = options.onModelChange;
@@ -495,7 +502,8 @@ export class Live2DPlayer {
   private async createApplication(): Promise<Application | null> {
     const app = new Application();
     await app.init({
-      preference: 'webgl',
+      // Cubism needs WebGL. Let the preview fall back to its poster if absent.
+      preference: this.preview ? ['webgl'] : 'webgl',
       backgroundAlpha: 0,
       antialias: this.settings.antialias,
       autoDensity: true,
@@ -516,8 +524,14 @@ export class Live2DPlayer {
     canvas.style.display = 'block';
     this.container.textContent = '';
     this.container.appendChild(canvas);
-    app.ticker.add(this.handleHitAreaTick);
-    this.bindCanvasInteractions(canvas);
+    if (this.preview) {
+      // Pixi binds its own wheel handler and sets touch-action: none by default.
+      app.renderer.events.setTargetElement(null!);
+      app.ticker.maxFPS = 30;
+    } else {
+      app.ticker.add(this.handleHitAreaTick);
+      this.bindCanvasInteractions(canvas);
+    }
     return app;
   }
 
@@ -564,9 +578,9 @@ export class Live2DPlayer {
     if (this.destroyed) return;
 
     const app = await this.createApplication();
-    if (!app) return;
+    if (!app || this.destroyed) return;
 
-    if (!this.windowBound) {
+    if (!this.preview && !this.windowBound) {
       window.addEventListener('pointermove', this.handleWindowPointerMove, { passive: true });
       window.addEventListener('pointerup', this.handleWindowPointerUp);
       this.windowBound = true;
@@ -781,7 +795,7 @@ export class Live2DPlayer {
       stageSize: patch.stageSize ?? prev.stageSize,
     };
     this.settings = next;
-    saveRenderSettings(next);
+    if (!this.preview) saveRenderSettings(next);
 
     if (prev.mouseFollow && !next.mouseFollow) {
       const fc = (
@@ -959,8 +973,10 @@ export class Live2DPlayer {
       this.applyTransform();
       this.syncHitAreaFrames();
 
-      localStorage.setItem(L2D_STORAGE_KEYS.live2dId, entry.id);
-      localStorage.setItem(L2D_STORAGE_KEYS.live2dIndex, String(safeIndex));
+      if (!this.preview) {
+        localStorage.setItem(L2D_STORAGE_KEYS.live2dId, entry.id);
+        localStorage.setItem(L2D_STORAGE_KEYS.live2dIndex, String(safeIndex));
+      }
       this.currentInfo = this.extractModelInfo(model, entry, safeCostume);
       this.onModelChange?.(this.currentInfo);
       this.emitStats();
@@ -1097,8 +1113,10 @@ export class Live2DPlayer {
     const modelH = this.currentModel.internalModel?.height || this.currentModel.height || 800;
 
     this.baseScale = Math.min((stageW * 0.9) / Math.max(1, modelW), (stageH * 0.9) / Math.max(1, modelH));
-    this.currentModel.scale.set(this.baseScale * this.userScale);
-    this.currentModel.position.set(stageW / 2 + this.offsetX, stageH / 2 + this.offsetY);
+    const scale = this.baseScale * this.userScale * (this.preview?.scale ?? 1);
+    const shift = modelH * scale * (this.preview?.offsetY ?? 0);
+    this.currentModel.scale.set(scale);
+    this.currentModel.position.set(stageW / 2 + this.offsetX, stageH / 2 + this.offsetY + shift);
   }
 
   private handleWindowPointerMove = (e: PointerEvent): void => {

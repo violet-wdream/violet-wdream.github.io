@@ -130,7 +130,8 @@ export async function getArchive() {
       });
     }
   }
-  return { posts: rows.sort((a, b) => b.date.getTime() - a.date.getTime()), topics };
+  rows.sort((a, b) => b.date.getTime() - a.date.getTime());
+  return { posts: rows, topics, tags: archiveTags(rows) };
 }
 
 export function formatDate(date: Date): string {
@@ -205,7 +206,8 @@ export function getReadingTime(body = ''): number {
   return Math.max(1, minutes);
 }
 
-export function getTagMap(posts: ArchiveRow[]): Array<[string, ArchiveRow[]]> {
+// Both the home preview and the full index start with the most connected tags.
+function archiveTags(posts: ArchiveRow[]) {
   const map = new Map<string, ArchiveRow[]>();
   for (const post of posts) {
     for (const tag of post.tags) {
@@ -214,5 +216,8 @@ export function getTagMap(posts: ArchiveRow[]): Array<[string, ArchiveRow[]]> {
       map.set(tag, list);
     }
   }
-  return Array.from(map.entries()).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'zh-CN'));
+  return Array.from(map, ([name, entries]) => ({
+    name, entries, count: entries.length,
+    shared: entries.filter(post => post.tags.length > 1).length,
+  })).sort((a, b) => b.shared - a.shared || b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'));
 }

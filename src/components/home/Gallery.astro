@@ -1,0 +1,70 @@
+---
+import { modelCatalog } from '../../scripts/model-catalog';
+import { SITE, homeSection, type HomeSettings } from '../../config';
+import icons from '../../data/model-icons.json';
+import Icon from '../acg/Icon.astro';
+
+const { href, action } = homeSection('gallery');
+const { groups, picks }: HomeSettings['gallery'] = SITE.home.gallery;
+const slides = picks.flatMap(pick => {
+  const { engine: kind, id } = pick;
+  const models = modelCatalog[kind];
+  const index = models.findIndex(model => model.id === id);
+  const icon = icons.find(entry => entry.kind === kind && entry.id === id);
+  if (index < 0 || !icon) {
+    console.warn(`[SITE.home.gallery.picks] Missing model or poster for ${kind}/${id}`);
+    return [];
+  }
+  const { name, group, resolution } = models[index];
+  const query = new URLSearchParams({ engine: kind, model: kind === 'live2d' ? id : String(index) });
+  const preview = pick.engine === 'live2d' ? pick : undefined;
+  return [{ kind, index, name, group: groups[group], resolution, thumb: icon.thumb, query, preview }];
+});
+---
+
+{slides.length ? (
+  <home-gallery data-asset-base={SITE.assetBaseUrl}>
+    <div class="home-model-info">
+      <div aria-live="polite" aria-atomic="true">
+        {slides.map((slide, i) => (
+          <div data-engine={slide.kind} data-index={slide.index} hidden={i !== 0}
+            data-scale={slide.preview?.scale} data-offset-y={slide.preview?.offsetY}>
+            <p class="font-mono">
+              {slide.kind === 'live2d' ? 'Live2D' : 'Spine'} <span class="slash">//</span> {slide.resolution}
+              {slide.group && <><span class="slash">//</span> {slide.group}</>}
+            </p>
+            <h3>{slide.name}</h3>
+            <a class="btn btn-primary" href={href + '?' + slide.query} data-astro-prefetch="false">
+              {action} <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        ))}
+      </div>
+      <div class="home-switch" hidden>
+        {slides.length > 1 && (
+          <>
+            <button type="button" data-step="-1" aria-label="上一个模型"><Icon name="prev" /></button>
+            <span class="font-mono"><span data-current>01</span> / {String(slides.length).padStart(2, '0')}</span>
+            <button type="button" data-step="1" aria-label="下一个模型"><Icon name="next" /></button>
+          </>
+        )}
+        <button type="button" class="home-motion" data-play aria-label="暂停预览">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+            <path class="home-pause" d="M3 2h3v10H3zm5 0h3v10H8z" />
+            <path class="home-play" d="M3 1l10 6-10 6z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="home-stage" aria-hidden="true">
+      {slides.map(({ thumb }, i) => (
+        <img src={'/model-icons/thumbs/' + thumb} alt="" loading="lazy" decoding="async" hidden={i !== 0} />
+      ))}
+      <div class="home-renderer"></div>
+    </div>
+  </home-gallery>
+) : <a class="btn" href={href}>{action} ↗</a>}
+
+<script>
+  import '../../scripts/home/gallery';
+</script>

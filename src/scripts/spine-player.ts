@@ -124,6 +124,7 @@ export interface SpineRenderStats {
 
 export interface SpinePlayerOptions {
   container: HTMLElement;
+  preview?: boolean;
   models: SpineModelEntry[];
   assetBaseUrl?: string;
   initialShared?: Partial<Pick<SpineRenderSettings, 'resolutionScale' | 'antialias' | 'stageSize'>>;
@@ -321,6 +322,7 @@ async function waitV3AssetManager(am: any): Promise<void> {
 
 export class SpinePlayer {
   private container: HTMLElement;
+  private readonly preview: boolean;
   private models: SpineModelEntry[];
   private assetBaseUrl: string;
   private settings: SpineRenderSettings;
@@ -373,9 +375,12 @@ export class SpinePlayer {
 
   constructor(options: SpinePlayerOptions) {
     this.container = options.container;
+    this.preview = !!options.preview;
     this.models = options.models;
     this.assetBaseUrl = (options.assetBaseUrl || '').replace(/\/$/, '');
-    this.settings = loadSavedSpineSettings(options.initialShared);
+    this.settings = this.preview
+      ? { ...DEFAULT_SPINE_SETTINGS, resolutionScale: 1, antialias: false }
+      : loadSavedSpineSettings(options.initialShared);
     this.onModelChange = options.onModelChange;
     this.onAnimationPlay = options.onAnimationPlay;
     this.onSettingsChange = options.onSettingsChange;
@@ -410,7 +415,7 @@ export class SpinePlayer {
       this.canvas = canvas;
 
       this.container.appendChild(canvas);
-      this.bindCanvasEvents(canvas);
+      if (!this.preview) this.bindCanvasEvents(canvas);
       this.syncCanvasSize();
     }
 
@@ -491,7 +496,7 @@ export class SpinePlayer {
       this.resizeObserver = new ResizeObserver(() => this.syncCanvasSize());
       this.resizeObserver.observe(this.container);
     }
-    if (!this.windowBound) {
+    if (!this.preview && !this.windowBound) {
       window.addEventListener('pointermove', this.handleWindowPointerMove, { passive: true });
       window.addEventListener('pointerup', this.handleWindowPointerUp);
       this.windowBound = true;
@@ -572,7 +577,7 @@ export class SpinePlayer {
           if (!response.ok) throw new Error(`HTTP ${response.status} (${url})`);
           return response.arrayBuffer();
         }),
-        entry.background ? loadImageElement(this.resolveUrl(entry.background), signal) : null,
+        !this.preview && entry.background ? loadImageElement(this.resolveUrl(entry.background), signal) : null,
       ]);
       signal.throwIfAborted();
       const attachmentLoader = new rt.core.AtlasAttachmentLoader(atlas);
@@ -749,7 +754,7 @@ export class SpinePlayer {
       stageSize: patch.stageSize ?? prev.stageSize,
     };
     this.settings = next;
-    saveSpineSettings(next);
+    if (!this.preview) saveSpineSettings(next);
 
     if (this.animStateData) {
       this.animStateData.defaultMix = next.defaultMix;
@@ -841,9 +846,11 @@ export class SpinePlayer {
         this.rafId = 0;
         return;
       }
-      const dt = Math.min(0.1, Math.max(0, (now - this.lastTime) / 1000));
-      this.lastTime = now;
-      this.renderFrame(dt);
+      if (!this.preview || now - this.lastTime >= 32) {
+        const dt = Math.min(0.1, Math.max(0, (now - this.lastTime) / 1000));
+        this.lastTime = now;
+        this.renderFrame(dt);
+      }
       this.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);

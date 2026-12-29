@@ -1,9 +1,9 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { formatDate, getArchive, getTagMap, type ArchiveRow } from '../utils/posts';
+import { formatDate, getArchive, type ArchiveRow } from '../utils/posts';
 import '../styles/archive.css';
 
-const { posts, topics } = await getArchive();
+const { posts, topics, tags } = await getArchive();
 const years = new Map<number, ArchiveRow[]>();
 for (const post of posts) {
   const year = post.date.getUTCFullYear();
@@ -12,12 +12,6 @@ for (const post of posts) {
   years.set(year, list);
 }
 
-// Prefer the most connected tag when opening the index without a selection.
-const tags = getTagMap(posts).map(([name, items]) => ({
-  name,
-  count: items.length,
-  shared: items.filter(post => post.tags.length > 1).length,
-})).sort((a, b) => b.shared - a.shared);
 const links = tags.reduce((sum, tag) => sum + tag.count, 0);
 const preview = 3;
 const extra = new Set(Array.from(years.values()).flatMap(items => (

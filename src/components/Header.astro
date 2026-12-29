@@ -1282,16 +1282,17 @@ const overlayInitialStyle = activeIndex >= 0
 
     function syncActiveNav() {
       const path = window.location.pathname.replace(/(?:\/index\.html|\/)?$/, '/');
+      const section = document.querySelector('[data-home-section][data-current-section]')?.dataset.homeSection;
       const links = Array.from(document.querySelectorAll('.rail-header .rail-link'));
       let activeIdx = -1;
 
       links.forEach((link, idx) => {
         const href = link.getAttribute('href') || '/';
-        const active = href === '/' ? path === '/' : path.startsWith(href)
+        const active = section ? section === href : href === '/' ? path === '/' : path.startsWith(href)
           || (href === '/archive/' && /^\/\d{4}\/\d{2}\//.test(path));
         link.classList.toggle('is-active', active);
         if (active) {
-          link.setAttribute('aria-current', 'page');
+          link.setAttribute('aria-current', section ? 'location' : 'page');
           activeIdx = idx;
         } else {
           link.removeAttribute('aria-current');
@@ -1319,6 +1320,7 @@ const overlayInitialStyle = activeIndex >= 0
 
     syncAll();
     document.addEventListener('astro:page-load', syncAll);
+    document.addEventListener('home:section', syncActiveNav);
 
     document.addEventListener('click', async (e) => {
       if (!(e.target instanceof Element)) return;

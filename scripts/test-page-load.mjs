@@ -8,6 +8,9 @@ import { createMarkdownProcessor, parseFrontmatter } from '@astrojs/markdown-rem
 import { fromHtml } from 'hast-util-from-html';
 import ts from 'typescript';
 import { visit } from 'unist-util-visit';
+import { SITE } from '../src/config.ts';
+import { categories as tools } from '../src/data/tools.ts';
+import { categories as media, categoryPath } from '../src/utils/acg.ts';
 import postMedia from './rehype-post-media.mjs';
 import { topicEntries, studyEntries, volumeFiles as originals } from './study-source.mjs';
 import { studyMarker } from '../src/utils/study-markers.mjs';
@@ -184,7 +187,6 @@ test('archive index exposes tag filters and each public topic exactly once', () 
     return [url, data.title, count + (url === library ? ' 款游戏' : ' 篇文章')];
   });
   assert.deepEqual(cards.sort(), expected.sort());
-  assert.ok(read('index.html').includes('href="/archive/#index"'));
 });
 
 test('model library publishes one index, one page per public case and a separate name lookup', () => {
@@ -396,6 +398,56 @@ test('old tag bookmarks retain the query and encoded tag exactly once', () => {
   }
 });
 
+function hrefsIn(root) {
+  const hrefs = [];
+  visit(root, { type: 'element', tagName: 'a' }, link => { hrefs.push(link.properties.href); });
+  return hrefs;
+}
+
+test('continuous home keeps the standalone routes and previews only the public archive', () => {
+  const html = read('index.html');
+  assert.doesNotMatch(html, /仅本地/);
+  const { hero, archive, acg, support, about } = SITE.home;
+  const sections = [];
+  const entries = [];
+  const shortcuts = [];
+  visit(fromHtml(html), 'element', node => {
+    if (node.properties.dataHomeSection) sections.push(node);
+    if (node.tagName === 'a' && node.properties.dataModel) entries.push([node.properties.dataModel, node.properties.href]);
+    if (node.properties.className?.includes('home-intro')) shortcuts.push(...hrefsIn(node));
+  });
+  const routes = SITE.nav.map(item => item.href);
+  assert.deepEqual(sections.map(node => node.properties.dataHomeSection), routes);
+  assert.deepEqual(entries, Object.entries(hero.entries).map(([model, id]) => [model, '/' + id + '/']));
+  assert.deepEqual(shortcuts, hero.shortcuts.map(item => item.href));
+  assert.equal(sections[0].properties.dataWatermark, hero.watermark ?? SITE.title.toUpperCase());
+  const links = sections.map(hrefsIn);
+  for (const [i, route] of routes.entries()) {
+    assert.ok(fs.existsSync(path.join(dist, route, 'index.html')), route);
+    if (!i) continue;
+    const panel = SITE.home[sections[i].properties.id];
+    assert.equal(sections[i].properties.dataWatermark, panel.watermark ?? SITE.nav[i].en);
+    const titles = [];
+    visit(sections[i], { type: 'element', tagName: 'h2' }, h => { titles.push(h.children[0].value); });
+    assert.deepEqual(titles, [panel.title ?? SITE.nav[i].title]);
+    assert.ok(links[i].some(href => href.split('?')[0] === route), route);
+  }
+  assert.ok(links[0].includes('#' + sections[1].properties.id));
+
+  const posts = [];
+  const tags = [];
+  visit(fromHtml(read('archive/index.html')), 'element', ({ properties: p }) => {
+    if (p.className?.includes('item-link')) posts.push(p.href);
+    if (p.className?.includes('tag-node')) tags.push('/archive/#tags/' + encodeURIComponent(p.dataTag));
+  });
+  assert.deepEqual(links[1].filter(url => !/^\/archive\/(?:#|$)/.test(url)), posts.slice(0, archive.postLimit));
+  assert.deepEqual(links[1].filter(url => url.startsWith('/archive/#tags/')), tags.slice(0, archive.tagLimit));
+  assert.deepEqual(links[2].slice(1), acg.categories.map(key => categoryPath(media.find(item => item.key === key))));
+  assert.deepEqual(links[3].slice(1), tools.flatMap(group =>
+    group.links.filter(link => link.featured).slice(0, support.limitPerGroup ?? undefined).map(link => link.url)));
+  assert.deepEqual(links[4].slice(1), about.socialLinks.map(({ key }) => SITE.social[key]));
+});
+
 test('no static model dependency on the homepage, including shared chunks', () => {
   const checked = new Set();
   function checkModule(url) {
@@ -457,6 +509,20 @@ test('gallery preloads only the selected model and reuses the selection on a cli
   assert.deepEqual(visitGallery('?model=unknown', { 'l2d-model-index': '2' }), live(2));
   assert.deepEqual(visitGallery('?model=99999', { 'l2d-model-id': 'missing' }), live(0));
   assert.deepEqual(visitGallery('?model=2', {}, 'complete'), ['live2d', 2, []]);
+
+  // A preview's deep link must open the same model even with a saved selection.
+  const rendered = [];
+  visit(fromHtml(read('index.html')), 'element', node => {
+    const { dataEngine: engine, dataIndex: index } = node.properties;
+    if (!engine || index === undefined) return;
+    const url = new URL(hrefsIn(node)[0], site);
+    assert.equal(url.pathname, '/gallery/');
+    assert.equal(url.searchParams.get('engine'), engine);
+    assert.equal(url.searchParams.get('model'), engine === 'live2d' ? liveModels[index].id : String(index));
+    assert.deepEqual(visitGallery(url.search, { 'l2d-model-id': id }, 'complete'), [engine, Number(index), []]);
+    rendered.push([engine, (engine === 'live2d' ? liveModels : spineModels)[index].id]);
+  });
+  assert.deepEqual(rendered, SITE.home.gallery.picks.map(({ engine, id }) => [engine, id]));
 
   for (const [index, model] of spineModels.entries()) {
     const links = [

@@ -1,0 +1,109 @@
+---
+import { categories, categoryPath, collectionShelf, statusNames } from '../../utils/acg';
+import { SITE } from '../../config';
+import { getCollectionItems } from '../../utils/acg-data';
+import CategoryArt from './CategoryArt.astro';
+
+const picks = SITE.home.acg.categories.map(key => {
+  const category = categories.find(item => item.key === key)!;
+  return { category, item: collectionShelf(getCollectionItems(category) ?? []).focus };
+});
+---
+
+<nav class="home-film" aria-label="ACG 分类与近期收藏" style={{ '--columns': picks.length }} hidden={!picks.length}>
+  {picks.map(({ category, item }, i) => (
+    <a class="home-frame hud-card" href={categoryPath(category)} data-astro-prefetch="false">
+      <span class="home-poster">
+        <CategoryArt medium={category.key} />
+        {item?.cover && (
+          <img src={item.cover} alt="" loading="lazy" decoding="async" fetchpriority="low"
+            referrerpolicy="no-referrer" onerror="this.remove()" />
+        )}
+        <small class="font-mono" aria-hidden="true">0{i + 1}</small>
+      </span>
+      <strong>{category.label} <span aria-hidden="true">↗</span></strong>
+      <span class="home-record" title={item?.title}>{item ? statusNames(category)[item.type] + ' · ' + item.title : category.shelf}</span>
+    </a>
+  ))}
+</nav>
+
+<style>
+  .home-film:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 220px));
+    justify-content: center;
+    gap: clamp(10px, 1.4vw, 20px);
+    padding-block: 24px;
+    --film-edge: repeating-linear-gradient(90deg, var(--line-hover) 0 9px, transparent 9px 18px);
+    background: var(--film-edge) top left / 100% 6px no-repeat, var(--film-edge) bottom left / 100% 6px no-repeat;
+  }
+  .home-frame {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border: 1px solid var(--line);
+    background-color: var(--bg-card);
+  }
+  .home-frame::before { z-index: 1; }
+  .home-poster {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    color: var(--text);
+    background: radial-gradient(var(--grid-dot) .8px, transparent 1px) 0 0 / 5px 5px var(--bg-card);
+    border-bottom: 1px solid var(--line);
+  }
+  .home-poster :global(svg) { width: 95%; }
+  .home-poster img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(.7);
+    transition: filter .2s;
+  }
+  .home-poster small {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 2px 8px;
+    font-size: 11px;
+    background-color: var(--text);
+    color: var(--bg);
+  }
+  .home-frame strong {
+    display: flex;
+    justify-content: space-between;
+    margin: 12px 14px 0;
+    font-size: 17px;
+  }
+  .home-frame strong span { font-weight: 400; }
+  .home-record {
+    margin: 3px 14px 14px;
+    color: var(--text-muted);
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .home-frame:is(:hover, :focus-visible) {
+    background-color: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+  .home-frame:is(:hover, :focus-visible) .home-record { color: inherit; }
+  .home-frame:is(:hover, :focus-visible) small { background-color: var(--accent); color: var(--accent-fg); }
+  .home-frame:is(:hover, :focus-visible) img { filter: none; }
+  @media (max-width: 680px) {
+    .home-film:not([hidden]) { grid-template-columns: 1fr; gap: 8px; padding-block: 18px; }
+    .home-frame { grid-template-columns: 76px minmax(0, 1fr); }
+    .home-poster { grid-row: span 2; aspect-ratio: 1; border-bottom: 0; border-right: 1px solid var(--line); }
+    .home-poster small { display: none; }
+    .home-frame strong { margin-block: 9px 0; }
+    .home-record { margin-block: 0 9px; }
+  }
+</style>

@@ -18,7 +18,7 @@ interface Props {
 const {
   title,
   description = SITE.description,
-  watermark = 'WDREAM',
+  watermark = SITE.title.toUpperCase(),
 } = Astro.props;
 
 const buildStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '.');
