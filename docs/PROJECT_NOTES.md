@@ -32,6 +32,12 @@ If you need a clean install, back up `node_modules/.cache/assets-sync-state.json
 
 The [Pages workflow](../.github/workflows/deploy.yml) deploys on pushes to `master` or manual runs. Set the repository variable `PUBLIC_ASSET_BASE_URL=https://cdn.wdream.site` without an `/assets` suffix. For local static previews, set it in `.env.local` before building.
 
+### Article images
+
+Keep the original Raw or jsDelivr URLs in Markdown. After Astro builds the public pages, Pages collects the referenced WebP files from `violet-wdream/Drawio` on `main` and serves them from `/images/drawio/`. The cache key includes the Drawio commit and the sorted list of filenames. Missing or invalid images stop the upload. If only Drawio changes, rerun the Pages workflow to publish the update.
+
+To preview this step locally, run `npm run build` followed by `node scripts/bundle-drawio.mjs ../Drawio` with the path to your Drawio checkout. Run `npm run preview` to view the result. A regular build keeps remote URLs.
+
 ## Site architecture
 
 - `astro.config.mjs` configures prefetching, KaTeX, Shiki and the sitemap. `src/config.ts` defines navigation, asset URLs and Giscus settings.
@@ -74,7 +80,7 @@ Astro generates `/archive/frontend/`, `/archive/frontend/animation/` and the opt
 
 ### Migrated articles
 
-The original 22 public articles live under `src/content/topics/`. To add another article to one of these topics, run `npm run topic:add -- development "动画系统" --slug animation` with the appropriate directory name.
+Migrated articles live under `src/content/topics/`. To add another article to one of these topics, run `npm run topic:add -- development "动画系统" --slug animation` with the appropriate directory name.
 
 | Directory | Topic |
 | --- | --- |

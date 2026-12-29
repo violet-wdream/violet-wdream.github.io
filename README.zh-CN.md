@@ -37,6 +37,8 @@ npm run topic:add -- frontend "动画入门" --slug animation
 - `_index.md` — 设置标题、发布日期、标签和更新日志。「文章索引」和「专题介绍」至少勾选一项。
 - `_template.md` — 在分类下添加 `- [ ] 新选项`，供后续文章使用。
 
+文章插图可使用 `violet-wdream/Drawio` 仓库 `WEBP/` 下的 GitHub Raw 或 jsDelivr 链接。Pages 发布时会[按需同步图片](docs/PROJECT_NOTES.md#article-images)。
+
 写本地草稿时，在 `topic:add` 命令末尾加 `--private`。Git 会忽略专题下的 `private/` 目录，草稿仅在开发环境可见。
 
 ## 修改页面

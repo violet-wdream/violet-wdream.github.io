@@ -37,6 +37,8 @@ Edit the generated files in `src/content/topics/frontend/`.
 - `_index.md` — Set the title, publication date and tags. Enable the article index, the topic introduction or both. The update log is optional.
 - `_template.md` — Add `- [ ] New option` under a category for future articles.
 
+Use GitHub Raw or jsDelivr links to `violet-wdream/Drawio` files in `WEBP/`. Pages [bundles the referenced images](docs/PROJECT_NOTES.md#article-images) on each deployment.
+
 For a local draft, append `--private` to the `topic:add` command. Git ignores the topic's `private/` directory. Drafts appear only in development.
 
 ## Edit pages

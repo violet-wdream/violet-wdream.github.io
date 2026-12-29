@@ -15,6 +15,7 @@ _site/
 .vscode/
 node_modules/
 dist/
+/.drawio/
 .astro/
 .env
 .env.*
