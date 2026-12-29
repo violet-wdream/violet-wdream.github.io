@@ -124,6 +124,7 @@ function mount(home, signal) {
   const aim = { x: 0, y: 0 };
   const view = { time: 0, phase: 0.2, phone: compact.matches, pointer: { x: 0, y: 0 }, light: false };
   let active = items.find((item) => item.model === models.sphere) ?? items[0];
+  let firstFrame = true;
   let hovered, focused;
   let drawField,
     visible = false,
@@ -187,6 +188,10 @@ function mount(home, signal) {
       ctx.translate(art * 0.5, art * 0.51);
       drawModel(ctx, model, sizeOf(item), item.highlight, motion, view);
       ctx.restore();
+    }
+    if (firstFrame) {
+      firstFrame = false;
+      document.dispatchEvent(new Event('home:paint'));
     }
     if (!paused) requestPaint();
   }

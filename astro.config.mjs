@@ -5,6 +5,7 @@ import remarkMath from 'remark-math';
 import rehypeRaw from 'rehype-raw';
 import rehypeKatex from 'rehype-katex';
 import postMedia from './scripts/rehype-post-media.mjs';
+import { prioritizeHomeStartup } from './scripts/home-startup.mjs';
 import { iconPipelineDevPlugin } from './scripts/icon-pipeline-vite-plugin.mjs';
 import { modelAssetsDevPlugin } from './scripts/model-assets-dev.mjs';
 import legacyPosts from './src/data/post-legacy.json' with { type: 'json' };
@@ -15,6 +16,7 @@ export default defineConfig({
   site: 'https://wdream.site',
   prefetch: true,
   integrations: [
+    { name: 'home-startup', hooks: { 'astro:build:done': prioritizeHomeStartup } },
     sitemap({
       filter: (page) => !page.endsWith('/anime/') && !page.endsWith('/tags/')
         && !oldPostPaths.has(decodeURIComponent(new URL(page).pathname))
