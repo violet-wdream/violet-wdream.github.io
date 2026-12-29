@@ -273,6 +273,32 @@ test('each topic has independent archive, article, search and history routes', (
   assert.deepEqual(new Set(lookup.map(entry => entry.url)), expected);
 });
 
+function inlineRedirect(html) {
+  const scripts = [];
+  visit(fromHtml(html), { type: 'element', tagName: 'script' }, node => {
+    const { src, type = '' } = node.properties;
+    if (src === undefined && ['', 'text/javascript', 'application/javascript'].includes(type.trim().toLowerCase())) {
+      scripts.push(node);
+    }
+  });
+  assert.equal(scripts.length, 1, 'expected exactly one inline redirect script');
+  const [script] = scripts;
+  const code = script.children.map(child => child.value).join('');
+  assert.ok(code.trim(), 'empty inline redirect script');
+  return { code, destination: script.properties.dataDestination };
+}
+
+test('redirect extraction ignores comments, external scripts and data blocks', () => {
+  const html = [
+    '<!-- <script>ignored()</script> -->',
+    '<script src="external.js"></script>',
+    '<script type="application/json">{}</script>',
+    '<SCRIPT title="a > b" data-destination="/archive/">redirect()</SCRIPT>',
+  ].join('');
+  assert.deepEqual(inlineRedirect(html), { code: 'redirect()', destination: '/archive/' });
+  assert.throws(() => inlineRedirect(html + '<script>other()</script>'), /exactly one inline redirect/);
+});
+
 test('migrated posts retain dates, full-text search, bookmarks and comment threads', () => {
   const search = JSON.parse(read('search.json'));
   const sitemap = decodeURIComponent(read('sitemap-0.xml'));
@@ -284,7 +310,7 @@ test('migrated posts retain dates, full-text search, bookmarks and comment threa
     const alias = read(original.url + 'index.html');
     assert.ok(alias.includes('rel="canonical" href="' + site + destination + '"'), original.url);
     assert.ok(alias.includes('content="noindex"'), original.url);
-    const [, path, code] = alias.match(/<script data-destination="([^"]+)">([\s\S]*?)<\/script>/);
+    const { code, destination: path } = inlineRedirect(alias);
     let target;
     const hash = '#%E7%AC%AC%E4%B8%80%E8%8A%82';
     runInNewContext(code, {
@@ -388,7 +414,7 @@ test('old volume bookmarks resolve by heading, preserving the original discussio
 });
 
 test('old tag bookmarks retain the query and encoded tag exactly once', () => {
-  const redirect = read('tags/index.html').match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
+  const { code: redirect } = inlineRedirect(read('tags/index.html'));
   for (const tag of ['', 'C%23', '%E6%96%87%2F%E5%AD%97']) {
     let target;
     runInNewContext(redirect, {
