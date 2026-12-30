@@ -2,6 +2,7 @@
 import PipelineIcon from '../components/PipelineIcon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ModelGroupSelect from '../components/ModelGroupSelect.astro';
+import IconCapturePicker from './IconCapturePicker.astro';
 ---
 
 <BaseLayout
@@ -61,50 +62,33 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
           </div>
         </div>
 
+        <IconCapturePicker />
         <div class="ip-step-body">
           <div class="ip-step-ctrl-col">
-            <div class="ip-form-grid font-mono">
-              <ModelGroupSelect id="ip-group" />
-              <label class="ip-field">
-                <span>处理范围</span>
-                <select id="ip-capture-mode">
-                  <option value="changed">仅新增或变更</option>
-                  <option value="all">全部模型</option>
-                  <option value="custom">指定编号</option>
-                </select>
-              </label>
-              <div id="ip-capture-custom" class="ip-form-grid ip-form-2" hidden>
+            <div class="ip-batch-note" id="ip-assets-warning" hidden>本地缺少模型资源，请先将模型放入 assets 目录。</div>
+            <details class="ip-advanced">
+              <summary>高级设置</summary>
+              <div class="ip-form-grid ip-form-2 font-mono">
                 <label class="ip-field">
-                  <span>LIVE2D INDEX</span>
-                  <input id="ip-capture-l2d" type="text" placeholder="0,1,76" />
+                  <span title="高置信度阈值">HIGH</span>
+                  <input id="ip-high-thresh" type="number" min="0.1" max="1" step="0.02" value="0.78" />
                 </label>
                 <label class="ip-field">
-                  <span>SPINE INDEX</span>
-                  <input id="ip-capture-spine" type="text" placeholder="0,1" />
+                  <span title="中等置信度阈值">MED</span>
+                  <input id="ip-med-thresh" type="number" min="0.05" max="0.95" step="0.02" value="0.48" />
                 </label>
               </div>
-              <div class="ip-batch-note" id="ip-plan" role="status">正在核对本地模型…</div>
-            </div>
-            <div class="ip-form-grid ip-form-2 font-mono">
-              <label class="ip-field">
-                <span title="高置信度阈值">HIGH</span>
-                <input id="ip-high-thresh" type="number" min="0.1" max="1" step="0.02" value="0.78" />
+              <label class="ip-check">
+                <input type="checkbox" id="ip-capture-resume" checked />
+                <span>按模型类型和 ID 复用原始截图</span>
               </label>
-              <label class="ip-field">
-                <span title="中等置信度阈值">MED</span>
-                <input id="ip-med-thresh" type="number" min="0.05" max="0.95" step="0.02" value="0.48" />
-              </label>
-            </div>
-            <label class="ip-check">
-              <input type="checkbox" id="ip-capture-resume" checked />
-              <span>复用未变更的原始截图</span>
-            </label>
+            </details>
             <div class="ip-btn-row font-mono">
               <button type="button" id="ip-run-capture" class="btn ip-btn-accent ip-action" aria-label="开始截图并自动裁剪" title="开始截图并自动裁剪" disabled><PipelineIcon name="run" /><PipelineIcon name="reset" /><PipelineIcon name="busy" /><span>RUN</span></button>
               <button type="button" id="ip-kill-s1" class="btn ip-icon-only ip-action" aria-label="停止当前任务" title="停止当前任务" disabled><PipelineIcon name="stop" /></button>
             </div>
           </div>
-          <div class="ip-step-preview-col">
+          <div class="ip-step-preview-col" id="ip-capture-results" hidden>
             <div class="ip-preview-bar font-mono">
               <div class="ip-mini-filters">
                 <button type="button" id="ip-view-crops" class="ip-btn ip-icon-only active ip-action" aria-label="查看自动裁剪结果" title="查看自动裁剪结果" aria-pressed="true"><PipelineIcon name="crop" /></button>
@@ -501,8 +485,11 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
   .ip-views button span { font-size: 10px; letter-spacing: .1em; margin-left: 5px; }
   .ip-views button[aria-pressed=true] { border-bottom-color: var(--accent); color: var(--text); background-color: var(--accent-soft); }
   .ip-views button:hover { background-color: var(--text); color: var(--bg-card); }
-  .ip-batch-note, .ip-log summary { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+  .ip-batch-note, .ip-log summary, .ip-advanced summary { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
   .ip-log summary { cursor: pointer; width: fit-content; }
+  .ip-advanced summary { cursor: pointer; padding-block: 3px; }
+  .ip-advanced summary:is(:hover, :focus-visible) { color: var(--accent-text); }
+  .ip-advanced > :not(summary) { margin-top: 8px; }
   #ip-preview-crops .ip-mini-filters { margin-bottom: 10px; }
   .ip-step { scroll-margin-top: 84px; }
   @media (max-width: 570px) { .ip-views button span { display: none; } }

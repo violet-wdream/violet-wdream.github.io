@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
-import { createFingerprinter } from './icon-pipeline-scope.mjs';
+import { hasImage, modelKey, restoreCaptures } from './icon-pipeline-scope.mjs';
 import { resolveCaptureBrowser } from './icon-runtime.mjs';
 import { writeCaptureFile } from './capture-files.mjs';
 import path from 'node:path';
@@ -579,7 +579,6 @@ async function waitForCdpTarget(cdpPort, timeoutMs = 15000) {
 }
 
 async function main() {
-  const resourceFingerprint = createFingerprinter(ROOT_DIR);
   const opts = parseArgs(process.argv.slice(2));
   opts.edgePath ??= resolveCaptureBrowser(ROOT_DIR);
   if (!opts.edgePath) throw new Error('未找到 Edge 或 Chrome，请在 .env.local 指定 CAPTURE_BROWSER_BIN 或传入 --edge。');
@@ -695,13 +694,7 @@ async function main() {
     };
     let lastManifest = fs.existsSync(manifestPath) ? fs.readFileSync(manifestPath, 'utf8') : null;
     const previous = lastManifest === null ? [] : JSON.parse(lastManifest);
-    const results = new Map();
-    for (const row of previous) {
-      const model = models[row.kind]?.[row.index];
-      if (model && (row.id ?? row.name) === model.id) {
-        results.set(row.kind + ':' + row.index, { ...row, id: model.id, name: model.name });
-      }
-    }
+    const results = restoreCaptures(models, previous);
     const flushManifest = async () => {
       const rows = [...results.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.index - b.index);
       const nextManifest = JSON.stringify(rows, null, 2);
@@ -725,20 +718,19 @@ async function main() {
       ...new Set(spineIndices.map(i => 'spine:' + i)),
     ];
     if (!requests.length) throw new Error('No valid capture indices');
-    for (const [i, key] of requests.entries()) {
-      const [kind, index] = key.split(':');
+    for (const [i, request] of requests.entries()) {
+      const [kind, index] = request.split(':');
       const idx = Number(index);
       const model = models[kind][idx];
-      if (!model) throw new Error('Unknown model ' + key);
+      if (!model) throw new Error('Unknown model ' + request);
+      const key = modelKey(kind, model.id);
       const live = kind === 'live2d';
       const label = live ? 'l2d' : 'spine';
       const log = msg => console.log('[' + label + ' ' + idx + '] ' + msg + ' (' + (i + 1) + '/' + requests.length + ')');
       const cached = results.get(key);
       const info = { kind, index: idx, id: model.id, name: model.name, ...(live ? {} : { version: model.version }) };
       try {
-        const fingerprint = resourceFingerprint(kind, model);
-        if (opts.resume && cached?.fingerprint === fingerprint && cached.pngFile &&
-            fs.existsSync(path.join(rawDir, cached.pngFile))) {
+        if (opts.resume && cached && !cached.error && hasImage(rawDir, cached.pngFile)) {
           log('cached');
           continue;
         }
@@ -749,7 +741,7 @@ async function main() {
         const pngFile = label + '_' + index.padStart(live ? 3 : 2, '0') + '_' + slug + '.png';
         const target = path.join(rawDir, pngFile);
         await writeCaptureFile(target, Buffer.from(res.dataUrl.split(',')[1], 'base64'));
-        results.set(key, { ...info, fingerprint, pngFile, meta: res.meta, ...(live ? { cubism: res.info?.cubism } : {}) });
+        results.set(key, { ...info, pngFile, meta: res.meta, ...(live ? { cubism: res.info?.cubism } : {}) });
         capturedSinceRestart++;
       } catch (err) {
         results.set(key, { ...info, error: err.message });

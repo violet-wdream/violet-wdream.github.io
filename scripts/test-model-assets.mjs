@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -7,7 +8,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { modelAssetsDevPlugin } from './model-assets-dev.mjs';
 import { writeCaptureFile } from './capture-files.mjs';
-import { createFingerprinter, planBatch } from './icon-pipeline-scope.mjs';
+import { planBatch, restoreCaptures } from './icon-pipeline-scope.mjs';
 import { iconPipelineDevPlugin } from './icon-pipeline-vite-plugin.mjs';
 import { compareManifests } from './pipeline-resource-report.mjs';
 import { createUsageReader, periodStart, summarizeUsage } from './r2-usage.mjs';
@@ -474,30 +475,88 @@ test('Manifest panel only reads both manifests even when the actual files differ
   assert.ok(!fs.existsSync(path.join(root, 'node_modules/.cache/assets-sync-state.json')));
 });
 
-test('incremental batches detect alternate costumes and missing outputs within the selected group', t => {
+test('incremental batches only select new engine/ID pairs and missing icons', t => {
   const { root, write } = fixture(t);
   const model = {
     id: 'A', name: 'A', group: 'GirlsFrontline',
     path: ['normal', 'destroy'].map(p => '/assets/l2d/GirlsFrontline/A/' + p + '/model_moc/model.json'),
   };
-  const catalog = { live2d: [model], spine: [{ id: 'B', group: 'Other', atlas: '/assets/spine/B/B.atlas' }] };
-  for (const file of model.path) write(file.slice(1), '{}');
-  const icon = { kind: 'live2d', id: 'A', index: 0, avatar: 'A.webp', thumb: 'A.webp' };
+  const catalog = { live2d: [model], spine: [{ id: 'A', group: 'Other', atlasPages: ['A.png'] }] };
+  const icon = { kind: 'live2d', id: 'A', index: 4, avatar: 'A.webp', thumb: 'A.webp' };
   write('public/model-icons/avatars/A.webp', 'avatar');
   const plan = (input = {}) => planBatch(root, input, catalog, [icon]);
-  assert.equal(plan().counts.added, 2);
+  assert.deepEqual(plan().counts, { added: 1, missing: 1 });
+  assert.deepEqual(plan().issues, { 'live2d:A': 'thumb', 'spine:A': 'added' });
   write('public/model-icons/thumbs/A.webp', 'thumbnail');
-  assert.deepEqual(plan().counts, { added: 1, changed: 0, initial: 1 });
-  icon.sourceHash = createFingerprinter(root)('live2d', model);
+  assert.deepEqual(plan().issues, { 'spine:A': 'added' });
+  assert.deepEqual(plan().selected, ['spine:0']);
+  icon.sourceHash = 'legacy hash';
   model.name = 'Renamed';
+  model.rotation = 90;
+  write(model.path[1].slice(1), '[]');
+  write('assets/l2d/GirlsFrontline/A/texture-bak.png', 'unused');
   assert.deepEqual(plan().selected, ['spine:0']);
   assert.deepEqual(plan({ group: model.group }).selected, []);
-  write(model.path[1].slice(1), '[]');
-  assert.equal(plan().counts.changed, 1);
   assert.deepEqual(plan({ group: model.group, mode: 'all' }).selected, ['live2d:0']);
   assert.deepEqual(plan({ mode: 'custom', l2d: '0, 0' }).selected, ['live2d:0']);
   assert.throws(() => plan({ mode: 'custom', l2d: '0', group: 'Other' }), /分组/);
   assert.throws(() => plan({ mode: 'custom', spine: '0e1' }), /编号/);
+  assert.throws(() => plan({ mode: 'custom' }), /勾选/);
+  icon.avatar = 'missing.webp';
+  assert.deepEqual(plan().counts, { added: 1, missing: 1 });
+  assert.deepEqual(plan({ group: model.group }).issues, { 'live2d:A': 'avatar' });
+  icon.thumb = 'missing.webp';
+  assert.deepEqual(plan().issues, { 'live2d:A': 'both', 'spine:A': 'added' });
+  model.id = 'C';
+  assert.deepEqual(plan().counts, { added: 2, missing: 0 });
+});
+
+test('raw captures follow stable IDs across display changes and ignore old resource hashes', () => {
+  const catalog = { live2d: [{ id: 'B' }, { id: 'A', name: 'Renamed' }], spine: [{ id: 'A' }] };
+  const restored = restoreCaptures(catalog, [
+    { kind: 'live2d', index: 0, name: 'A', pngFile: 'live.png', fingerprint: 'legacy' },
+    { kind: 'live2d', index: 1, id: 'removed', name: 'B', pngFile: 'old.png' },
+    { kind: 'spine', index: 0, id: 'A', pngFile: 'spine.png' },
+  ]);
+  assert.equal(restored.size, 2);
+  assert.equal(restored.get('live2d:A').index, 1);
+  assert.equal(restored.get('live2d:A').name, 'Renamed');
+  assert.equal(restored.get('live2d:A').pngFile, 'live.png');
+  assert.equal(restored.get('spine:A').pngFile, 'spine.png');
+});
+
+test('review accepts legacy resource hashes but rejects a stale batch, model or capture manifest', async t => {
+  const { root, write } = fixture(t);
+  const model = { kind: 'spine', index: 0, id: 'A' };
+  const captures = JSON.stringify([model]);
+  const batch = {
+    fingerprint: 'reviewed', captureHash: createHash('sha256').update(captures).digest('hex'), scope: { mode: 'changed' },
+    items: [{ ...model, baseKey: 'spine-00-A', sourceHash: 'old' }],
+  };
+  write('src/data/spine-models.json', JSON.stringify([{ id: 'A', atlasPages: ['A.webp'] }]));
+  write('.tmp-model-captures/captures.json', captures);
+  write('.tmp-model-captures/review-queues.json', JSON.stringify(batch));
+  let handler;
+  iconPipelineDevPlugin(root).configureServer({
+    config: { env: { DEV: true } },
+    middlewares: { use(route, fn) { if (route === '/__api/icon-pipeline') handler = fn; } },
+  });
+  const origin = await listen(t, handler);
+  const status = async () => (await fetch(origin + '/status')).json();
+  const save = fingerprint => fetch(origin + '/overrides', {
+    method: 'POST', body: JSON.stringify({ fingerprint, overrides: {} }),
+  });
+  assert.deepEqual((await status()).queues, batch);
+  assert.equal((await save('old')).status, 409);
+  assert.equal((await save('reviewed')).status, 200);
+  write('src/data/spine-models.json', '[{"id":"B"}]');
+  const stale = await status();
+  assert.equal(stale.queues, null);
+  assert.match(stale.batchError, /spine:A/);
+  assert.equal((await save('reviewed')).status, 409);
+  write('.tmp-model-captures/captures.json', '[]');
+  assert.match((await status()).batchError, /截图清单/);
+  assert.equal((await save('reviewed')).status, 409);
 });
 
 test('pipeline cleanup preserves unrelated reports and R2 backups', async t => {
@@ -564,11 +623,22 @@ test('a failed or stopped capture never starts the crop process', async t => {
     assert.fail('capture process did not exit');
   };
   const request = { mode: 'all', group: 'Other' };
-  write('scripts/capture-model-renders.mjs', 'process.exit(1)');
+  const plan = await (await post('/plan', { mode: 'changed' })).json();
+  assert.deepEqual(plan.issues, { 'live2d:A': 'added' });
+  for (const expectedIds of [[], ['spine:A'], ['live2d:B']]) {
+    const stale = await post('/capture', { ...request, expectedIds });
+    assert.equal(stale.status, 409);
+    assert.match((await stale.json()).error, /清单已变化/);
+  }
+  write('scripts/capture-model-renders.mjs', 'console.log(JSON.stringify(process.argv.slice(2))); process.exit(1)');
   assert.equal((await post('/capture', request)).status, 200);
   const failed = await finishedJob();
   assert.equal(failed.status, 'error');
   assert.equal(failed.task, 'capture');
+  assert.ok(failed.logs.includes('["--l2d","0","--resume"]'));
+  assert.equal((await post('/capture', { mode: 'custom', l2d: '0', expectedIds: ['live2d:A'], resume: true })).status, 200);
+  const manual = await finishedJob();
+  assert.ok(manual.logs.includes('["--l2d","0"]'));
   write('scripts/capture-model-renders.mjs', 'setTimeout(() => {}, 3000)');
   const manifest = '.tmp-model-captures/captures.json';
   write(manifest, JSON.stringify([{ kind: 'live2d', index: 0, id: 'A' }]));

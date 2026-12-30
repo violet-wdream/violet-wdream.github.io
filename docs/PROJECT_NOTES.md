@@ -185,7 +185,7 @@ The doctor and pipeline look for Edge, Chrome or Chromium and Python on PATH and
 
 Astro registers `src/dev/icon-pipeline.astro` and its Vite API only during `astro dev`. Static builds omit the route, gallery link and pipeline scripts.
 
-1. **Capture & Crop** — Check the batch scope. Reuse unchanged raw captures. Never run concurrent captures against the same cache or delete files after a failed write.
+1. **Capture & Crop** — New models and models missing a published avatar or thumbnail are checked by default and listed first. A question mark replaces a missing avatar. Choose **新增与缺图** in the group dropdown to select and show just those models. Check individual models or use **全选结果** to recapture the visible results without reusing raw screenshots. The group limits the batch. Search and type filters preserve existing selections. Use **只看已选** to verify the complete selection. Never run concurrent captures against the same cache or delete files after a failed write.
 2. **Review** — Check the crop, focus and `coverScale`. Confirm low-confidence crops and rerun failures. Save drafts before leaving.
 3. **Generate** — Verify the batch and let publishing finish. Commit the model indexes, `src/data/model-icons.json`, `public/model-icons/` and relevant changes to `scripts/model-icon-overrides.json`.
 

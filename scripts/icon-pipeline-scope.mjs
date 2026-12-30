@@ -1,44 +1,41 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
-import { hashFile } from './model-asset-manifest.mjs';
-import { modelAssetType, modelDirectories } from './model-asset-paths.mjs';
 
-// Only content and render settings belong in the published fingerprint.
-// File timestamps are local cache keys, never part of the portable digest.
-export function createFingerprinter(root) {
-  let hashes = {};
-  try {
-    hashes = JSON.parse(fs.readFileSync(path.join(root, 'node_modules/.cache/model-manifest-hashes.json'), 'utf8'));
-  } catch { /* A CLI capture also works before the first dev startup. */ }
-  return (kind, model) => {
-    const { name, group, resolution, sizeBytes, ...settings } = model;
-    const hash = createHash('sha256').update(JSON.stringify([kind, settings]));
-    const keys = new Set();
-    for (const dir of modelDirectories(kind, model)) {
-      const folder = path.join(root, 'assets', dir);
-      for (const entry of fs.readdirSync(folder, { recursive: true, withFileTypes: true })) {
-        if (!entry.isFile()) continue;
-        const key = dir + path.relative(folder, path.join(entry.parentPath, entry.name)).split(path.sep).join('/');
-        if (modelAssetType(key)) keys.add(key);
-      }
+// Indices select rows for the renderer. Only the engine and stable ID identify a model.
+export function modelKey(kind, id) {
+  return `${kind}:${id}`;
+}
+
+export function hasImage(dir, filename) {
+  return !!filename && fs.statSync(path.join(dir, filename), { throwIfNoEntry: false })?.isFile() === true;
+}
+
+export function restoreCaptures(catalog, previous) {
+  // Early Live2D captures used the original model name as the ID.
+  const cached = new Map(previous.map(row => [modelKey(row.kind, row.id ?? row.name), row]));
+  const results = new Map();
+  for (const [kind, models] of Object.entries(catalog)) {
+    for (const [index, model] of models.entries()) {
+      const key = modelKey(kind, model.id);
+      const row = cached.get(key);
+      if (row) results.set(key, { ...row, index, id: model.id, name: model.name });
     }
-    for (const key of [...keys].sort()) {
-      const file = hashFile(path.join(root, 'assets', key), hashes[key], false);
-      hash.update(JSON.stringify([key, file.sha256]));
-    }
-    return hash.digest('hex');
-  };
+  }
+  return results;
 }
 
 export function planBatch(root, input, catalog, published) {
+  // Keep the existing mode name so saved review scopes remain valid.
   const { mode = 'changed', group = '' } = input;
   if (!['all', 'changed', 'custom'].includes(mode)) throw new Error('请选择有效的处理范围。');
   const scope = { mode, group, l2d: '', spine: '' };
-  const counts = { added: 0, changed: 0, initial: 0 };
+  const counts = { added: 0, missing: 0 };
   const selected = [];
+  const issues = {};
   let available = 0;
-  const fingerprint = mode === 'changed' ? createFingerprinter(root) : null;
+  const icons = mode === 'changed' ? new Map(published.map(item => [modelKey(item.kind, item.id), item])) : null;
+  const avatars = path.join(root, 'public/model-icons/avatars');
+  const thumbs = path.join(root, 'public/model-icons/thumbs');
   for (const [kind, models] of Object.entries(catalog)) {
     const field = kind === 'live2d' ? 'l2d' : 'spine';
     const list = mode === 'custom' ? String(input[field] || '').trim() : '';
@@ -52,24 +49,19 @@ export function planBatch(root, input, catalog, published) {
       if (group && model.group !== group) continue;
       if (mode === 'custom' && !indices.has(index)) continue;
       available++;
-      if (fingerprint) {
-        const icon = published.find(item => item.kind === kind && item.index === index && item.id === model.id);
-        const exists = ['avatar', 'thumb'].every(key => icon?.[key] &&
-          fs.existsSync(path.join(root, 'public/model-icons', key + 's', icon[key])));
-        if (!exists) counts.added++;
-        else if (!icon.sourceHash) counts.initial++;
-        else {
-          try {
-            if (icon.sourceHash === fingerprint(kind, model)) continue;
-          } catch (err) {
-            if (err.code !== 'ENOENT') throw err;
-          }
-          counts.changed++;
-        }
+      if (icons) {
+        const key = modelKey(kind, model.id);
+        const icon = icons.get(key);
+        const avatar = hasImage(avatars, icon?.avatar);
+        const thumb = hasImage(thumbs, icon?.thumb);
+        if (avatar && thumb) continue;
+        issues[key] = !icon ? 'added' : avatar ? 'thumb' : thumb ? 'avatar' : 'both';
+        if (icon) counts.missing++;
+        else counts.added++;
       }
       selected.push(kind + ':' + index);
     }
   }
-  if (!available) throw new Error(mode === 'custom' ? '请填写当前分组的模型编号。' : '当前分组没有模型。');
-  return { scope, selected, counts, available };
+  if (!available) throw new Error(mode === 'custom' ? '请先勾选要重拍的模型。' : '当前分组没有模型。');
+  return { scope, selected, counts, available, issues };
 }
