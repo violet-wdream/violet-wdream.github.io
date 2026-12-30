@@ -10,10 +10,9 @@ import { modelAssetsDevPlugin } from './model-assets-dev.mjs';
 import { writeCaptureFile } from './capture-files.mjs';
 import { planBatch, restoreCaptures } from './icon-pipeline-scope.mjs';
 import { iconPipelineDevPlugin } from './icon-pipeline-vite-plugin.mjs';
-import { compareManifests } from './pipeline-resource-report.mjs';
+import { compareFiles, readResourceReport } from './pipeline-resource-report.mjs';
 import { createUsageReader, periodStart, summarizeUsage } from './r2-usage.mjs';
 import { formatOperationUsage } from '../src/scripts/r2-usage.ts';
-import { classify, manifestText, parseManifest, liveFiles, digest } from './model-asset-manifest.mjs';
 
 const scripts = fileURLToPath(new URL('.', import.meta.url));
 const scratch = path.resolve(scripts, '../.tmp-model-captures');
@@ -31,7 +30,7 @@ function fixture(t) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, data);
   };
-  for (const name of ['sync-model-assets.mjs', 'transfer-model-assets.mjs', 'model-asset-paths.mjs', 'model-asset-manifest.mjs', 'pipeline-resource-report.mjs']) {
+  for (const name of ['sync-model-assets.mjs', 'compare-model-assets.mjs', 'model-asset-paths.mjs', 'r2-config.mjs', 'pipeline-resource-report.mjs']) {
     write('scripts/' + name, fs.readFileSync(path.join(scripts, name)));
   }
   const read = key => fs.readFileSync(path.join(root, key), 'utf8');
@@ -42,6 +41,7 @@ function fixture(t) {
         PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP,
         ASSETS_RCLONE_BIN: process.env.ASSETS_RCLONE_BIN || 'rclone',
         RCLONE_CONFIG: path.join(root, 'rclone.conf'), RCLONE_CONFIG_FIXTURE_TYPE: 'local',
+        ASSETS_R2_REMOTE: 'fixture:bucket/assets',
       },
     });
     assert.equal(result.status, 0, result.stderr || result.error?.message);
@@ -120,163 +120,45 @@ test('partial checkout preserves missing metadata and still discovers a new mode
   assert.match(run('sync', '--dev'), /missing local files: A/);
 });
 
-test('offline manifest hashes both asset trees, excludes itself and skips unchanged writes', t => {
+test('local discovery never updates a legacy resource manifest or unrelated files', t => {
   const { root, write, read, run } = fixture(t);
-  write('assets/l2d/A/test.json', '{}');
-  write('assets/spine/B/image.png', 'png');
-  run('transfer', 'manifest', '--local', '--dry-run');
-  assert.ok(!fs.existsSync(path.join(root, 'assets/manifest.json')));
-  run('transfer', 'manifest');
-  const raw = read('assets/manifest.json');
-  const { files } = parseManifest(raw);
-  assert.deepEqual(Object.keys(files), ['l2d/A/test.json', 'spine/B/image.png']);
-  assert.deepEqual(files['l2d/A/test.json'], { size: 2, md5: digest('md5', '{}'), sha256: digest('sha256', '{}') });
-  assert.match(run('transfer', 'manifest', '--local'), /unchanged/);
-  assert.equal(read('assets/manifest.json'), raw);
-  write('assets/l2d/A/test.json', '[]');
-  run('transfer', 'manifest', '--local');
-  assert.equal(parseManifest(read('assets/manifest.json')).revision, 2);
-});
-
-test('predev hashes compacted JSON, skips missing assets and keeps unchanged manifests stable', t => {
-  const { root, write, read, run } = fixture(t);
-  const manifest = 'assets/manifest.json';
-  const key = 'l2d/A/extra.json';
-  run('transfer', 'manifest', '--dev');
-  assert.ok(!fs.existsSync(path.join(root, 'assets')));
   write('src/data/live2d-models.json', '[]');
   write('src/data/spine-models.json', '[]');
-  write('assets/' + key, '{ "sample": 1 }');
+  write('assets/manifest.json', '{ "old": true }');
+  write('assets/other/copy.json', '{ "keep": true }');
   run('sync', '--dev');
-  run('transfer', 'manifest', '--dev');
-  const first = read(manifest);
-  assert.equal(parseManifest(first).files[key].sha256, digest('sha256', '{"sample":1}'));
-  assert.match(run('sync', '--dev'), /Unchanged/);
-  assert.match(run('transfer', 'manifest', '--dev'), /unchanged/);
-  assert.equal(read(manifest), first);
-  write('assets/' + key, '{ "sample": 2 }');
-  run('sync', '--dev');
-  run('transfer', 'manifest', '--dev');
-  const updated = parseManifest(read(manifest));
-  assert.equal(updated.revision, 2);
-  assert.equal(updated.files[key].md5, digest('md5', '{"sample":2}'));
-  assert.ok(!fs.existsSync(path.join(root, 'node_modules/.cache/assets-sync-state.json')));
+  assert.equal(read('assets/manifest.json'), '{ "old": true }');
+  assert.equal(read('assets/other/copy.json'), '{ "keep": true }');
+  assert.equal(fs.existsSync(path.join(root, 'node_modules/.cache/model-manifest-hashes.json')), false);
 });
 
-test('three-way comparison handles deletions, unknown digests and concurrent changes', () => {
-  const row = text => ({ size: text.length, sha256: digest('sha256', text), md5: digest('md5', text) });
-  const base = row('old');
-  const a = row('aaa');
-  const b = row('bbb');
-  assert.equal(classify(a, undefined), 'localOnly');
-  assert.equal(classify(a, base, base), 'localChanged');
-  assert.equal(classify(base, b, base), 'remoteChanged');
-  assert.equal(classify(a, b, base), 'conflict');
-  assert.equal(classify(a, a, base), 'same');
-  assert.equal(classify(a, b), 'conflict');
-  assert.equal(classify(undefined, base, base), 'deletedLocal');
-  assert.equal(classify(base, undefined, base), 'deletedRemote');
-  assert.equal(classify(undefined, b, base), 'conflict');
-  assert.equal(classify(a, undefined, base), 'conflict');
-  assert.equal(classify(a, { size: 3 }), 'unverified');
-  const key = 'l2d/A/model.json';
-  const item = { Path: key, Size: 3, Hashes: { md5: a.md5 } };
-  assert.deepEqual(liveFiles([item], { [key]: a })[key], a);
-  assert.equal(liveFiles([item], { [key]: b })[key].sha256, undefined);
-  assert.throws(() => parseManifest(JSON.stringify({ version: 1, revision: 1, files: { 'l2d/../bad.json': a } })));
+test('comparison counts shared assets once and leaves unknown checksums unverified', () => {
+  const catalog = { spine: ['A', 'B'].map(id => ({ id, atlas: '/assets/spine/shared/atlas.atlas' })) };
+  const files = { 'spine/shared/atlas.atlas': { size: 2 } };
+  const result = compareFiles(files, files, catalog);
+  assert.equal(result.rows.length, 2);
+  assert.equal(result.local.bytes, 2);
+  assert.equal(result.remote.files, 1);
+  for (const row of result.rows) assert.equal(row.differences[0].status, 'unverified');
 });
 
-test('R2 access is read-only, scoped pulls verify downloads and protect local changes', t => {
-  if (!process.env.ASSETS_RCLONE_BIN && spawnSync('rclone', ['version'], { windowsHide: true }).error?.code === 'ENOENT') {
-    return t.skip('Set ASSETS_RCLONE_BIN to run the rclone integration test.');
-  }
-  const { root, write, read, run } = fixture(t);
-  write('.env.local', 'ASSETS_R2_REMOTE=fixture:bucket/assets');
-  write('rclone.conf', '[fixture]\ntype = local\n');
-  const dir = 'assets/l2d/GirlsFrontline/A/';
-  const entry = dir + 'normal/model_moc/model.model3.json';
-  write('src/data/live2d-models.json', JSON.stringify([{ id: 'A', group: 'GirlsFrontline', path: '/' + entry }]));
-  write('src/data/spine-models.json', '[]');
-  write('bucket/' + entry, 'cloud');
-  write('bucket/' + dir + 'destroy/白 色.png', 'image');
-  write('bucket/' + dir + '.hidden.json', 'private');
-  write('bucket/' + dir + 'normal/same.json', '{}');
-  write('bucket/assets/l2d/GirlsFrontline/AB/model.json', 'unrelated');
-  write('bucket/assets/spine/B/B.atlas', 'atlas');
-  run('transfer', 'pull', '--engine', 'spine');
-  assert.equal(read('assets/spine/B/B.atlas'), 'atlas');
-  assert.ok(!fs.existsSync(path.join(root, entry)));
-  write(entry, 'local');
-  write(dir + 'normal/new.moc3', 'new');
-  write(dir + 'normal/same.json', '{}');
-  const status = run('transfer', 'status', '--group', 'GirlsFrontline');
-  assert.match(status, /Remote only \(pull\): 1/);
-  assert.match(status, /Local only: 1/);
-  assert.match(status, /Different \(protected\): 1/);
-  run('transfer', 'pull', '--id', 'A', '--dry-run');
-  assert.ok(!fs.existsSync(path.join(root, dir, 'destroy/白 色.png')));
-  run('transfer', 'pull', '--group', 'GirlsFrontline');
-  assert.equal(read(dir + 'destroy/白 色.png'), 'image');
-  assert.equal(read(entry), 'local');
-  assert.equal(read('bucket/' + entry), 'cloud');
-  assert.ok(!fs.existsSync(path.join(root, dir, '.hidden.json')));
-  assert.ok(!fs.existsSync(path.join(root, 'assets/l2d/GirlsFrontline/AB')));
-  assert.match(run('transfer', 'pull', '--id', 'A'), /pull: 0 files/);
-  assert.throws(() => run('transfer', 'pull', '--id', 'unknown'), /No matching model/);
-  assert.throws(() => run('transfer', 'push'), /Unknown asset command/);
-  run('transfer', 'manifest');
-  assert.ok(!fs.existsSync(path.join(root, 'bucket/assets/manifest.json')));
-  assert.ok(!fs.existsSync(path.join(root, 'bucket', dir, 'normal/new.moc3')));
-  const local = parseManifest(read('assets/manifest.json'));
-  assert.equal(local.files[entry.slice(7)].sha256, digest('sha256', 'local'));
-  assert.equal(local.files['l2d/GirlsFrontline/AB/model.json'], undefined);
-  assert.ok(local.files['spine/B/B.atlas']);
-
-  const file = dir + 'normal/same.json';
-  write('bucket/' + file, 'remote');
-  assert.match(run('transfer', 'status', '--refresh'), /Remote changed \(pull --update\): 1/);
-  run('transfer', 'pull', '--id', 'A', '--update');
-  assert.equal(read(file), 'remote');
-  write(file, 'local changed');
-  write('bucket/' + file, 'cloud changed');
-  run('transfer', 'pull', '--id', 'A', '--update');
-  assert.equal(read('bucket/' + file), 'cloud changed');
-  assert.equal(read(file), 'local changed');
-
-  const snapshot = manifestText({ 'spine/B/B.atlas': local.files['spine/B/B.atlas'] }, 3);
-  write('bucket/assets/manifest.json', snapshot);
-  write('bucket/assets/spine/B/B.atlas', 'changed since manifest');
-  fs.renameSync(path.join(root, 'assets/spine/B/B.atlas'), path.join(root, 'backup.atlas'));
-  assert.throws(() => run('transfer', 'pull', '--engine', 'spine', '--restore'), /Download verification failed/);
-  assert.ok(!fs.existsSync(path.join(root, 'assets/spine/B/B.atlas')));
-  // A local deletion and a remote edit constitute a conflict, even with --restore.
-  assert.match(run('transfer', 'pull', '--engine', 'spine', '--refresh', '--restore'), /Different \(protected\): 1/);
-  assert.ok(!fs.existsSync(path.join(root, 'assets/spine/B/B.atlas')));
-  write('bucket/assets/spine/B/B.atlas', 'atlas');
-  run('transfer', 'pull', '--engine', 'spine', '--restore');
-  assert.equal(read('assets/spine/B/B.atlas'), 'atlas');
-  run('transfer', 'manifest');
-  assert.equal(read('bucket/assets/manifest.json'), snapshot);
-});
-
-test('Manifest panel groups costumes and unindexed files and compares the strongest shared checksum', () => {
+test('live comparison groups costumes and unindexed files and checks equal-size content', () => {
   const catalog = { live2d: [{ name: 'A', id: 'A', group: 'GirlsFrontline', path: [
     '/assets/l2d/GirlsFrontline/A/normal/model.json', '/assets/l2d/GirlsFrontline/A/destroy/model.json',
   ] }] };
   const dir = 'l2d/GirlsFrontline/A/';
-  const md5 = digest('md5', 'a');
-  const value = { md5, sha256: digest('sha256', 'a'), size: 1 };
+  const value = { md5: 'a'.repeat(32), size: 1 };
   const local = {
     [dir + 'normal/model.json']: value, [dir + 'normal/old.png']: value,
     [dir + 'destroy/model.json']: value, [dir + 'opaque.png']: value, [dir + 'tiny.png']: { size: 1 },
   };
   const remote = {
-    [dir + 'normal/model.json']: { md5, size: 1 },
-    [dir + 'destroy/model.json']: { ...value, sha256: digest('sha256', 'b') },
+    [dir + 'normal/model.json']: value,
+    [dir + 'destroy/model.json']: { ...value, md5: 'b'.repeat(32) },
     [dir + 'opaque.png']: { size: 1 }, [dir + 'tiny.png']: { size: 2 },
     'l2d/GirlsFrontline/AB/model.json': value,
   };
-  const report = compareManifests({ files: local, revision: 1 }, { files: remote, revision: 1 }, catalog);
+  const report = compareFiles(local, remote, catalog);
   assert.equal(report.rows.length, 2);
   const [row, unknown] = report.rows;
   assert.equal(row.local.files, 5);
@@ -354,6 +236,9 @@ test('R2 API is local dev only and never treats missing credentials as zero usag
   const result = await fetch(local, { headers });
   assert.equal(result.headers.get('cache-control'), 'no-store');
   assert.equal((await result.json()).status, 'unconfigured');
+  const diff = await fetch(local.replace('/usage', '/diff'), { headers });
+  assert.equal(diff.status, 500);
+  assert.match((await diff.json()).error, /ASSETS_R2_REMOTE/);
 });
 
 test('R2 reader deduplicates, expires at cycle boundaries and redacts private errors', async t => {
@@ -398,11 +283,48 @@ test('R2 reader deduplicates, expires at cycle boundaries and redacts private er
   }
 });
 
-test('Manifest panel only reads both manifests even when the actual files differ', async t => {
+test('comparison reads S3 object listings without fetching model files or writing to the bucket', async t => {
   if (!process.env.ASSETS_RCLONE_BIN && spawnSync('rclone', ['version'], { windowsHide: true }).error?.code === 'ENOENT') {
     return t.skip('Set ASSETS_RCLONE_BIN to run the rclone integration test.');
   }
-  const { root, write, read } = fixture(t);
+  const { root, write } = fixture(t);
+  const requests = [];
+  const server = await listen(t, (req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    requests.push([req.method, url.pathname, url.searchParams.get('prefix')]);
+    if (req.method !== 'GET' || url.searchParams.get('prefix') !== 'assets/') {
+      res.writeHead(403).end();
+      return;
+    }
+    res.setHeader('Content-Type', 'application/xml');
+    res.end(`<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
+      <Name>bucket</Name><Prefix>assets/</Prefix><IsTruncated>false</IsTruncated>
+      <Contents><Key>assets/l2d/A/file.png</Key><Size>30000000</Size>
+        <ETag>"${'a'.repeat(32)}"</ETag><LastModified>2026-01-01T00:00:00Z</LastModified>
+      </Contents></ListBucketResult>`);
+  });
+  write('rclone.conf', '[fixture]\ntype = s3\nprovider = Other\nregion = us-east-1\nendpoint = ' + server);
+  write('src/data/live2d-models.json', '[]');
+  write('src/data/spine-models.json', '[]');
+  const old = process.env;
+  process.env = {
+    PATH: old.PATH, SystemRoot: old.SystemRoot, TEMP: old.TEMP, ASSETS_RCLONE_BIN: old.ASSETS_RCLONE_BIN || 'rclone',
+    ASSETS_R2_REMOTE: 'fixture:bucket/assets', RCLONE_CONFIG: path.join(root, 'rclone.conf'),
+  };
+  t.after(() => { process.env = old; });
+  const report = await readResourceReport(root);
+  assert.deepEqual(report.remote, { files: 1, bytes: 30_000_000 });
+  assert.equal(report.rows[0].differences[0].status, 'remoteOnly');
+  assert.equal(report.rows[0].differences[0].remote.md5, 'a'.repeat(32));
+  assert.deepEqual(requests, [['GET', '/bucket', 'assets/']]);
+  assert.ok(!fs.existsSync(path.join(root, 'assets')));
+});
+
+test('read-only comparison reads live files, skips unrelated paths and refreshes changed checksums', async t => {
+  if (!process.env.ASSETS_RCLONE_BIN && spawnSync('rclone', ['version'], { windowsHide: true }).error?.code === 'ENOENT') {
+    return t.skip('Set ASSETS_RCLONE_BIN to run the rclone integration test.');
+  }
+  const { root, write, read, run } = fixture(t);
   write('rclone.conf', '[fixture]\ntype = local\n');
   const oldEnv = process.env;
   process.env = {
@@ -414,8 +336,6 @@ test('Manifest panel only reads both manifests even when the actual files differ
   t.after(() => { process.env = oldEnv; });
   write('src/data/live2d-models.json', JSON.stringify([{ id: 'A', name: 'A', group: 'Other', path: '/assets/l2d/A/model.json' }]));
   write('src/data/spine-models.json', '[]');
-  const local = manifestText({ 'l2d/A/model.json': { size: 1, md5: digest('md5', 'x') } }, 2);
-  const remote = manifestText({ 'l2d/A/model.json': { size: 1, md5: digest('md5', 'y') } }, 3);
   write('assets/l2d/unlisted/file.json', 'not in manifest');
   write('bucket/assets/l2d/unlisted/other.json', 'also unlisted');
   let handler;
@@ -427,9 +347,19 @@ test('Manifest panel only reads both manifests even when the actual files differ
   const compare = () => fetch(origin + '/resources/diff', { headers: { 'Sec-Fetch-Site': 'same-origin' } });
   assert.equal((await fetch(origin + '/resources/diff')).status, 403);
   assert.equal((await fetch(origin + '/resources/push', { method: 'POST' })).status, 404);
-  assert.match((await (await compare()).json()).error, /本地清单/);
+  assert.equal((await fetch(origin + '/resources/pull', { method: 'POST' })).status, 404);
+  assert.equal((await fetch(origin + '/resources/diff', { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 403);
+  const initial = await (await compare()).json();
+  assert.deepEqual(initial.report.rows.flatMap(row => row.differences.map(file => file.status)), ['localOnly', 'remoteOnly']);
+  assert.equal(initial.report.local.files, 1);
+  assert.equal(initial.report.remote.files, 1);
+  assert.ok(initial.report.durationMs >= initial.report.listMs);
+  assert.ok(!fs.existsSync(path.join(root, 'assets/manifest.json')));
+  assert.ok(!fs.existsSync(path.join(root, 'bucket/assets/manifest.json')));
+  // Old manifests can be absent, stale or invalid. Their contents must have no effect.
+  const local = 'old local manifest';
+  const remote = 'old remote manifest';
   write('assets/manifest.json', local);
-  assert.match((await (await compare()).json()).error, /R2 清单/);
   write('bucket/assets/manifest.json', remote);
   // The no-token fallback includes files outside assets/ but never infers account-wide requests.
   write('bucket/other/file.txt', 'abc');
@@ -465,14 +395,39 @@ test('Manifest panel only reads both manifests even when the actual files differ
   write('.env.local', 'CLOUDFLARE_ACCOUNT_ID=' + id + '\nCLOUDFLARE_API_TOKEN=token-two\n');
   await reader();
   assert.equal(attempts, 4);
+  write('assets/l2d/A/model.json', 'abc');
+  write('bucket/assets/l2d/A/model.json', 'xyz');
+  write('assets/spine/B/B.atlas', 'different sizes');
+  write('bucket/assets/spine/B/B.atlas', 'x');
+  write('bucket/assets/unrelated/bak.png', 'ignored');
   const { report } = await (await compare()).json();
-  assert.equal(report.rows.length, 1);
   assert.equal(report.rows[0].differences[0].status, 'changed');
-  assert.equal(report.local.revision, 2);
-  assert.equal(report.remote.revision, 3);
+  assert.equal(report.remote.files, 3);
+  assert.equal(report.local.files, 3);
+  assert.match(run('compare', '--id', 'A', '--engine', 'live2d'), /changed: 1/);
+  const cache = new Map();
+  await readResourceReport(root, cache);
+  assert.equal(cache.size, 1, 'skip local-only and different-size files');
+  const cached = [...cache.values()][0];
+  await readResourceReport(root, cache);
+  assert.equal([...cache.values()][0], cached);
+  write('assets/l2d/A/model.json', 'xyz');
+  const file = path.join(root, 'assets/l2d/A/model.json');
+  fs.utimesSync(file, 1, 1);
+  assert.deepEqual((await readResourceReport(root, cache)).rows[0].differences, []);
+  assert.notEqual([...cache.values()][0], cached);
+  assert.deepEqual((await (await compare()).json()).report.rows[0].differences, []);
+  write('bucket/assets/l2d/A/model.json', 'new');
+  assert.equal((await (await compare()).json()).report.rows[0].differences[0].status, 'changed');
+  assert.equal(read('assets/l2d/A/model.json'), 'xyz');
+  assert.equal(read('bucket/assets/l2d/A/model.json'), 'new');
   assert.equal(read('assets/manifest.json'), local);
   assert.equal(read('bucket/assets/manifest.json'), remote);
   assert.ok(!fs.existsSync(path.join(root, 'node_modules/.cache/assets-sync-state.json')));
+  process.env.ASSETS_RCLONE_BIN = path.join(root, 'missing-rclone');
+  const failure = await compare();
+  assert.equal(failure.status, 500);
+  assert.match((await failure.json()).error, /找不到 rclone/);
 });
 
 test('incremental batches only select new engine/ID pairs and missing icons', t => {

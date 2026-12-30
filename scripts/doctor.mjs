@@ -2,12 +2,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFile, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import * as util from 'node:util';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
-const run = util.promisify(execFile);
 
 function below(version, minimum) {
   const actual = version.split('.').map(Number);
@@ -29,7 +28,6 @@ export function runtimeErrors(engines, version, npm, proxyFlag) {
 }
 
 function setup() {
-  // npm ci deletes existing node_modules, including the local R2 sync baseline.
   if (!fs.existsSync(path.join(root, 'node_modules'))) {
     console.log('[setup] 安装锁文件中的依赖…');
     const result = spawnSync(process.execPath, [process.env.npm_execpath, 'ci', '--include=dev'], { cwd: root, stdio: 'inherit' });
@@ -77,9 +75,6 @@ function checkPackages(pkg, lock, errors, notices) {
     errors.push('找不到本地 Astro 命令。请执行 npm ci，确认 npm 未禁用 bin-links。');
   }
   if (stale.length) notices.push('版本与锁文件不一致的依赖 ' + stale.join(', ') + '。请执行 npm ci。');
-  if ((errors.length || notices.length) && fs.existsSync(path.join(modules, '.cache/assets-sync-state.json'))) {
-    console.log('[注意] npm ci 会清空 node_modules。请先备份 node_modules/.cache/assets-sync-state.json，安装完成后放回原位。');
-  }
 }
 
 function checkAssets(env, errors, notices) {
@@ -106,34 +101,7 @@ function checkAssets(env, errors, notices) {
   });
   if (!local) {
     const fallback = mode === 'local' ? '离线模式无法显示模型，请改用 PUBLIC_ASSET_DEV_MODE=auto。' : '开发时可用 CDN。';
-    notices.push('缺少本地模型。' + fallback + '截图前可配置 R2 并运行 npm run assets:pull -- --id 模型ID。');
-  }
-}
-
-async function checkRclone(env) {
-  const remote = env.ASSETS_R2_REMOTE;
-  const hint = '运行 rclone config 配置只读远端，设置 ASSETS_R2_REMOTE=r2:桶名/assets。';
-  if (remote) {
-    const { readAssetConfig } = await import('./model-asset-manifest.mjs');
-    try {
-      readAssetConfig(root);
-    } catch {
-      return 'ASSETS_R2_REMOTE 格式无效。' + hint;
-    }
-  }
-  try {
-    const bin = env.ASSETS_RCLONE_BIN || 'rclone';
-    // Only inspect local remote names. Never query a bucket or echo command output.
-    const { stdout } = await run(bin, remote ? ['listremotes', '--ask-password=false'] : ['version'],
-      { windowsHide: true, timeout: 2000, killSignal: 'SIGKILL' });
-    if (!remote) return 'R2 下载未配置。' + hint;
-    if (!stdout.split(/\r?\n/).includes(remote.split(':')[0] + ':')) {
-      return 'rclone 中找不到指定的远端。' + hint;
-    }
-  } catch (error) {
-    return error.code === 'ENOENT'
-      ? 'R2 下载缺少 rclone。请安装 rclone 或指定 ASSETS_RCLONE_BIN。' + (!remote ? hint : '')
-      : '无法检查 rclone。请核对 ASSETS_RCLONE_BIN 和 RCLONE_CONFIG，运行 rclone listremotes 查看原因。';
+    notices.push('缺少本地模型。' + fallback + '截图前请将模型放入 assets/l2d/ 或 assets/spine/。');
   }
 }
 
@@ -160,16 +128,7 @@ async function checkOptions(errors, notices) {
     notices.push('BANGUMI_USERNAME 格式无效。只填写个人主页 /user/ 后面的用户名或 ID。');
   }
   const { probePython, resolveCaptureBrowser } = await import('./icon-runtime.mjs');
-  const [rclone, python] = await Promise.all([checkRclone(env), probePython(root)]);
-  if (rclone) notices.push(rclone);
-  const analytics = ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'].filter(key => !env[key]?.trim());
-  if (analytics.length) {
-    notices.push('查看 R2 账户用量需设置 ' + analytics.join(' 和 ') + '，令牌仅需 Account Analytics Read。');
-  } else {
-    const day = Number(env.R2_BILLING_DAY?.trim() || 1);
-    if (!/^[a-f0-9]{32}$/i.test(env.CLOUDFLARE_ACCOUNT_ID.trim())) notices.push('R2 用量统计需要 32 位十六进制的 CLOUDFLARE_ACCOUNT_ID。');
-    if (!Number.isInteger(day) || day < 1 || day > 31) notices.push('R2_BILLING_DAY 应填写 1 至 31 的整数，默认值为 1。');
-  }
+  const python = await probePython(root);
   if (!resolveCaptureBrowser(root)) notices.push('图标截图缺少浏览器。请安装 Edge 或 Chrome，或指定 CAPTURE_BROWSER_BIN。');
   if (python.error) {
     notices.push('Python 探测' + (python.error === 'timeout' ? '超时' : '失败') + '。请核对 PYTHON_BIN，运行 python --version 确认使用 Python 3。');

@@ -105,7 +105,7 @@ export function mountR2Usage(section: HTMLElement, signal: AbortSignal) {
       if (data.status === 'bucket') {
         render(data);
         status.textContent = data.warning ? messages[data.warning] : '查看账户用量，请在 .env.local 配置 Cloudflare Analytics。';
-        status.title = '当前桶容量缓存 15 分钟。更新 Analytics 权限后点击 REFRESH 重试。';
+        status.title = '当前桶容量缓存 15 分钟。';
         return;
       }
       if (data.status !== 'ok') {
@@ -133,5 +133,4 @@ export function mountR2Usage(section: HTMLElement, signal: AbortSignal) {
   }
 
   refresh.addEventListener('click', loadUsage, { signal });
-  return loadUsage;
 }

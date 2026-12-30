@@ -35,7 +35,7 @@ import IconCapturePicker from './IconCapturePicker.astro';
 
     <nav class="ip-views font-mono" aria-label="工作区">
       <button type="button" aria-pressed="true" aria-controls="ip-workflow" id="ip-show-workflow">图标处理 <span>// PIPELINE</span></button>
-      <button type="button" aria-pressed="false" aria-controls="ip-resources" id="ip-show-resources">资源检查 <span>// MANIFEST</span></button>
+      <button type="button" aria-pressed="false" aria-controls="ip-resources" id="ip-show-resources">资源比对 <span>// COMPARE</span></button>
     </nav>
 
     <div id="ip-workflow" class="ip-vertical-pipeline">
@@ -337,19 +337,19 @@ import IconCapturePicker from './IconCapturePicker.astro';
       <div class="ip-step-head">
         <div class="ip-step-title-wrap">
           <div>
-            <div class="en-sub">MANIFEST DIFF</div>
-            <h2 class="ip-step-title">对比本地与 R2 模型清单</h2>
+            <div class="en-sub">R2 // COMPARE</div>
+            <h2 class="ip-step-title">比对本地与 R2 模型文件</h2>
           </div>
         </div>
         <span id="ip-s5-state" class="ip-step-state font-mono" data-state="ready">READY</span>
       </div>
       <div class="ip-s5-toolbar font-mono">
         <ModelGroupSelect id="ip-s5-group" />
-        <button type="button" id="ip-s5-check" class="btn ip-btn-accent ip-action" aria-label="对比本地和 R2 清单" title="对比本地和 R2 清单"><PipelineIcon name="compare" /><PipelineIcon name="busy" /><span>COMPARE</span></button>
+        <button type="button" id="ip-s5-check" class="btn ip-btn-accent ip-action" aria-label="比对本地和 R2 模型文件" title="比对本地和 R2 模型文件"><PipelineIcon name="compare" /><PipelineIcon name="busy" /><span>COMPARE</span></button>
       </div>
-      <div class="ip-progress-block font-mono">
+      <div id="ip-s5-progress" class="ip-progress-block font-mono" hidden>
         <div class="ip-progress-head">
-          <span id="ip-s5-meta" role="status">按模型查看文件差异（只读）</span>
+          <span id="ip-s5-meta" role="status"></span>
           <strong id="ip-s5-pct"></strong>
         </div>
         <div class="ip-progress-track"><div id="ip-s5-fill" class="ip-progress-fill" style="width:0%"></div></div>
@@ -357,18 +357,17 @@ import IconCapturePicker from './IconCapturePicker.astro';
       <div id="ip-s5-results" hidden>
         <div class="ip-s5-toolbar font-mono">
           <span id="ip-s5-summary"></span>
-          <label><input type="checkbox" id="ip-s5-pending" checked />只看差异</label>
+          <label><input type="checkbox" id="ip-s5-pending" checked />只看差异和未验证项</label>
         </div>
         <div class="ip-s5-table">
-          <table aria-label="模型清单对比结果">
+          <table aria-label="模型文件比对结果">
             <thead><tr><th>模型 // MODEL</th><th>分组</th><th>本地文件数</th><th>R2 文件数</th><th>对比结果</th><th>文件明细</th></tr></thead>
             <tbody id="ip-s5-rows"></tbody>
           </table>
         </div>
-      </div>
-      <div class="ip-s5-toolbar font-mono">
-        <span id="ip-s5-hint">启动时自动更新 · 手动刷新 <code>npm run assets:manifest</code></span>
-        <button type="button" id="ip-s5-export" class="btn ip-btn-accent ip-action" aria-label="导出当前分组的差异清单" title="导出当前分组的差异清单" disabled><PipelineIcon name="download" /><span>EXPORT JSON</span></button>
+        <div class="ip-s5-toolbar font-mono">
+          <button type="button" id="ip-s5-export" class="btn ip-btn-accent ip-action" aria-label="导出当前分组的差异清单" title="导出当前分组的差异清单" disabled><PipelineIcon name="download" /><span>EXPORT JSON</span></button>
+        </div>
       </div>
       <section class="ip-quota" aria-labelledby="ip-quota-title">
         <div class="ip-s5-toolbar">
@@ -532,6 +531,7 @@ import IconCapturePicker from './IconCapturePicker.astro';
   .ip-s5-toolbar > :last-child { margin-left: auto; }
   .ip-s5-toolbar > label { display: inline-flex; gap: 6px; align-items: center; }
   .ip-s5-toolbar input { accent-color: var(--accent); }
+  #ip-s5-pct { white-space: nowrap; margin-left: 8px; }
   .ip-s5-table { overflow: auto; max-height: 345px; border: 1px solid var(--line); margin: 8px 0; }
   .ip-s5-table > table { width: 100%; min-width: 780px; border-spacing: 0; font-size: 12px; text-align: left; }
   .ip-s5-table th, #ip-s5-rows > :global(tr > td) { padding: 7px 10px; border-bottom: 1px solid var(--line); }
@@ -581,8 +581,6 @@ import IconCapturePicker from './IconCapturePicker.astro';
   .ip-s5-table :global(.ip-diff-files td:first-child) { font-family: monospace; }
   .ip-s5-table :global(.ip-diff-files strong) { color: var(--text); }
   .ip-s5-table :global(.ip-diff-files tbody tr:hover) { background-color: var(--accent-soft); }
-  #ip-s5-hint { flex: 1 1 240px; overflow-wrap: anywhere; }
-  #ip-s5-hint code { white-space: nowrap; }
 
   .ip-quota {
     container-type: inline-size;

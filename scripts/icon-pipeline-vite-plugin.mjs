@@ -68,6 +68,7 @@ async function resolvePythonRuntime(root) {
 }
 
 export function iconPipelineDevPlugin(rootDir = process.cwd()) {
+  const localChecksums = new Map();
   let comparing = null;
   const assetsDir = path.resolve(rootDir, 'assets');
   const capturesDir = path.resolve(rootDir, '.tmp-model-captures');
@@ -328,7 +329,7 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
           }
           if (subUrl === '/resources/usage') return sendJson(res, 200, await readUsage());
           try {
-            comparing ??= readResourceReport(rootDir).finally(() => { comparing = null; });
+            comparing ??= readResourceReport(rootDir, localChecksums).finally(() => { comparing = null; });
             return sendJson(res, 200, { report: await comparing });
           } catch (error) {
             return sendJson(res, 500, { error: error.message });

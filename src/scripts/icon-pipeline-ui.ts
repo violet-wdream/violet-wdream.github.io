@@ -1,4 +1,4 @@
-import { mountResourceSync } from './icon-resource-sync';
+import { mountResourceCompare } from './icon-resource-compare';
 import { mountCapturePicker, type CapturePlan, type CaptureScope as Scope } from './icon-capture-picker';
 import { modelCatalog } from './model-catalog';
 import { formatModelResources, MODEL_RESOURCES_TITLE, type ModelResources } from '../utils/model-resources';
@@ -137,7 +137,7 @@ export function mountIconPipelinePage() {
   if (!root || root === activeRoot) return;
   unmountIconPipelinePage();
   activeRoot = root;
-  const resources = mountResourceSync(() => publishedItems);
+  const resources = mountResourceCompare(() => publishedItems);
 
   const $ = <T extends Element>(id: string) => document.querySelector<T>(`#${id}`);
 
@@ -162,7 +162,6 @@ export function mountIconPipelinePage() {
     if (!inspect) return;
     inspect.hidden = !showResources;
     controls.hidden = showResources;
-    if (showResources) resources?.loadUsage();
     viewButtons.forEach((btn, i) => btn?.setAttribute('aria-pressed', String(showResources === (i === 1))));
   }
   viewButtons.forEach((btn, i) => btn?.addEventListener('click', () => {
