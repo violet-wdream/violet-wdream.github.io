@@ -7,8 +7,8 @@ export function ramp(value, start, end) {
 }
 
 // Use a capped backing resolution so a full-screen transition stays affordable on high-DPI displays.
-export function surface(canvas, width, height) {
-  const scale = Math.min(2, Math.sqrt(5000000 / (width * height)));
+export function surface(canvas, width, height, density = 2) {
+  const scale = Math.min(density, Math.sqrt(5000000 / (width * height)));
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
   const ctx = canvas.getContext('2d');
