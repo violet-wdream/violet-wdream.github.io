@@ -11,6 +11,10 @@ import ts from 'typescript';
 import { visit } from 'unist-util-visit';
 import { SITE } from '../src/config.ts';
 import { categories as tools } from '../src/data/tools.ts';
+import { mix } from '../src/scripts/home/canvas.js';
+import { ripple, rippleDuration } from '../src/scripts/home/field.js';
+import { segments, stride } from '../src/scripts/home/heat.js';
+import { waveProgress } from '../src/scripts/home/startup.js';
 import { categories as media, categoryPath } from '../src/utils/acg.ts';
 import postMedia from './rehype-post-media.mjs';
 import { topicEntries, studyEntries, volumeFiles as originals } from './study-source.mjs';
@@ -494,6 +498,42 @@ test('home startup can paint in the first response chunk without waiting for rou
   assert.doesNotMatch(read('archive/index.html'), /id="home-startup"/);
 });
 
+test('startup contours settle onto a moving field without braking or overshooting', () => {
+  const join = 640;
+  assert.equal(waveProgress(160), 0);
+  for (let ms = 161; ms <= join; ms++) {
+    assert.ok(waveProgress(ms) > waveProgress(ms - 1));
+  }
+  // A contour point crossing the viewport must inherit the field's velocity at the join.
+  const target = ms => 900 + 0.02 * ms;
+  const point = ms => mix(100, target(ms), waveProgress(ms));
+  assert.ok(Math.abs(point(join) - target(join)) < 1e-8);
+  assert.ok(Math.abs(point(join) - point(join - 1) - 0.02) < 0.0001);
+  for (let ms = join; ms <= 800; ms++) assert.equal(waveProgress(ms), 1);
+});
+
+test('the startup ripple travels out from the seam, rebounds and dies away', () => {
+  function sample(age) {
+    const baseX = new Float64Array(2 * stride);
+    const baseY = new Float64Array(2 * stride);
+    // Two points on the first contour, 0.35 and 1 radius from the highlighted seam.
+    baseX[stride + segments / 2] = -0.35;
+    baseX[1] = 0.65;
+    ripple({ rows: 1, baseX, baseY }, age);
+    assert.equal(baseX[0], baseX[segments]);
+    assert.equal(baseY[0], baseY[segments]);
+    return [baseY[0], baseY[1]];
+  }
+  assert.deepEqual(sample(0), [0, 0]);
+  const [near, far] = sample(0.2);
+  assert.ok(near < 0);
+  assert.equal(far, 0);
+  assert.ok(sample(0.38)[0] > 0, 'a trough follows the first crest');
+  const later = sample(0.62)[1];
+  assert.ok(near < later && later < 0, 'the distant crest is weaker');
+  assert.deepEqual(sample(rippleDuration), [0, 0]);
+});
+
 test('home startup follows first paint, skips return visits and releases links if the module fails', async () => {
   let code;
   visit(fromHtml(read('index.html')), { type: 'element', tagName: 'script' }, node => {
@@ -504,21 +544,24 @@ test('home startup follows first paint, skips return visits and releases links i
     const timers = new Set();
     const module = Promise.withResolvers();
     const panel = {
-      hidden: true, removed: false, classList: new Set(), style: { setProperty() {} },
+      hidden: true, removed: false, classList: Object.assign(new Set(), { contains: Set.prototype.has }),
+      style: { setProperty() {} },
       setAttribute(name, value) { this[name] = value; },
       remove() { this.removed = true; },
     };
     const window = new EventTarget();
+    const motion = Object.assign(new EventTarget(), { matches: reduced });
     const document = Object.assign(new EventTarget(), { readyState, getElementById: () => panel });
     runInNewContext(code, {
       document, window, location: { hash }, AbortController,
       performance: { now: () => slow ? 500 : 10, getEntriesByType: () => [{ type }] },
-      matchMedia: () => ({ matches: reduced }), customElements: { whenDefined: () => module.promise },
+      matchMedia: () => motion, customElements: { whenDefined: () => module.promise },
       setTimeout(fn) { timers.add(fn); return fn; }, clearTimeout: fn => timers.delete(fn),
     });
     return {
-      panel, timers, module, window,
+      panel, timers, module, document, window, motion,
       fire: (name, target = document) => target.dispatchEvent(new Event(name)),
+      paint: reveal => document.dispatchEvent(new CustomEvent('home:paint', { detail: reveal })),
       expire() {
         const next = timers.values().next().value;
         if (timers.delete(next)) next();
@@ -537,13 +580,39 @@ test('home startup follows first paint, skips return visits and releases links i
   cold.module.resolve();
   await cold.module.promise;
   assert.equal(cold.panel['aria-valuenow'], 75);
-  cold.fire('home:paint');
+  let playback;
+  cold.paint((panel, signal, close) => { playback = { panel, signal, close }; });
   assert.equal(cold.panel['aria-valuenow'], 100);
-  cold.expire();
+  assert.equal(playback.panel, cold.panel);
+  assert.equal(playback.signal.aborted, false);
+  playback.close();
+  assert.equal(playback.signal.aborted, true);
+  assert.equal(cold.timers.size, 0);
   assert.equal(cold.panel.removed, true);
+  for (const [source, name] of [
+    ['window', 'pointerdown'], ['window', 'keydown'], ['window', 'wheel'], ['window', 'scroll'],
+    ['window', 'resize'], ['window', 'pagehide'], ['motion', 'change'], ['document', 'visibilitychange'],
+    ['document', 'astro:before-preparation'], ['document', 'astro:before-swap'],
+  ]) {
+    const interrupted = open();
+    interrupted.fire('home:markup');
+    let aborted = false;
+    interrupted.paint((_, signal) => signal.addEventListener('abort', () => { aborted = true; }));
+    interrupted.fire(name, interrupted[source]);
+    assert.equal(aborted, true, name);
+    assert.equal(interrupted.panel.removed, true);
+    assert.equal(interrupted.timers.size, 0);
+  }
+  const stalled = open();
+  stalled.fire('home:markup');
+  stalled.paint(() => {});
+  stalled.expire();
+  assert.equal(stalled.panel.removed, true, 'release a stalled transition');
+  let unexpected = 0;
+  const noReveal = () => { unexpected++; };
   const fast = open({ slow: false });
   fast.fire('home:markup');
-  fast.fire('home:paint');
+  fast.paint(noReveal);
   fast.expire();
   assert.equal(fast.panel.hidden, true);
   assert.equal(fast.timers.size, 0);
@@ -552,7 +621,10 @@ test('home startup follows first paint, skips return visits and releases links i
   late.expire();
   assert.equal(late.panel.removed, false);
   assert.ok(late.panel.classList.has('is-compact'));
-  late.fire('astro:before-swap');
+  late.paint(noReveal);
+  late.expire();
+  assert.equal(late.panel.removed, true);
+  assert.equal(unexpected, 0, 'keep visible links in place for fast or compact loads');
   const partial = open({ slow: false });
   partial.expire();
   assert.equal(partial.panel.classList.has('is-compact'), false);

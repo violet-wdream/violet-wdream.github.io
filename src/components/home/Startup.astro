@@ -29,9 +29,10 @@ import { SITE } from '../../config';
 <script is:inline id="home-startup-script">
   (() => {
     const panel = document.getElementById('home-startup');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     if (document.readyState !== 'loading' || location.hash ||
         performance.getEntriesByType('navigation')[0]?.type === 'back_forward' ||
-        matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        reduced.matches) return;
 
     const controller = new AbortController();
     const once = { once: true, signal: controller.signal };
@@ -71,14 +72,24 @@ import { SITE } from '../../config';
       clearTimeout(pending);
       advance(75);
     });
-    document.addEventListener('home:paint', () => {
+    document.addEventListener('home:paint', ({ detail: reveal }) => {
       if (panel.hidden) return close();
       clearTimeout(timeout);
       advance(100);
       panel.classList.add('is-done');
-      timeout = setTimeout(close, 360);
+      if (panel.classList.contains('is-compact') || typeof reveal !== 'function') {
+        timeout = setTimeout(close, 320);
+        return;
+      }
+      // Keep the page usable even if the animation is interrupted before its last frame.
+      timeout = setTimeout(close, 1100);
+      window.addEventListener('resize', close, once);
+      document.addEventListener('visibilitychange', close, once);
+      reveal(panel, controller.signal, close);
     }, once);
+    reduced.addEventListener('change', close, once);
     window.addEventListener('pagehide', close, once);
+    document.addEventListener('astro:before-preparation', close, once);
     document.addEventListener('astro:before-swap', close, once);
   })();
 </script>

@@ -1,8 +1,9 @@
 import { clamp, mix, ramp, surface } from './canvas.js';
 import { createFilm } from './acg-film.js';
-import { layout } from './field.js';
+import { layout, rippleDuration, rippleRise } from './field.js';
 import { drawModel, flightSize, models } from './models.js';
 import { mountSections } from './sections.js';
+import { revealHome } from './startup.js';
 
 function hoverTurn(progress) {
   const t = clamp(progress);
@@ -125,8 +126,9 @@ function mount(home, signal) {
   const view = { time: 0, phase: 0.2, phone: compact.matches, pointer: { x: 0, y: 0 }, light: false };
   let active = items.find((item) => item.model === models.sphere) ?? items[0];
   let firstFrame = true;
+  let rippleStart = -Infinity, modelElapsed = 0;
   let hovered, focused;
-  let drawField,
+  let field, startup,
     visible = false,
     paused = reduced.matches,
     previous = 0,
@@ -157,7 +159,6 @@ function mount(home, signal) {
     const p = item.age / model.hover;
     motion.angle += hoverTurn(p) - hoverTurn(p - dt / model.hover);
     motion.amount = Math.sin(clamp(p) * Math.PI) ** 2;
-    motion.t = view.time;
     item.highlight = mix(item.highlight, Number(active === item), 1 - Math.exp(-dt * 13));
   }
 
@@ -166,10 +167,11 @@ function mount(home, signal) {
   }
   function paint(now) {
     frameId = 0;
-    if (!drawField || flight || signal.aborted) return;
+    if (!field || flight || signal.aborted) return;
     const elapsed = now - previous;
+    const rippling = view.time - rippleStart < rippleDuration;
     const hovering = items.some((item) => item.energy > 0.01 || view.time - item.trigger < item.model.hover);
-    if (previous && !paused && elapsed < (hovering ? 15 : 32)) return requestPaint();
+    if (previous && !paused && elapsed < (startup || rippling || hovering ? 15 : 32)) return requestPaint();
     const dt = paused || !previous ? 0 : Math.min(0.064, elapsed / 1000);
     previous = now;
     if (!paused) {
@@ -180,18 +182,37 @@ function mount(home, signal) {
     }
     view.light = document.documentElement.dataset.theme === 'light';
     for (const item of items) update(item, dt);
-    drawField(view);
+    // Build the crest before the ends meet, then carry its phase onto the field clock.
+    const toJoin = startup?.secondsToJoin ?? 0;
+    if (startup && toJoin <= rippleRise) rippleStart = view.time + toJoin - rippleRise;
+    field.update(view, view.time - rippleStart);
+    startup?.draw();
+    if (toJoin <= 0) field.draw(view);
+    // Keep the miniatures in their first pose while their links fade in.
+    if (startup && !hovering) return requestPaint();
+    // Only the water needs the faster cadence. Keep idle models at their usual rate.
+    modelElapsed += dt;
+    if (rippling && !hovering && !paused && modelElapsed < 0.032) return requestPaint();
     for (const item of items) {
       const { ctx, art, model, motion } = item;
+      motion.t += modelElapsed;
       ctx.clearRect(0, 0, art, art);
       ctx.save();
       ctx.translate(art * 0.5, art * 0.51);
       drawModel(ctx, model, sizeOf(item), item.highlight, motion, view);
       ctx.restore();
     }
+    modelElapsed = 0;
     if (firstFrame) {
       firstFrame = false;
-      document.dispatchEvent(new Event('home:paint'));
+      function reveal(panel, startupSignal, close) {
+        startup = revealHome(panel, home, field, startupSignal, close);
+        startupSignal.addEventListener('abort', () => {
+          startup = undefined;
+          requestPaint();
+        }, { once: true });
+      }
+      document.dispatchEvent(new CustomEvent('home:paint', { detail: reveal }));
     }
     if (!paused) requestPaint();
   }
@@ -200,14 +221,17 @@ function mount(home, signal) {
   function resize() {
     const w = orbit.clientWidth, h = orbit.clientHeight;
     if (!w || !h || (width === w && height === h && view.phone === compact.matches)) return;
+    startup?.close();
     width = w;
     height = h;
     view.phone = compact.matches;
-    drawField = layout(orbit, items, view.phone);
+    field = layout(orbit, items, view.phone);
     requestPaint();
   }
   function setPaused(value) {
     paused = value;
+    if (reduced.matches) rippleStart = -Infinity;
+    modelElapsed = 0;
     toggle.hidden = false;
     toggle.title = paused ? '播放动画' : '暂停动画';
     toggle.setAttribute('aria-label', toggle.title);
@@ -330,6 +354,7 @@ function mount(home, signal) {
       viewport.disconnect();
       theme.disconnect();
       cancelAnimationFrame(frameId);
+      startup?.close();
       flight?.abort();
     },
     { once: true },

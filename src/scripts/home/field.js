@@ -2,6 +2,32 @@ import { TAU, accent, clamp, mix, ramp, surface } from './canvas.js';
 import { conduct, contactAt, segments, stride } from './heat.js';
 const { min, max, sin, cos, sqrt, abs } = Math;
 
+export const rippleRise = 0.15, rippleDuration = 1.25;
+
+// The highlighted contour closes halfway around its row. Let a crest and a
+// weaker trough travel out from that seam on a slightly foreshortened plane.
+export function ripple({ rows, baseX, baseY }, age) {
+  if (age <= 0 || age >= rippleDuration) return;
+  const seam = rows * stride + segments / 2;
+  const cx = baseX[seam], cy = baseY[seam];
+  const front = 0.04 + 1.55 * age;
+  const fade = ramp(age, 0, rippleRise) * (1 - ramp(age, 0.78, rippleDuration));
+  const strength = 0.05 * fade / (1 + 1.65 * age);
+  for (let i = 0; i < baseX.length; i++) {
+    const dx = baseX[i] - cx, dy = baseY[i] - cy;
+    const distance = sqrt(dx * dx + 1.6 * dy * dy + 0.04 ** 2);
+    const d = distance - front;
+    const width = d < 0 ? 0.74 : 0.3;
+    if (abs(d) >= width) continue;
+    const amplitude = strength * (1 - ramp(abs(d), 0, width));
+    const phase = TAU * d / 0.59;
+    // Water particles move out and back a quarter cycle apart from the lift.
+    const radial = -0.46 * amplitude * sin(phase) / distance;
+    baseX[i] += dx * radial;
+    baseY[i] += dy * radial - amplitude * cos(phase);
+  }
+}
+
 // Each anchor places a model in the available area and a target for the moving contact relative to the wave radius.
 const anchors = {
   book: [
@@ -30,7 +56,7 @@ export function layout(orbit, items, phone) {
     phone ? min(areaW * 0.286, areaH * 0.255, 155) : min(areaW * 0.223, areaH * 0.226, 242),
   );
   const radius = phone ? min(areaW * 0.332, areaH * 0.291) : min(areaW * 0.326, areaH * 0.392);
-  const ctx = surface(orbit.querySelector('.home-field'), w, h);
+  const ctx = surface(orbit.querySelector('.home-field'), w, h, min(devicePixelRatio, 2));
   const sheet = createSheet(phone ? 16 : 29);
   const centerX = w * 0.5,
     centerY = h * 0.502;
@@ -56,18 +82,23 @@ export function layout(orbit, items, phone) {
     return { mask, x, y, height };
   });
 
-  return (view) => {
+  // Both renderers use the same moving surface, even while the field itself is covered.
+  let power;
+  function update(view, rippleAge = Infinity) {
     sample(sheet, view);
+    ripple(sheet, rippleAge);
     sheet.x.set(sheet.baseX);
     sheet.y.set(sheet.baseY);
     sheet.heat.fill(0);
-    let power = 0;
+    power = 0;
     for (const item of items) {
       item.contact = contactAt(sheet, item.anchor.targetX, item.anchor.targetY);
       if (item.energy < 0.003) continue;
       conduct(sheet, item, phone);
       power = max(power, item.energy);
     }
+  }
+  function draw(view) {
     ctx.clearRect(0, 0, w, h);
     ctx.save();
     ctx.translate(centerX, centerY);
@@ -84,7 +115,8 @@ export function layout(orbit, items, phone) {
     for (const item of items) {
       connector(ctx, view, item, centerX + item.contact.x * radius, centerY + item.contact.y * radius);
     }
-  };
+  }
+  return { sheet, centerX, centerY, radius, update, draw };
 }
 
 // Reuse both the undeformed positions and the drawing buffers across frames.
