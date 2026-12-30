@@ -145,7 +145,11 @@ Set `BANGUMI_USERNAME` to the username or ID after `/user/` in the Bangumi profi
 
 Development startup refreshes public collections. Run `npm run acg:sync` for a manual refresh. The old `npm run anime:sync` command remains available. The build reads the ignored `src/data/acg.json` snapshot for the configured account. Until the first full sync, the animation page can use a matching legacy `src/data/anime.json` snapshot.
 
+The sync downloads missing thumbnails and large covers from `lain.bgm.tv` and converts them to WebP in the ignored `.bangumi/` directory. Files are keyed by source URL. Run the sync once to populate the cache for an existing snapshot. Astro builds offline and publishes only the configured collection’s cached images under `/images/bangumi/`. The homepage, archive and detail dialogs use the other cached size or a placeholder if a cover is missing. They never fetch images from Bangumi.
+
 With `BANGUMI_USERNAME` set, Pages restores that account’s last snapshot and runs `npm run acg:sync -- --pages`. It retries twice and saves changed public collections, including an empty collection. If all attempts fail, Pages warns and uses the last valid snapshot. Without one, deployment stops and the live site stays unchanged.
+
+Pages restores and saves the WebP cache separately from the snapshot. Each sync checks for missing or damaged images even when the collection is unchanged or the API is unavailable.
 
 The default `/acg/` page shows animation. Games, music, books and live action have separate pages under `/acg/game/`, `/acg/music/`, `/acg/book/` and `/acg/real/`. The old `/anime` route redirects to `/acg/`. Both redirects and category changes preserve the timeline (`#timeline`) or poster grid (`#collection`) view.
 

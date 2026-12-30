@@ -16,6 +16,7 @@ _site/
 node_modules/
 dist/
 /.drawio/
+/.bangumi/
 .astro/
 .env
 .env.*

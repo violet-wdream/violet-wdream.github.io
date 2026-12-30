@@ -479,6 +479,24 @@ test('continuous home keeps the standalone routes and previews only the public a
   assert.deepEqual(links[4].slice(1), about.socialLinks.map(({ key }) => SITE.social[key]));
 });
 
+test('home and ACG covers, including detail templates and fallbacks, use published WebP files', () => {
+  for (const route of ['/', ...media.map(categoryPath)]) {
+    visit(fromHtml(read(route + 'index.html')), 'element', function check(node, _index, parent) {
+      if (node.content) visit(node.content, 'element', check); // HAST stores template contents separately.
+      if (node.tagName !== 'img' && node.tagName !== 'source') return;
+      const { src, dataFallback, srcSet = '' } = node.properties;
+      const cover = parent.properties?.className?.some(name => name === 'home-poster' || name === 'an-cover');
+      const candidates = srcSet.split(',').map(entry => entry.trim().split(/\s/)[0]);
+      for (const url of [src, dataFallback, ...candidates].filter(Boolean)) {
+        assert.doesNotMatch(url, /\/\/(?:[\w.-]+\.)?(?:bgm\.tv|bangumi\.tv|chii\.in)\b/i, route + ' loads ' + url);
+        if (!cover && !url.startsWith('/images/bangumi/')) continue;
+        assert.match(url, /^\/images\/bangumi\/[a-f0-9]+\.webp$/, route + ' uses ' + url);
+        assert.ok(fs.existsSync(path.join(dist, url)), route + ' missing ' + url);
+      }
+    });
+  }
+});
+
 test('home startup can paint in the first response chunk without waiting for route styles', () => {
   const html = read('index.html');
   const elements = {};
