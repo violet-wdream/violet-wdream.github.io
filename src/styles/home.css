@@ -26,9 +26,22 @@ home-overview {
   background-image: radial-gradient(ellipse at 65% 49%, var(--bg), transparent 75%);
 }
 .home-intro {
+  position: relative;
   align-self: center;
   padding-left: min(5.8vw, 110px);
   white-space: nowrap;
+}
+.curve-sketch {
+  position: absolute;
+  left: 13%;
+  bottom: calc(100% + clamp(12px, 4svh, 42px));
+  width: min(94%, 500px, max(222px, 125svh - 458px));
+  height: auto;
+  transform: rotate(-5deg);
+  color: var(--text);
+  opacity: 0.16;
+  pointer-events: none;
+  user-select: none;
 }
 .home-kicker {
   display: flex;
@@ -248,6 +261,10 @@ home-overview {
   home-overview {
     padding-top: 0;
   }
+  .curve-sketch {
+    width: 94%;
+    bottom: calc(100% + 14px);
+  }
   .home-entry strong {
     gap: 5px;
   }
@@ -266,6 +283,22 @@ home-overview {
   }
   .home-intro {
     padding: clamp(12px, 2.6svh, 30px) 21px 5px;
+  }
+  .curve-sketch {
+    inset: auto 3% 4px auto;
+    width: min(97% - 216px, 250px);
+    opacity: 0.19;
+  }
+  .curve-sketch .sketch-labels,
+  .curve-sketch .sketch-components {
+    display: none;
+  }
+  .curve-sketch .sketch-diagram {
+    transform: translate(26px, 132px) scale(0.76);
+  }
+  .curve-sketch .sketch-identity {
+    transform: translate(164px, 110px) rotate(-3deg) scale(1.22);
+    stroke-width: 2.6;
   }
   .home-kicker {
     font-size: 10px;
@@ -306,6 +339,18 @@ home-overview {
     padding: 12px 18px;
     gap: 6px;
     font-size: 12px;
+  }
+}
+@media (max-width: 375px) {
+  .curve-sketch {
+    bottom: -4px;
+    width: min(100% - 172px, 164px);
+  }
+  .curve-sketch .sketch-diagram {
+    display: none;
+  }
+  .curve-sketch .sketch-identity {
+    transform: translate(9px, 125px) scale(1.76);
   }
 }
 @media (max-width: 720px) and (max-height: 760px) {
