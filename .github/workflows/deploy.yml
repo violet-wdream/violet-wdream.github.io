@@ -42,6 +42,15 @@ jobs:
           key: bangumi-v1-${{ env.BANGUMI_USERNAME }}.${{ github.run_id }}.${{ github.run_attempt }}
           restore-keys: bangumi-v1-${{ env.BANGUMI_USERNAME }}.
 
+      - name: Restore cached Bangumi covers
+        id: bangumi_images
+        if: env.BANGUMI_USERNAME != ''
+        uses: actions/cache/restore@v6
+        with:
+          path: .bangumi
+          key: bangumi-webp-v1-${{ env.BANGUMI_USERNAME }}.${{ github.run_id }}.${{ github.run_attempt }}
+          restore-keys: bangumi-webp-v1-${{ env.BANGUMI_USERNAME }}.
+
       - name: Refresh public Bangumi collections
         id: bangumi
         if: env.BANGUMI_USERNAME != ''
@@ -53,6 +62,13 @@ jobs:
         with:
           path: src/data/acg.json
           key: ${{ steps.bangumi_cache.outputs.cache-primary-key }}
+
+      - name: Save updated Bangumi covers
+        if: steps.bangumi.outputs.images_changed == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .bangumi
+          key: ${{ steps.bangumi_images.outputs.cache-primary-key }}
 
       - name: Build Astro site
         env:

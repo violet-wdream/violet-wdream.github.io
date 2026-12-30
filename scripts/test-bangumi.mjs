@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import sharp from 'sharp';
 import { fetchCollection, syncBangumi } from './sync-bangumi.mjs';
+import { coverFile, imageCache, localCovers } from '../src/utils/bangumi-images.ts';
 import {
   categories, categoryItems, categoryPath, collectionShelf, hasProgress, statusNames, totalLabel, updatedDay,
 } from '../src/utils/acg.ts';
@@ -101,11 +103,12 @@ test('handles missing fields and only accepts Bangumi cover URLs', async () => {
 
 function syncFixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'test-bangumi-'));
+  const originalEnv = process.env;
+  process.env = { ...originalEnv };
+  delete process.env.BANGUMI_USERNAME;
+  t.after(() => { process.env = originalEnv; });
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, 'src/data'), { recursive: true });
-  const originalEnv = process.env;
-  process.env = {};
-  t.after(() => { process.env = originalEnv; });
   return { root, file: path.join(root, 'src/data/acg.json') };
 }
 
@@ -115,9 +118,9 @@ test('an interrupted or inconsistent sync leaves the snapshot intact, a valid em
   await assert.rejects(syncBangumi(root, assert.fail), /\.env\.local/);
   fs.writeFileSync(path.join(root, '.env.local'), 'BANGUMI_USERNAME=reader\n');
   const request = async () => page([anime(1)]);
-  assert.deepEqual(await syncBangumi(root, request), { count: 1, changed: true });
+  assert.deepEqual(await syncBangumi(root, request), { count: 1, changed: true, imagesChanged: false, cached: false });
   const before = fs.readFileSync(file, 'utf8');
-  assert.deepEqual(await syncBangumi(root, request), { count: 1, changed: false });
+  assert.deepEqual(await syncBangumi(root, request), { count: 1, changed: false, imagesChanged: false, cached: false });
 
   for (const failure of [
     () => new Response(null, { status: 429 }),
@@ -144,8 +147,81 @@ function pagesFixture(t) {
   t.mock.method(console, 'warn', () => {});
   const waits = [];
   const sync = request => syncBangumi(root, request, { pages: true, wait: ms => waits.push(ms) });
-  return { sync, waits, file };
+  return { sync, waits, file, dir: path.join(root, imageCache) };
 }
+
+const common = 'https://lain.bgm.tv/common.png';
+const large = 'https://lain.bgm.tv/large.png';
+
+function illustrated(id, images, props) {
+  const item = anime(id, props);
+  item.subject.images = images;
+  return item;
+}
+
+function coverPng() {
+  return sharp({ create: { width: 3, height: 5, channels: 3, background: 'red' } }).png().toBuffer();
+}
+
+test('transcodes only trusted public covers to WebP once across sizes, items and syncs', async t => {
+  const { sync, dir } = pagesFixture(t);
+  const png = await coverPng();
+  const downloads = [];
+  const request = (url, options) => {
+    if (url.hostname === 'api.bgm.tv') return page([
+      illustrated(1, { common, large: common + '#fragment' }),
+      illustrated(2, { medium: common }),
+      illustrated(3, { common: large }, { private: true }),
+      illustrated(4, { common: 'http://lain.bgm.tv/a', medium: 'https://user@lain.bgm.tv/b',
+        small: 'blob:https://lain.bgm.tv/c', large: 'https://lain.bgm.tv.example.org/d' }),
+    ]);
+    downloads.push([url.href, options.redirect]);
+    return new Response(png);
+  };
+  assert.deepEqual(await sync(request), { count: 3, changed: true, imagesChanged: true, cached: false });
+  assert.deepEqual(fs.readdirSync(dir), [coverFile(common)]);
+  const { format, width, height } = await sharp(fs.readFileSync(path.join(dir, coverFile(common)))).metadata();
+  assert.deepEqual([format, width, height], ['webp', 3, 5]);
+  assert.deepEqual(await sync(request), { count: 3, changed: false, imagesChanged: false, cached: false });
+  assert.deepEqual(downloads, [[common, 'error']]);
+});
+
+test('repairs missing and truncated WebPs even when using a restored or unchanged snapshot', async t => {
+  const { sync, file, dir } = pagesFixture(t);
+  const png = await coverPng();
+  const collection = () => page([illustrated(1, { common })]);
+  const initial = await sync(url => url.href === common ? new Response(null, { status: 503 }) : collection());
+  assert.deepEqual(initial, { count: 1, changed: true, imagesChanged: false, cached: false });
+  const snapshot = fs.readFileSync(file);
+  const restored = await sync(url => {
+    if (url.href === common) return new Response(png);
+    throw new Error('API offline');
+  });
+  assert.deepEqual(restored, { count: 1, changed: false, imagesChanged: true, cached: true });
+  const image = path.join(dir, coverFile(common));
+  const valid = fs.readFileSync(image);
+  fs.writeFileSync(image, valid.subarray(0, -1));
+  const repaired = await sync(url => url.href === common ? new Response(png) : collection());
+  assert.deepEqual(repaired, { count: 1, changed: false, imagesChanged: true, cached: false });
+  assert.deepEqual(fs.readFileSync(image), valid);
+  assert.deepEqual(fs.readFileSync(file), snapshot);
+});
+
+test('falls back to the other local size or no image when a CDN response cannot be decoded', async t => {
+  const { sync, file, dir } = pagesFixture(t);
+  const png = await coverPng();
+  await sync(url => {
+    if (url.hostname === 'api.bgm.tv') return page([
+      illustrated(1, { common, large }), illustrated(2, { common: large, large: common }), illustrated(3, { large }),
+    ]);
+    return new Response(url.href === common ? png : '<html>error</html>');
+  });
+  const { items } = JSON.parse(fs.readFileSync(file));
+  const local = '/images/bangumi/' + coverFile(common);
+  assert.deepEqual(fs.readdirSync(dir), [coverFile(common)]);
+  assert.deepEqual(items.map(item => localCovers(item, dir)).map(item => [item.cover, item.large]),
+    [[local, local], [local, local], ['', '']]);
+});
 
 test('Pages retries transient errors and refreshes the cache only when public data changes', async t => {
   const { file, sync, waits } = pagesFixture(t);
@@ -156,13 +232,14 @@ test('Pages retries transient errors and refreshes the cache only when public da
     if (attempts === 2) return new Response(null, { status: 503 });
     return page([anime(1), anime(2, { private: true })]);
   };
-  assert.deepEqual(await sync(request), { count: 1, changed: true });
+  assert.deepEqual(await sync(request), { count: 1, changed: true, imagesChanged: false, cached: false });
   assert.deepEqual(waits, [1000, 2000]);
   assert.deepEqual(JSON.parse(fs.readFileSync(file)).items.map(item => item.id), [1]);
-  assert.deepEqual(await sync(request), { count: 1, changed: false });
+  assert.deepEqual(await sync(request), { count: 1, changed: false, imagesChanged: false, cached: false });
   assert.equal(attempts, 4);
-  assert.deepEqual(await sync(() => page([])), { count: 0, changed: true });
-  assert.deepEqual(await sync(() => { throw new Error('offline'); }), { count: 0, changed: false, cached: true });
+  assert.deepEqual(await sync(() => page([])), { count: 0, changed: true, imagesChanged: false, cached: false });
+  assert.deepEqual(await sync(() => { throw new Error('offline'); }),
+    { count: 0, changed: false, imagesChanged: false, cached: true });
 });
 
 test('Pages keeps a complete snapshot when a later page fails on every attempt', async t => {
@@ -177,7 +254,7 @@ test('Pages keeps a complete snapshot when a later page fails on every attempt',
     return page([anime(2)], 2);
   });
   assert.deepEqual(offsets, [0, 1, 0, 1, 0, 1]);
-  assert.deepEqual(result, { count: 1, changed: false, cached: true });
+  assert.deepEqual(result, { count: 1, changed: false, imagesChanged: false, cached: true });
   assert.deepEqual(fs.readFileSync(file), before);
 });
 

@@ -6,6 +6,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { categories } from '../src/utils/acg.ts';
+import { coverUrl } from '../src/utils/bangumi-images.ts';
+import { syncImages } from './bangumi-images.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const endpoint = 'https://api.bgm.tv';
@@ -21,18 +23,7 @@ function readUsername(dir) {
   return parseEnv(fs.readFileSync(source, 'utf8')).BANGUMI_USERNAME?.trim() ?? '';
 }
 
-// The collection response also includes unrelated metadata. Only publish the
-// fields displayed by /acg, and only accept images from Bangumi's CDN.
-function cover(url) {
-  if (!url) return '';
-  try {
-    const image = new URL(url);
-    return image.origin === 'https://lain.bgm.tv' && !image.username && !image.password ? image.href : '';
-  } catch {
-    return '';
-  }
-}
-
+// Only publish the fields displayed by /acg.
 function collectionItem(row, category) {
   const { subject, subject_id: id, updated_at: updatedAt, type } = row;
   if (!count(id) || subject?.id !== id || ![1, 2, 3, 4, 5].includes(type)
@@ -40,8 +31,8 @@ function collectionItem(row, category) {
     throw new Error(category.label + '条目不完整');
   }
   const images = subject.images ?? {};
-  const small = cover(images.common) || cover(images.medium) || cover(images.small);
-  const large = cover(images.large) || cover(images.medium);
+  const small = coverUrl(images.common) || coverUrl(images.medium) || coverUrl(images.small);
+  const large = coverUrl(images.large) || coverUrl(images.medium);
   return {
     id, subjectType: category.id, type, updatedAt,
     title: text(subject.name_cn) || text(subject.name),
@@ -93,7 +84,7 @@ export async function fetchCollection(username, request = fetch) {
 }
 
 // An empty array is a valid sync. Missing, malformed or cross-account snapshots cannot be published.
-function cachedCount(file, username) {
+function cachedSnapshot(file, username) {
   let snapshot;
   try {
     snapshot = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -106,18 +97,19 @@ function cachedCount(file, username) {
     if (!count(item?.id) || ids.has(item.id) || !categories.some(c => c.id === item.subjectType)
         || ![1, 2, 3, 4, 5].includes(item.type) || !Number.isFinite(Date.parse(text(item.updatedAt)))
         || !text(item.title) || !text(item.original) || typeof item.comment !== 'string'
-        || typeof item.date !== 'string' || item.cover !== cover(item.cover) || item.large !== cover(item.large)
+        || typeof item.date !== 'string' || item.cover !== coverUrl(item.cover) || item.large !== coverUrl(item.large)
         || ![item.episodes, item.watched, item.rating].every(n => Number.isSafeInteger(n) && n >= 0)
         || item.rating > 10 || item.private) return;
     ids.add(item.id);
   }
-  return ids.size;
+  return snapshot;
 }
 
 export async function syncBangumi(dir = root, request = fetch, { pages = false, wait = delay } = {}) {
   const username = readUsername(dir);
   const target = path.join(dir, 'src/data/acg.json');
   let snapshot;
+  let cached = false;
   for (let attempt = 1; ; attempt++) {
     try {
       snapshot = await fetchCollection(username, request);
@@ -125,17 +117,26 @@ export async function syncBangumi(dir = root, request = fetch, { pages = false, 
     } catch (error) {
       if (!pages || !validUsername(username)) throw error;
       if (attempt === 3) {
-        const count = cachedCount(target, username);
-        if (count === undefined) throw new Error('没有同账号的有效快照，已停止发布。' + error.message);
-        return { count, changed: false, cached: true };
+        snapshot = cachedSnapshot(target, username);
+        if (!snapshot) throw new Error('没有同账号的有效快照，已停止发布。' + error.message);
+        cached = true;
+        break;
       }
       console.warn(`[acg] 第 ${attempt} 次同步失败，${attempt} 秒后重试。${error.message}`);
       await wait(attempt * 1000);
     }
   }
+  // A restored or unchanged snapshot can still have missing images.
+  const imagesChanged = await syncImages(dir, snapshot.items, request);
+  const count = snapshot.items.length;
+  const changed = !cached && writeSnapshot(target, snapshot);
+  return { count, changed, imagesChanged, cached };
+}
+
+function writeSnapshot(target, snapshot) {
   const content = JSON.stringify(snapshot, null, 2) + '\n';
   if (fs.existsSync(target) && fs.readFileSync(target, 'utf8').replaceAll('\r\n', '\n') === content) {
-    return { count: snapshot.items.length, changed: false };
+    return false;
   }
   const temp = target + '.' + process.pid + '.tmp';
   try {
@@ -144,7 +145,7 @@ export async function syncBangumi(dir = root, request = fetch, { pages = false, 
   } finally {
     fs.rmSync(temp, { force: true });
   }
-  return { count: snapshot.items.length, changed: true };
+  return true;
 }
 
 // On Windows, Node fetch does not inherit the system proxy used by the browser.
@@ -165,8 +166,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     if (optional && !readUsername(root)) process.exit(0);
     useWindowsProxy();
-    const { count, changed, cached } = await syncBangumi(root, fetch, { pages });
-    if (pages && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);
+    const { count, changed, imagesChanged, cached } = await syncBangumi(root, fetch, { pages });
+    if (pages && process.env.GITHUB_OUTPUT) {
+      fs.appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\nimages_changed=${imagesChanged}\n`);
+    }
     if (cached) console.warn(`::warning::[acg] 同步失败，使用上次成功同步的 ${count} 条公开收藏。`);
     else console.log('[acg] 公开收藏 ' + count + ' 条，' + (changed ? '已同步' : '无变化'));
   } catch (error) {
