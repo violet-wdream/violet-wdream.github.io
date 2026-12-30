@@ -3,7 +3,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { randomBytes, scryptSync } from 'node:crypto';
 import { parseEnv, promisify } from 'node:util';
-import { readAssetConfig } from './model-asset-manifest.mjs';
+import { readAssetConfig } from './r2-config.mjs';
 
 const execute = promisify(execFile);
 
@@ -106,7 +106,7 @@ async function bucketUsage(root, now) {
   }
   const bucket = config.remote.slice(0, -'/assets'.length);
   const { stdout } = await execute(config.bin, [
-    'size', bucket, '--json', '--fast-list', '--s3-no-check-bucket', '--retries', '1',
+    'size', bucket, '--json', '--fast-list', '--s3-no-check-bucket', '--ask-password=false', '--retries', '1',
   ], { cwd: root, windowsHide: true, timeout: 30000 });
   const { bytes, sizeless } = JSON.parse(stdout);
   if (sizeless) throw new Error('Incomplete bucket size');

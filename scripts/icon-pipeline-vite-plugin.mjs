@@ -1,4 +1,4 @@
-import { createFingerprinter, planBatch } from './icon-pipeline-scope.mjs';
+import { modelKey, planBatch } from './icon-pipeline-scope.mjs';
 import { probePython } from './icon-runtime.mjs';
 import { readResourceReport } from './pipeline-resource-report.mjs';
 import { createUsageReader } from './r2-usage.mjs';
@@ -68,6 +68,7 @@ async function resolvePythonRuntime(root) {
 }
 
 export function iconPipelineDevPlugin(rootDir = process.cwd()) {
+  const localChecksums = new Map();
   let comparing = null;
   const assetsDir = path.resolve(rootDir, 'assets');
   const capturesDir = path.resolve(rootDir, '.tmp-model-captures');
@@ -97,15 +98,26 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
     return { live2d: safeReadJson(l2dModelsPath, []), spine: safeReadJson(spineModelsPath, []) };
   }
 
-  function currentBatch() {
+  function currentBatch(models) {
     const report = safeReadJson(queuesJsonPath, null);
-    if (!report?.scope || !report.items?.length || !fs.existsSync(capturesJsonPath)) return null;
+    if (!report?.scope || !report.items?.length || !fs.existsSync(capturesJsonPath)) return { queues: null };
     const hash = createHash('sha256').update(fs.readFileSync(capturesJsonPath)).digest('hex');
-    return report.captureHash === hash ? report : null;
+    if (report.captureHash !== hash) {
+      return { queues: null, batchError: '截图清单已变化，请重新运行第 1 步。' };
+    }
+    // The renderer and crop filenames still use catalog positions. Never publish
+    // a reviewed crop into a slot that now belongs to a different model.
+    const stale = report.items.filter(({ kind, index, id }) => !id || models[kind]?.[index]?.id !== id);
+    if (stale.length) {
+      const keys = stale.map(item => modelKey(item.kind, item.id)).join('、');
+      return { queues: null, batchError: `模型编号或 ID 已变化，请重新运行第 1 步（${keys}）。` };
+    }
+    return { queues: report };
   }
 
   function checkedBatch(body) {
-    const batch = currentBatch();
+    const { queues: batch, batchError } = currentBatch(catalog());
+    if (batchError) throw new Error(batchError);
     if (!batch || !body.fingerprint || batch.fingerprint !== body.fingerprint) {
       throw new Error('当前批次已变化，请重新检查预览。');
     }
@@ -317,7 +329,7 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
           }
           if (subUrl === '/resources/usage') return sendJson(res, 200, await readUsage());
           try {
-            comparing ??= readResourceReport(rootDir).finally(() => { comparing = null; });
+            comparing ??= readResourceReport(rootDir, localChecksums).finally(() => { comparing = null; });
             return sendJson(res, 200, { report: await comparing });
           } catch (error) {
             return sendJson(res, 500, { error: error.message });
@@ -333,7 +345,8 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
           // preparing, the UI only needs job progress, never a partial batch.
           const preparing = activeChild !== null && lastJob.task !== 'finalize';
           const capturesSummary = preparing ? [] : summarizeCaptures();
-          const queues = preparing ? null : currentBatch();
+          const models = catalog();
+          const batch = preparing ? { queues: null } : currentBatch(models);
           const overrides = safeReadJson(overridesPath, {});
           const published = safeReadJson(outManifestPath, []);
           const publishedItems = Array.isArray(published) ? published : [];
@@ -341,7 +354,7 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
           return sendJson(res, 200, {
             devApiOnline: true,
             assetsExists: fs.existsSync(assetsDir),
-            expectedTotal: Object.values(catalog()).reduce((sum, models) => sum + models.length, 0),
+            expectedTotal: Object.values(models).reduce((sum, entries) => sum + entries.length, 0),
             capturesReady: capturesSummary.length > 0,
             captures: capturesSummary,
             rawCount,
@@ -349,7 +362,7 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
             publishedItems,
             overridesCount: overrides && typeof overrides === 'object' ? Object.keys(overrides).length : 0,
             overrides: overrides || {},
-            queues,
+            ...batch,
             finalizedCompleted,
             job: lastJob,
           });
@@ -357,19 +370,27 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
 
         if (req.method === 'POST' && (subUrl === '/capture' || subUrl === '/plan')) {
           try {
-            if (!fs.existsSync(assetsDir)) throw new Error('本地缺少 assets 目录，请先下载模型文件。');
             const body = await readJsonBody(req);
-            const batch = planBatch(rootDir, body, catalog(), safeReadJson(outManifestPath, []));
+            const models = catalog();
+            const batch = planBatch(rootDir, body, models, safeReadJson(outManifestPath, []));
             const { selected, scope } = batch;
             if (subUrl === '/plan') return sendJson(res, 200, batch);
             if (activeChild) return sendJson(res, 409, { error: '请等待当前任务结束。' });
+            // A catalog edit or a newly missing file can change the batch after preview.
+            if (body.expectedIds && (body.expectedIds.length !== selected.length || selected.some((slot, i) => {
+              const [kind, index] = slot.split(':');
+              return body.expectedIds[i] !== modelKey(kind, models[kind][index].id);
+            }))) {
+              return sendJson(res, 409, { error: '处理清单已变化，请核对更新后的模型再运行。' });
+            }
             if (!selected.length) return sendJson(res, 200, { ok: true, skipped: true });
+            if (!fs.existsSync(assetsDir)) throw new Error('本地缺少 assets 目录，请先放入模型文件。');
             const args = ['scripts/capture-model-renders.mjs'];
             for (const kind of ['live2d', 'spine']) {
               const indices = selected.filter(key => key.startsWith(kind + ':')).map(key => key.split(':')[1]);
               if (indices.length) args.push(kind === 'live2d' ? '--l2d' : '--spine', indices.join(','));
             }
-            if (body.resume !== false) args.push('--resume');
+            if (scope.mode !== 'custom' && body.resume !== false) args.push('--resume');
             const generate = buildGenerateArgs(body, selected, scope, 'generate');
             const next = {
               args: generate,
@@ -389,15 +410,7 @@ export function iconPipelineDevPlugin(rootDir = process.cwd()) {
             if (activeChild) return sendJson(res, 409, { error: '请等待当前任务结束。' });
             const runtime = await resolvePythonRuntime(rootDir);
             const batch = checkedBatch(body);
-            const models = catalog();
-            const fingerprint = createFingerprinter(rootDir);
-            const selected = batch.items.map(item => {
-              const model = models[item.kind]?.[item.index];
-              if (!model || model.id !== item.id || fingerprint(item.kind, model) !== item.sourceHash) {
-                throw new Error(`${item.name} 的资源已变化，请重新运行第 1 步。`);
-              }
-              return item.kind + ':' + item.index;
-            });
+            const selected = batch.items.map(item => item.kind + ':' + item.index);
             const args = buildGenerateArgs({
               highThreshold: batch.thresholds.high, mediumThreshold: batch.thresholds.medium,
             }, selected, batch.scope, 'finalize');

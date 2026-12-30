@@ -1,34 +1,34 @@
 import { mountR2Usage } from './r2-usage';
 
 type DifferenceKind = 'localOnly' | 'remoteOnly' | 'changed' | 'unverified';
-type Entry = { size: number; sha256?: string; md5?: string };
-type Snapshot = { revision: number; updatedAt: string | null };
+type Entry = { size: number; md5?: string };
+type Inventory = { files: number; bytes: number };
 type ModelRef = { kind: 'live2d' | 'spine'; index: number | null; id: string | null };
 type Icon = { kind: string; index: number; id?: string; avatar: string };
 interface ModelRow extends ModelRef {
   name: string;
   group: string;
-  local: { files: number; bytes: number };
-  remote: { files: number; bytes: number };
+  local: Inventory;
+  remote: Inventory;
   differences: Array<{ path: string; status: DifferenceKind; local: Entry | null; remote: Entry | null }>;
 }
-type Report = { local: Snapshot; remote: Snapshot; rows: ModelRow[] };
-
-function snapshot(info: Snapshot) {
-  const date = info.updatedAt && new Date(info.updatedAt);
-  const time = date && Number.isFinite(date.getTime()) ? date.toLocaleString('zh-CN', { hour12: false }) : '';
-  return `v${info.revision} ${time}`.trim();
-}
+type Report = {
+  comparedAt: string;
+  durationMs: number;
+  listMs: number;
+  local: Inventory;
+  remote: Inventory;
+  rows: ModelRow[];
+};
 
 type Difference = ModelRow['differences'][number];
 
 function reason(file: Difference, detailed = false) {
   if (file.status === 'localOnly') return '仅在本地';
   if (file.status === 'remoteOnly') return '仅在 R2';
-  if (file.status === 'unverified') return detailed ? '无共同校验值' : '无法校验';
+  if (file.status === 'unverified') return detailed ? '大小相同，R2 未提供 MD5' : '内容未验证';
   if (file.local?.size !== file.remote?.size) return '大小不同';
-  if (!detailed) return '校验值不同';
-  return file.local?.sha256 && file.remote?.sha256 ? 'SHA-256 不同' : 'MD5 不同';
+  return 'MD5 不同';
 }
 
 function fileType(path: string) {
@@ -90,7 +90,7 @@ function fileDetails(tr: HTMLTableRowElement, row: ModelRow) {
   }
   for (const [label, count] of counts) {
     const line = document.createElement('div');
-    line.textContent = `${count} 个文件${label}`;
+    line.textContent = `${label} · ${count} 个文件`;
     result.append(line);
   }
   const button = document.createElement('button');
@@ -123,7 +123,7 @@ function fileDetails(tr: HTMLTableRowElement, row: ModelRow) {
   });
 }
 
-export function mountResourceSync(icons: () => Icon[]) {
+export function mountResourceCompare(icons: () => Icon[]) {
   const section = document.getElementById('ip-resources');
   if (!section) return;
   const el = <T extends HTMLElement = HTMLElement>(id: string) => section.querySelector<T>('#ip-s5-' + id)!;
@@ -137,7 +137,7 @@ export function mountResourceSync(icons: () => Icon[]) {
   const state = el('state');
   const controller = new AbortController();
   const { signal } = controller;
-  const loadUsage = mountR2Usage(section, signal);
+  mountR2Usage(section, signal);
   let report: Report | null = null;
 
   function selected() {
@@ -149,14 +149,19 @@ export function mountResourceSync(icons: () => Icon[]) {
     const all = selected();
     const different = all.filter(row => row.differences.length);
     const same = all.length - different.length;
-    const count = new Set(different.flatMap(row => row.differences.map(f => f.path))).size;
+    const files = new Map(different.flatMap(row => row.differences).map(file => [file.path, file.status]));
+    const unverified = [...files.values()].filter(value => value === 'unverified').length;
+    const changed = files.size - unverified;
     const pct = all.length ? Math.round(same * 100 / all.length) : 0;
-    meta.textContent = `本地 ${snapshot(report.local)}  //  R2 ${snapshot(report.remote)}`;
+    const seconds = (ms: number) => (ms / 1000).toFixed(2) + ' s';
+    const time = new Date(report.comparedAt).toLocaleTimeString('zh-CN', { hour12: false });
+    meta.textContent = `${time} · 本地 ${report.local.files} / R2 ${report.remote.files} 个文件 · ${seconds(report.durationMs)}`;
+    meta.title = `R2 列表 ${seconds(report.listMs)} · 本地校验与比对 ${seconds(report.durationMs - report.listMs)}`;
     el('pct').textContent = all.length ? `一致 ${pct}%` : '';
     el('fill').style.width = pct + '%';
-    state.textContent = !all.length ? 'EMPTY' : count ? 'DIFF' : 'MATCH';
-    state.dataset.state = count ? 'ready' : 'done';
-    el('summary').textContent = `一致 ${same} / ${all.length} 项  ·  差异文件 ${count} 个`;
+    state.textContent = !all.length ? 'EMPTY' : changed ? 'DIFF' : unverified ? 'UNVERIFIED' : 'MATCH';
+    state.dataset.state = files.size ? 'ready' : 'done';
+    el('summary').textContent = `一致 ${same} / ${all.length} 项  ·  差异 ${changed} 个文件  ·  未验证 ${unverified} 个文件`;
     rows.replaceChildren();
     for (const row of [...all].sort((a, b) => b.differences.length - a.differences.length)) {
       if (pending.checked && !row.differences.length) continue;
@@ -183,12 +188,12 @@ export function mountResourceSync(icons: () => Icon[]) {
     if (!rows.childElementCount) {
       const cell = document.createElement('td');
       cell.colSpan = 6;
-      cell.textContent = all.length ? '所选模型在两份清单中的文件一致。' : '两份清单都没有收录所选模型。';
+      cell.textContent = all.length ? '所选模型的本地文件与 R2 一致。' : '两端均未找到所选模型的文件。';
       rows.appendChild(document.createElement('tr')).append(cell);
     }
     rows.parentElement!.parentElement!.scrollTop = 0;
     results.hidden = false;
-    save.disabled = !count;
+    save.disabled = !files.size;
   }
 
   async function compare() {
@@ -196,16 +201,18 @@ export function mountResourceSync(icons: () => Icon[]) {
     check.disabled = save.disabled = true;
     check.setAttribute('aria-busy', 'true');
     results.hidden = true;
+    el('progress').hidden = false;
     report = null;
     el('pct').textContent = '';
     el('fill').style.width = '0%';
     state.textContent = 'CHECKING';
     state.dataset.state = 'running';
-    meta.textContent = '正在读取本地和 R2 的模型清单…';
+    meta.removeAttribute('title');
+    meta.textContent = '正在读取 R2 文件列表并校验本地模型…';
     try {
       const response = await fetch('/__api/icon-pipeline/resources/diff', { signal, cache: 'no-store' });
       const data = await response.json();
-      if (!response.ok || !data.report) throw new Error(data.error || '未能读取清单。');
+      if (!response.ok || !data.report) throw new Error(data.error || '未能读取模型文件列表。');
       if (signal.aborted) return;
       report = data.report;
       render();
@@ -213,7 +220,7 @@ export function mountResourceSync(icons: () => Icon[]) {
       if (signal.aborted) return;
       state.textContent = 'ERROR';
       state.dataset.state = 'ready';
-      meta.textContent = error instanceof Error ? error.message : '清单对比失败。';
+      meta.textContent = error instanceof Error ? error.message : '文件比对失败。';
     } finally {
       if (!signal.aborted) {
         check.disabled = false;
@@ -225,11 +232,12 @@ export function mountResourceSync(icons: () => Icon[]) {
   function exportDiff() {
     if (!report || save.disabled) return;
     const models = selected().filter(row => row.differences.length);
-    const data = { local: report.local, remote: report.remote, models };
+    const { comparedAt, durationMs, listMs, local, remote } = report;
+    const data = { comparedAt, durationMs, listMs, local, remote, group: group.value, models };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `model-diff-local-v${report.local.revision}-r2-v${report.remote.revision}.json`;
+    link.download = `model-diff-${comparedAt.replace(/[:.]/g, '-')}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -238,5 +246,5 @@ export function mountResourceSync(icons: () => Icon[]) {
   pending.addEventListener('change', render, { signal });
   check.addEventListener('click', compare, { signal });
   save.addEventListener('click', exportDiff, { signal });
-  return { loadUsage, destroy() { controller.abort(); } };
+  return { destroy() { controller.abort(); } };
 }

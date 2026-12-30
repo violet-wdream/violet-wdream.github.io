@@ -16,7 +16,7 @@ function fixture(t) {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, text);
   }
-  for (const name of ['doctor', 'icon-runtime', 'model-asset-manifest', 'model-asset-paths']) {
+  for (const name of ['doctor', 'icon-runtime']) {
     const file = 'scripts/' + name + '.mjs';
     write(file, fs.readFileSync(file));
   }
@@ -42,7 +42,10 @@ function fixture(t) {
 
 test('predev checks prerequisites before running any sync commands', () => {
   assert.match(pkg.scripts.predev, /^node scripts\/doctor\.mjs && node scripts\/sync-model-assets\.mjs/);
-  assert.match(pkg.scripts.predev, /assets:manifest.*acg:sync.*--optional/);
+  assert.match(pkg.scripts.predev, /acg:sync.*--optional/);
+  assert.doesNotMatch(pkg.scripts.predev, /assets:(manifest|pull|status)|rclone/);
+  assert.equal(pkg.scripts['assets:pull'], undefined);
+  assert.equal(pkg.scripts['assets:manifest'], undefined);
   assert.deepEqual(runtimeErrors(pkg.engines, '22.23.4', '9.6.5', true), []);
   assert.equal(runtimeErrors(pkg.engines, '22.23.3', '9.6.4', true).length, 2);
   assert.match(runtimeErrors(pkg.engines, '24.0.0', '11.0.0', false)[0], /--use-env-proxy/);
@@ -55,11 +58,11 @@ test('new clone and incomplete install explain the fix without installing packag
   assert.match(fresh.output, /node_modules.*npm run setup.*npm ci/);
   assert.match(fresh.output, /BANGUMI_USERNAME/);
   assert.equal(fs.existsSync(path.join(dir, 'node_modules')), false);
-  write('node_modules/.cache/assets-sync-state.json', '{}');
+  write('node_modules/.cache/existing.json', '{}');
   const partial = run();
   assert.equal(partial.status, 1);
   assert.match(partial.output, /astro.*npm ci/);
-  assert.match(partial.output, /assets-sync-state\.json/);
+  assert.doesNotMatch(partial.output, /R2|rclone/);
 });
 
 test('optional features give actionable advice and do not write config or block dev', t => {
@@ -68,7 +71,7 @@ test('optional features give actionable advice and do not write config or block 
   const { status, output } = run();
   assert.equal(status, 0, output);
   for (const key of ['.env.local', 'PUBLIC_ASSET_BASE_URL', 'CDN', 'typescript', 'BANGUMI_USERNAME', 'acg:sync',
-    'ASSETS_R2_REMOTE', 'ASSETS_RCLONE_BIN', 'CAPTURE_BROWSER_BIN', 'PYTHON_BIN', 'pip install -r requirements.txt']) {
+    'CAPTURE_BROWSER_BIN', 'PYTHON_BIN', 'pip install -r requirements.txt']) {
     assert.ok(output.includes(key), output);
   }
   assert.equal(fs.existsSync(path.join(dir, '.env.local')), false);
@@ -89,12 +92,11 @@ test('bad Vite mode blocks startup, a shell override works, private settings sta
   const { status, output } = run({ PUBLIC_ASSET_DEV_MODE: 'local', BANGUMI_USERNAME: 'valid_user' });
   assert.equal(status, 0, output);
   assert.match(output, /PUBLIC_ASSET_DEV_MODE=auto/);
-  assert.match(output, /ASSETS_R2_REMOTE/);
-  assert.match(output, /R2_BILLING_DAY/);
+  assert.doesNotMatch(output, /R2|rclone|CLOUDFLARE/);
   assert.doesNotMatch(output, /secret-value|BANGUMI_USERNAME/);
 });
 
-test('setup installs only on a fresh clone and preserves existing configuration and asset sync state', t => {
+test('setup installs only on a fresh clone and preserves existing configuration and local caches', t => {
   const { dir, write, run } = fixture(t);
   const file = path.join(dir, '.env.local');
   write('.env.example', 'BANGUMI_USERNAME=');
@@ -110,9 +112,9 @@ test('setup installs only on a fresh clone and preserves existing configuration 
   const setup = run({ npm_execpath: path.join(dir, 'npm.cjs') }, '--setup');
   assert.equal(setup.status, 0, setup.output);
   assert.equal(fs.readFileSync(file, 'utf8'), 'BANGUMI_USERNAME=');
-  write('node_modules/.cache/assets-sync-state.json', 'keep');
+  write('node_modules/.cache/existing.json', 'keep');
   write('.env.local', 'BANGUMI_USERNAME=existing');
   assert.equal(run({}, '--setup').status, 0);
   assert.equal(fs.readFileSync(file, 'utf8'), 'BANGUMI_USERNAME=existing');
-  assert.equal(fs.readFileSync(path.join(dir, 'node_modules/.cache/assets-sync-state.json'), 'utf8'), 'keep');
+  assert.equal(fs.readFileSync(path.join(dir, 'node_modules/.cache/existing.json'), 'utf8'), 'keep');
 });

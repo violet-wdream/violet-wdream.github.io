@@ -2,6 +2,7 @@
 import PipelineIcon from '../components/PipelineIcon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ModelGroupSelect from '../components/ModelGroupSelect.astro';
+import IconCapturePicker from './IconCapturePicker.astro';
 ---
 
 <BaseLayout
@@ -34,7 +35,7 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
 
     <nav class="ip-views font-mono" aria-label="工作区">
       <button type="button" aria-pressed="true" aria-controls="ip-workflow" id="ip-show-workflow">图标处理 <span>// PIPELINE</span></button>
-      <button type="button" aria-pressed="false" aria-controls="ip-resources" id="ip-show-resources">资源检查 <span>// MANIFEST</span></button>
+      <button type="button" aria-pressed="false" aria-controls="ip-resources" id="ip-show-resources">资源比对 <span>// COMPARE</span></button>
     </nav>
 
     <div id="ip-workflow" class="ip-vertical-pipeline">
@@ -61,50 +62,33 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
           </div>
         </div>
 
+        <IconCapturePicker />
         <div class="ip-step-body">
           <div class="ip-step-ctrl-col">
-            <div class="ip-form-grid font-mono">
-              <ModelGroupSelect id="ip-group" />
-              <label class="ip-field">
-                <span>处理范围</span>
-                <select id="ip-capture-mode">
-                  <option value="changed">仅新增或变更</option>
-                  <option value="all">全部模型</option>
-                  <option value="custom">指定编号</option>
-                </select>
-              </label>
-              <div id="ip-capture-custom" class="ip-form-grid ip-form-2" hidden>
+            <div class="ip-batch-note" id="ip-assets-warning" hidden>本地缺少模型资源，请先将模型放入 assets 目录。</div>
+            <details class="ip-advanced">
+              <summary>高级设置</summary>
+              <div class="ip-form-grid ip-form-2 font-mono">
                 <label class="ip-field">
-                  <span>LIVE2D INDEX</span>
-                  <input id="ip-capture-l2d" type="text" placeholder="0,1,76" />
+                  <span title="高置信度阈值">HIGH</span>
+                  <input id="ip-high-thresh" type="number" min="0.1" max="1" step="0.02" value="0.78" />
                 </label>
                 <label class="ip-field">
-                  <span>SPINE INDEX</span>
-                  <input id="ip-capture-spine" type="text" placeholder="0,1" />
+                  <span title="中等置信度阈值">MED</span>
+                  <input id="ip-med-thresh" type="number" min="0.05" max="0.95" step="0.02" value="0.48" />
                 </label>
               </div>
-              <div class="ip-batch-note" id="ip-plan" role="status">正在核对本地模型…</div>
-            </div>
-            <div class="ip-form-grid ip-form-2 font-mono">
-              <label class="ip-field">
-                <span title="高置信度阈值">HIGH</span>
-                <input id="ip-high-thresh" type="number" min="0.1" max="1" step="0.02" value="0.78" />
+              <label class="ip-check">
+                <input type="checkbox" id="ip-capture-resume" checked />
+                <span>按模型类型和 ID 复用原始截图</span>
               </label>
-              <label class="ip-field">
-                <span title="中等置信度阈值">MED</span>
-                <input id="ip-med-thresh" type="number" min="0.05" max="0.95" step="0.02" value="0.48" />
-              </label>
-            </div>
-            <label class="ip-check">
-              <input type="checkbox" id="ip-capture-resume" checked />
-              <span>复用未变更的原始截图</span>
-            </label>
+            </details>
             <div class="ip-btn-row font-mono">
               <button type="button" id="ip-run-capture" class="btn ip-btn-accent ip-action" aria-label="开始截图并自动裁剪" title="开始截图并自动裁剪" disabled><PipelineIcon name="run" /><PipelineIcon name="reset" /><PipelineIcon name="busy" /><span>RUN</span></button>
               <button type="button" id="ip-kill-s1" class="btn ip-icon-only ip-action" aria-label="停止当前任务" title="停止当前任务" disabled><PipelineIcon name="stop" /></button>
             </div>
           </div>
-          <div class="ip-step-preview-col">
+          <div class="ip-step-preview-col" id="ip-capture-results" hidden>
             <div class="ip-preview-bar font-mono">
               <div class="ip-mini-filters">
                 <button type="button" id="ip-view-crops" class="ip-btn ip-icon-only active ip-action" aria-label="查看自动裁剪结果" title="查看自动裁剪结果" aria-pressed="true"><PipelineIcon name="crop" /></button>
@@ -353,19 +337,19 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
       <div class="ip-step-head">
         <div class="ip-step-title-wrap">
           <div>
-            <div class="en-sub">MANIFEST DIFF</div>
-            <h2 class="ip-step-title">对比本地与 R2 模型清单</h2>
+            <div class="en-sub">R2 // COMPARE</div>
+            <h2 class="ip-step-title">比对本地与 R2 模型文件</h2>
           </div>
         </div>
         <span id="ip-s5-state" class="ip-step-state font-mono" data-state="ready">READY</span>
       </div>
       <div class="ip-s5-toolbar font-mono">
         <ModelGroupSelect id="ip-s5-group" />
-        <button type="button" id="ip-s5-check" class="btn ip-btn-accent ip-action" aria-label="对比本地和 R2 清单" title="对比本地和 R2 清单"><PipelineIcon name="compare" /><PipelineIcon name="busy" /><span>COMPARE</span></button>
+        <button type="button" id="ip-s5-check" class="btn ip-btn-accent ip-action" aria-label="比对本地和 R2 模型文件" title="比对本地和 R2 模型文件"><PipelineIcon name="compare" /><PipelineIcon name="busy" /><span>COMPARE</span></button>
       </div>
-      <div class="ip-progress-block font-mono">
+      <div id="ip-s5-progress" class="ip-progress-block font-mono" hidden>
         <div class="ip-progress-head">
-          <span id="ip-s5-meta" role="status">按模型查看文件差异（只读）</span>
+          <span id="ip-s5-meta" role="status"></span>
           <strong id="ip-s5-pct"></strong>
         </div>
         <div class="ip-progress-track"><div id="ip-s5-fill" class="ip-progress-fill" style="width:0%"></div></div>
@@ -373,18 +357,17 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
       <div id="ip-s5-results" hidden>
         <div class="ip-s5-toolbar font-mono">
           <span id="ip-s5-summary"></span>
-          <label><input type="checkbox" id="ip-s5-pending" checked />只看差异</label>
+          <label><input type="checkbox" id="ip-s5-pending" checked />只看差异和未验证项</label>
         </div>
         <div class="ip-s5-table">
-          <table aria-label="模型清单对比结果">
+          <table aria-label="模型文件比对结果">
             <thead><tr><th>模型 // MODEL</th><th>分组</th><th>本地文件数</th><th>R2 文件数</th><th>对比结果</th><th>文件明细</th></tr></thead>
             <tbody id="ip-s5-rows"></tbody>
           </table>
         </div>
-      </div>
-      <div class="ip-s5-toolbar font-mono">
-        <span id="ip-s5-hint">启动时自动更新 · 手动刷新 <code>npm run assets:manifest</code></span>
-        <button type="button" id="ip-s5-export" class="btn ip-btn-accent ip-action" aria-label="导出当前分组的差异清单" title="导出当前分组的差异清单" disabled><PipelineIcon name="download" /><span>EXPORT JSON</span></button>
+        <div class="ip-s5-toolbar font-mono">
+          <button type="button" id="ip-s5-export" class="btn ip-btn-accent ip-action" aria-label="导出当前分组的差异清单" title="导出当前分组的差异清单" disabled><PipelineIcon name="download" /><span>EXPORT JSON</span></button>
+        </div>
       </div>
       <section class="ip-quota" aria-labelledby="ip-quota-title">
         <div class="ip-s5-toolbar">
@@ -501,8 +484,11 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
   .ip-views button span { font-size: 10px; letter-spacing: .1em; margin-left: 5px; }
   .ip-views button[aria-pressed=true] { border-bottom-color: var(--accent); color: var(--text); background-color: var(--accent-soft); }
   .ip-views button:hover { background-color: var(--text); color: var(--bg-card); }
-  .ip-batch-note, .ip-log summary { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+  .ip-batch-note, .ip-log summary, .ip-advanced summary { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
   .ip-log summary { cursor: pointer; width: fit-content; }
+  .ip-advanced summary { cursor: pointer; padding-block: 3px; }
+  .ip-advanced summary:is(:hover, :focus-visible) { color: var(--accent-text); }
+  .ip-advanced > :not(summary) { margin-top: 8px; }
   #ip-preview-crops .ip-mini-filters { margin-bottom: 10px; }
   .ip-step { scroll-margin-top: 84px; }
   @media (max-width: 570px) { .ip-views button span { display: none; } }
@@ -545,6 +531,7 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
   .ip-s5-toolbar > :last-child { margin-left: auto; }
   .ip-s5-toolbar > label { display: inline-flex; gap: 6px; align-items: center; }
   .ip-s5-toolbar input { accent-color: var(--accent); }
+  #ip-s5-pct { white-space: nowrap; margin-left: 8px; }
   .ip-s5-table { overflow: auto; max-height: 345px; border: 1px solid var(--line); margin: 8px 0; }
   .ip-s5-table > table { width: 100%; min-width: 780px; border-spacing: 0; font-size: 12px; text-align: left; }
   .ip-s5-table th, #ip-s5-rows > :global(tr > td) { padding: 7px 10px; border-bottom: 1px solid var(--line); }
@@ -594,8 +581,6 @@ import ModelGroupSelect from '../components/ModelGroupSelect.astro';
   .ip-s5-table :global(.ip-diff-files td:first-child) { font-family: monospace; }
   .ip-s5-table :global(.ip-diff-files strong) { color: var(--text); }
   .ip-s5-table :global(.ip-diff-files tbody tr:hover) { background-color: var(--accent-soft); }
-  #ip-s5-hint { flex: 1 1 240px; overflow-wrap: anywhere; }
-  #ip-s5-hint code { white-space: nowrap; }
 
   .ip-quota {
     container-type: inline-size;

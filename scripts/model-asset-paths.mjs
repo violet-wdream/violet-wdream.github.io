@@ -17,14 +17,14 @@ const MIME_TYPES = {
   '.atlas': 'text/plain; charset=utf-8',
 };
 
-// Accept only model files below the two asset trees, including for transfers from R2.
+// Accept only model files below the two asset trees, using the same rules locally and on R2.
 export function modelAssetType(key) {
   if (!/^(l2d|spine)\//.test(key)) return;
   if (key.split('/').some(p => !p || p.startsWith('.') || /[\\:\x00-\x1f]/.test(p))) return;
   return MIME_TYPES[path.posix.extname(key).toLowerCase()];
 }
 
-// Both the CLI and the manifest comparison group all costumes and sibling textures together.
+// Group all costumes and sibling textures under one model when comparing files.
 export function modelDirectories(kind, model) {
   const urls = kind === 'live2d' ? [model.path].flat() :
     [model.atlas, model.skel ?? model.json, model.background].filter(Boolean);

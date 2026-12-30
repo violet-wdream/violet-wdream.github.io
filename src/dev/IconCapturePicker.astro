@@ -1,0 +1,149 @@
+---
+import ModelGroupSelect from '../components/ModelGroupSelect.astro';
+---
+
+<fieldset id="ip-picker" disabled>
+  <legend>处理范围</legend>
+  <div class="scope">
+    <ModelGroupSelect id="ip-group">
+      <option id="ip-pending" value=":pending" disabled>新增与缺图</option>
+    </ModelGroupSelect>
+    <div class="summary" role="status">
+      <strong id="ip-batch-count"></strong>
+      <span id="ip-plan">正在核对本地模型…</span>
+    </div>
+  </div>
+  <div class="picker" id="ip-picker-body" hidden>
+    <div class="tools">
+      <div class="filters">
+        <input id="ip-model-search" type="search" placeholder="搜索模型名、ID 或分组" aria-label="搜索模型名、ID 或分组" />
+        <select id="ip-model-type" aria-label="筛选模型类型">
+          <option value="">全部类型</option>
+          <option value="live2d">Live2D</option>
+          <option value="spine">Spine</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button type="button" id="ip-picked-only" aria-pressed="false">只看已选</button>
+        <button type="button" id="ip-pick-visible">全选结果</button>
+        <button type="button" id="ip-pick-none">清空选择</button>
+      </div>
+    </div>
+    <div id="ip-model-list" role="group" aria-label="模型清单"></div>
+    <div id="ip-model-empty" hidden>没有匹配的模型</div>
+    <div class="caption" id="ip-model-count" role="status"></div>
+  </div>
+  <template id="ip-model-template">
+    <label class="model">
+      <input type="checkbox" />
+      <span class="avatar">?</span>
+      <span class="identity">
+        <strong></strong>
+        <small></small>
+        <span class="meta"><span></span><b></b></span>
+      </span>
+    </label>
+  </template>
+</fieldset>
+
+<style>
+  [hidden] { display: none !important; }
+  #ip-picker {
+    margin-top: 12px;
+    margin-inline: 0;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  legend { padding: 0; margin-bottom: 7px; font-weight: 600; }
+  .scope, .tools, .filters, .actions, .summary, .meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .scope { margin-bottom: 8px; gap: 8px 14px; }
+  .scope :global(.model-group) { flex: 0 1 220px; }
+  .tools { justify-content: space-between; }
+  button, .filters > * {
+    background-color: var(--bg-code);
+    color: var(--text-secondary);
+    border: 1px solid var(--line);
+    min-height: 32px;
+    border-radius: 0;
+    font: inherit;
+    padding: 5px 8px;
+  }
+  .model, input[type=checkbox], button, select { cursor: pointer; }
+  button[aria-pressed=true] {
+    border-color: var(--accent-line);
+    background-color: var(--accent-soft);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .model:has(:focus-visible), .filters > :focus-visible, button:focus-visible {
+    outline: 2px solid var(--accent-line);
+    outline-offset: 1px;
+    z-index: 2;
+  }
+  button:hover:enabled { background-color: var(--text); color: var(--bg-card); }
+  button:disabled { opacity: .5; cursor: default; }
+  .summary { line-height: 1.6; color: var(--text-secondary); gap: 3px 12px; }
+  .summary strong { color: var(--text); font-size: 13px; }
+  .picker { border: 1px solid var(--line); padding: 10px; background-color: var(--bg-code); }
+  .filters { flex: 1 1 260px; flex-wrap: nowrap; min-width: 0; }
+  .filters input { min-width: 0; flex: 1; }
+  .filters > * { color: var(--text); background-color: var(--bg-card); }
+  .actions { gap: 5px; }
+  #ip-model-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 208px), 1fr));
+    gap: 6px;
+    max-height: 256px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 8px -3px 5px;
+    padding: 3px;
+  }
+  .model {
+    display: grid;
+    grid-template-columns: 15px 42px minmax(0, 1fr);
+    gap: 9px;
+    align-items: center;
+    padding: 7px;
+    border: 1px solid var(--line);
+    background-color: var(--bg-card);
+  }
+  .model:has(:checked) {
+    border-color: var(--accent-line);
+    background-color: var(--accent-soft);
+    box-shadow: inset 3px 0 var(--accent);
+  }
+  .model:has(:enabled):hover { border-color: var(--accent-line); }
+  .model input { margin: 0; width: 15px; height: 15px; accent-color: var(--accent); }
+  .avatar {
+    display: grid;
+    place-items: center;
+    height: 42px;
+    border: 1px dashed var(--line-hover);
+    background-color: var(--bg-code);
+    color: var(--text-secondary);
+    font: 600 16px var(--font-mono);
+    overflow: hidden;
+  }
+  .avatar:has(img) { border-style: solid; }
+  .avatar :global(img) { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
+  .identity { display: grid; gap: 3px; overflow-wrap: anywhere; line-height: 1.35; }
+  .identity small, .meta, .caption { font-size: 11px; color: var(--text-secondary); }
+  .meta { gap: 2px 6px; }
+  .meta b { color: var(--accent-text); }
+  #ip-model-empty { text-align: center; padding: 18px; color: var(--text-secondary); }
+  @media (max-width: 570px) {
+    .scope :global(.model-group) { flex-basis: 100%; }
+    .actions { flex: 1 1 auto; }
+    .actions button { flex: 1; padding-inline: 3px; }
+    .picker { padding: 7px; }
+  }
+</style>

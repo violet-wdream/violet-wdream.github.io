@@ -1,4 +1,5 @@
-import { mountResourceSync } from './icon-resource-sync';
+import { mountResourceCompare } from './icon-resource-compare';
+import { mountCapturePicker, type CapturePlan, type CaptureScope as Scope } from './icon-capture-picker';
 import { modelCatalog } from './model-catalog';
 import { formatModelResources, MODEL_RESOURCES_TITLE, type ModelResources } from '../utils/model-resources';
 
@@ -67,22 +68,10 @@ interface PublishedIconItem extends CatalogItem {
   coverScale: number;
 }
 
-interface Scope {
-  mode: string;
-  group: string;
-  l2d: string;
-  spine: string;
-}
-
-interface BatchPlan {
-  selected: string[];
-  counts: { added: number; changed: number; initial: number };
-  available: number;
-}
-
 interface StatusResponse {
   devApiOnline: boolean;
   assetsExists: boolean;
+  batchError?: string;
   expectedTotal: number;
   capturesReady: boolean;
   captures: CaptureSummaryItem[];
@@ -148,7 +137,7 @@ export function mountIconPipelinePage() {
   if (!root || root === activeRoot) return;
   unmountIconPipelinePage();
   activeRoot = root;
-  const resources = mountResourceSync(() => publishedItems);
+  const resources = mountResourceCompare(() => publishedItems);
 
   const $ = <T extends Element>(id: string) => document.querySelector<T>(`#${id}`);
 
@@ -173,7 +162,6 @@ export function mountIconPipelinePage() {
     if (!inspect) return;
     inspect.hidden = !showResources;
     controls.hidden = showResources;
-    if (showResources) resources?.loadUsage();
     viewButtons.forEach((btn, i) => btn?.setAttribute('aria-pressed', String(showResources === (i === 1))));
   }
   viewButtons.forEach((btn, i) => btn?.addEventListener('click', () => {
@@ -184,15 +172,12 @@ export function mountIconPipelinePage() {
   }));
   setWorkspace(location.hash === '#resources');
 
-  const planEl = $<HTMLElement>('ip-plan')!;
-  const batchGroup = $<HTMLSelectElement>('ip-group')!;
+  const picker = mountCapturePicker(changeScope);
+  const assetsWarning = $<HTMLElement>('ip-assets-warning')!;
+  const captureResults = $<HTMLElement>('ip-capture-results')!;
   const s1Fill = $<HTMLElement>('ip-s1-fill');
   const s1Pct = $<HTMLElement>('ip-s1-pct');
   const s1Meta = $<HTMLElement>('ip-s1-meta');
-  const capModeEl = $<HTMLSelectElement>('ip-capture-mode');
-  const capCustomWrap = $<HTMLElement>('ip-capture-custom');
-  const capL2dEl = $<HTMLInputElement>('ip-capture-l2d');
-  const capSpineEl = $<HTMLInputElement>('ip-capture-spine');
   const capResumeEl = $<HTMLInputElement>('ip-capture-resume');
   const capRunBtn = $<HTMLButtonElement>('ip-run-capture');
   const capKillBtn = $<HTMLButtonElement>('ip-kill-s1');
@@ -276,7 +261,7 @@ export function mountIconPipelinePage() {
   let serverOverrides: Record<string, PipelineOverride> = {};
   let draftOverrides: Record<string, PipelineOverride> = {};
   let reviewConfirmed = false;
-  let plan: BatchPlan | null = null;
+  let planState: 'loading' | 'ready' | 'error' = 'loading';
   let pendingRequest = false;
   let planRequest = 0;
   let lastBatchKey = '';
@@ -946,20 +931,13 @@ export function mountIconPipelinePage() {
     syncActiveUI();
   }
 
-  function scope(): Scope {
-    const mode = capModeEl!.value;
-    const list = (field: HTMLInputElement | null) => {
-      const value = mode === 'custom' ? field!.value.trim() : '';
-      if (!/^\d+(?:\s*,\s*\d+)*$/.test(value)) return value;
-      return [...new Set(value.split(',').map(Number))].join(',');
-    };
-    return { mode, group: batchGroup.value, l2d: list(capL2dEl), spine: list(capSpineEl) };
-  }
-
   function batchMatches(data: StatusResponse) {
     const q = data.queues;
-    const requested = scope();
-    return q && Object.keys(requested).every(key => requested[key as keyof Scope] === q.scope[key as keyof Scope])
+    const requested = picker.scope();
+    // Older custom batches kept indices in the order they were entered.
+    const normalized = (list: string) => list ? list.split(',').map(Number).sort((a, b) => a - b).join(',') : '';
+    return q && requested.mode === q.scope.mode && requested.group === q.scope.group
+      && requested.l2d === normalized(q.scope.l2d) && requested.spine === normalized(q.scope.spine)
       && q.thresholds?.high === Number(highThreshEl?.value) && q.thresholds.medium === Number(medThreshEl?.value);
   }
 
@@ -992,16 +970,28 @@ export function mountIconPipelinePage() {
     const preparing = running && job.task !== 'finalize';
     const dirty = dirtyKeysList().length;
     const ready = items.length > 0 && batchMatches(data) && !preparing;
-    const group = batchGroup.value || '全部分组';
+    const group = picker.groupLabel;
     const label = `${group} · 本批 ${items.length} 项`;
     const remaining = unresolved();
     const errors = remaining.filter(item => item.error).length;
     const progress = job.progress;
     const failed = job.status === 'error' || job.status === 'killed';
-    for (const field of [batchGroup, capModeEl, capL2dEl, capSpineEl, highThreshEl, medThreshEl, capResumeEl]) {
+    picker.setLocked(busy || !!dirty);
+    for (const field of [highThreshEl, medThreshEl, capResumeEl]) {
       if (field) field.disabled = busy || !!dirty;
     }
-    if (capRunBtn) capRunBtn.disabled = busy || !!dirty || !data.assetsExists || !plan;
+    const selected = planState === 'ready' ? picker.selectedIds.length : 0;
+    const manual = selected > 0 && picker.manual;
+    const recheck = !selected;
+    assetsWarning.hidden = !selected || data.assetsExists;
+    captureResults.hidden = !items.length;
+    if (capResumeEl?.parentElement) capResumeEl.parentElement.hidden = manual;
+    if (capRunBtn) {
+      capRunBtn.disabled = busy || !!dirty || planState === 'loading' || (!recheck && !data.assetsExists);
+      capRunBtn.toggleAttribute('data-recheck', recheck);
+      if (recheck) actionLabel(capRunBtn, 'RECHECK', '重新检查缺失的图标');
+      else actionLabel(capRunBtn, manual ? '重拍 ' + selected + ' 项' : '处理 ' + selected + ' 项', '开始截图并自动裁剪');
+    }
     if (capKillBtn) capKillBtn.disabled = !preparing;
     capRunBtn?.setAttribute('aria-busy', String(preparing));
     s4FinalizeBtn?.setAttribute('aria-busy', String(running && job.task === 'finalize'));
@@ -1013,6 +1003,9 @@ export function mountIconPipelinePage() {
     } else if (failed && job.task !== 'finalize') {
       badge(captureState, job.status === 'error' ? 'ERROR' : 'STOPPED', 'ready');
       setProgressBar(s1Fill, s1Pct, s1Meta, 0, '本次处理未完成，可查看日志后重新开始。');
+    } else if (data.batchError) {
+      badge(captureState, 'STALE', 'ready');
+      setProgressBar(s1Fill, s1Pct, s1Meta, 0, data.batchError);
     } else if (ready) {
       badge(captureState, errors ? 'ERROR' : 'DONE', errors ? 'ready' : 'done');
       setProgressBar(s1Fill, s1Pct, s1Meta, 100, label + (errors ? ' · ' + errors + ' 项失败，请查看日志' : ' · 截图与裁剪已完成'));
@@ -1063,18 +1056,12 @@ export function mountIconPipelinePage() {
       initialized = true;
       const previous = job.batch ?? data.queues;
       if (previous?.scope) {
-        const { mode, group, l2d, spine } = previous.scope;
-        batchGroup.value = group;
-        capModeEl!.value = mode;
-        capL2dEl!.value = l2d;
-        capSpineEl!.value = spine;
-        capCustomWrap!.hidden = mode !== 'custom';
+        picker.restore(previous.scope);
         if (previous.thresholds) {
           highThreshEl!.value = String(previous.thresholds.high);
           medThreshEl!.value = String(previous.thresholds.medium);
         }
       }
-      void refreshPlan();
     }
     lastStatus = data;
     if (apiBadge) {
@@ -1101,6 +1088,9 @@ export function mountIconPipelinePage() {
     const overridesChanged = overridesSig !== lastOverridesSig;
     if (overridesChanged) reviewConfirmed = false;
     if (publishedSig !== lastPublishedSig) publishedItems = data.publishedItems.map(withCatalogInfo);
+    if (publishedSig !== lastPublishedSig || (finishedNow && job.task === 'finalize' && job.status === 'done')) {
+      void refreshPlan();
+    }
     if (changed || finishedNow) {
       cacheBust = Date.now();
       rawImageCache.clear();
@@ -1110,7 +1100,7 @@ export function mountIconPipelinePage() {
       for (const option of s4Group.options) {
         option.hidden = !!option.value && !groups.has(option.value);
       }
-      if (changed || !groups.has(s4Group.value)) s4Group.value = batchGroup.value;
+      if (changed || !groups.has(s4Group.value)) s4Group.value = picker.scope().group;
       s4Group.disabled = !items.length;
       const keys = new Set(items.map(m => m.kind + ':' + m.index));
       captures = data.captures.filter(c => keys.has(c.kind + ':' + c.index)).map(withCatalogInfo);
@@ -1147,7 +1137,6 @@ export function mountIconPipelinePage() {
         const errors = items.filter(item => item.error).length;
         if (errors) showToast(`${errors} 项处理失败，请查看运行日志`, true);
         else showToast(job.task === 'finalize' ? '正式图标已生成' : '截图与裁剪已完成');
-        if (job.task === 'finalize') void refreshPlan();
       } else if (job.status === 'error') {
         if (job.task !== 'finalize') $<HTMLDetailsElement>('ip-job-log')!.open = true;
         showToast('处理失败，请查看日志', true);
@@ -1324,32 +1313,24 @@ export function mountIconPipelinePage() {
 
   async function refreshPlan() {
     const id = ++planRequest;
-    plan = null;
+    planState = 'loading';
     if (capRunBtn) capRunBtn.disabled = true;
-    planEl.textContent = '正在核对本地模型…';
+    picker.reset('正在核对本地模型…');
     try {
-      const request = scope();
-      const data: BatchPlan = await post('plan', request);
+      // Check the whole library once. Searching and selecting need no further requests.
+      const data: CapturePlan = await post('plan', { mode: 'changed', group: '' });
       if (id !== planRequest || destroyed) return;
-      plan = data;
-      const { added, changed, initial } = data.counts;
-      const parts = [added && `新增 ${added}`, changed && `资源变更 ${changed}`, initial && `首次核对 ${initial}`].filter(Boolean);
-      planEl.textContent = data.selected.length
-        ? `将处理 ${data.selected.length} / ${data.available} 个模型` + (parts.length ? ' · ' + parts.join(' · ') : '')
-          + (initial ? '（旧图标缺少资源记录，可按分组运行）' : '')
-        : '没有新增或变更的模型。可重新检查，或切换为全部模型。';
-      capRunBtn!.toggleAttribute('data-recheck', !data.selected.length);
-      if (data.selected.length) actionLabel(capRunBtn!, 'RUN', '开始截图并自动裁剪');
-      else actionLabel(capRunBtn!, 'RECHECK', '重新检查模型变化');
+      picker.load(data, publishedItems);
+      planState = 'ready';
     } catch (error) {
       if (id !== planRequest || destroyed) return;
-      planEl.textContent = error instanceof Error ? error.message : '无法确认处理范围。';
+      planState = 'error';
+      picker.reset(error instanceof Error ? error.message : '无法确认处理范围。');
     }
     if (lastStatus) updateStepProgressAndLocks(lastStatus);
   }
 
   function changeScope() {
-    capCustomWrap!.hidden = capModeEl!.value !== 'custom';
     reviewConfirmed = false;
     searchTerm = s4Search = '';
     if (searchInput) searchInput.value = '';
@@ -1359,12 +1340,8 @@ export function mountIconPipelinePage() {
       bar?.querySelectorAll('button').forEach(b => b.classList.toggle('active', (b.dataset.s1f ?? b.dataset.s2f) === 'all'));
     }
     setQueueFilter('all');
-    void refreshPlan();
     if (lastStatus) applyStatus(lastStatus);
   }
-  capModeEl?.addEventListener('change', changeScope);
-  batchGroup.addEventListener('change', changeScope);
-  for (const field of [capL2dEl, capSpineEl]) field?.addEventListener('input', changeScope);
   for (const field of [highThreshEl, medThreshEl]) {
     field?.addEventListener('input', () => {
       reviewConfirmed = false;
@@ -1398,10 +1375,15 @@ export function mountIconPipelinePage() {
   }
 
   capRunBtn?.addEventListener('click', () => submit(async () => {
-    if (!plan?.selected.length) return refreshPlan();
+    const expectedIds = picker.selectedIds;
+    if (planState !== 'ready' || !expectedIds.length) return refreshPlan();
+    const scope = picker.scope();
     const result = await post('capture', {
-      ...scope(), resume: capResumeEl?.checked, highThreshold: Number(highThreshEl?.value),
-      mediumThreshold: Number(medThreshEl?.value),
+      ...scope, expectedIds, resume: scope.mode !== 'custom' && capResumeEl?.checked,
+      highThreshold: Number(highThreshEl?.value), mediumThreshold: Number(medThreshEl?.value),
+    }).catch(async error => {
+      if (!destroyed) await refreshPlan();
+      throw error;
     });
     if (result.skipped) return refreshPlan();
     reviewConfirmed = false;

@@ -20,15 +20,13 @@ Use Node.js 26 LTS for parity with Pages. The project requires Node.js ≥ 22.23
 | `npm run hooks:install` | Enable the pre-commit guard in an existing checkout. Preserve custom hook configurations. |
 | `npm run test:hooks` | Verify header-only reads and test real commits in a temporary repository. |
 | `npm run doctor` | Check the local environment without starting Astro, syncing data, writing settings or contacting external services. |
-| `npm run dev` | Check the environment first, then refresh model indexes, the asset manifest and optional Bangumi data before starting Astro. Reuse a running server. |
+| `npm run dev` | Check the environment first, then refresh local model indexes and optional Bangumi data before starting Astro. Reuse a running server. |
 | `npm run test:doctor` | Test startup diagnostics, setup and icon tool discovery. |
 | `npm run check` | Run Astro and TypeScript diagnostics. |
 | `npm run build` | Generate `dist/` without requiring local models. |
 | `npm run preview` | Review the build in both themes and at mobile widths. |
 
 Fix any `[必需]` items before starting Astro. The checks cover the runtime, lockfile, installed packages, Astro command and development asset mode. Missing optional tools and settings appear under `[可选]` and do not stop startup. A local check cannot verify network access or cloud permissions. Use `npm run acg:sync` or `npm run assets:status` to test a configured service.
-
-If you need a clean install, back up `node_modules/.cache/assets-sync-state.json` if present. Run `npm ci` and restore the file to preserve the R2 sync baseline.
 
 The [Pages workflow](../.github/workflows/deploy.yml) deploys on pushes to `master` or manual runs. Set the repository variable `PUBLIC_ASSET_BASE_URL=https://cdn.wdream.site` without an `/assets` suffix. For local static previews, set it in `.env.local` before building.
 
@@ -157,35 +155,31 @@ The default `/acg/` page shows animation. Games, music, books and live action ha
 
 Keep `assets/` and `.tmp-model-captures/` out of Git, `public/` and `dist/`. With `PUBLIC_ASSET_DEV_MODE=auto`, Vite serves local files first and falls back to the CDN. Check `X-Asset-Source` or select `local` or `remote` explicitly.
 
-For downloads, configure a read-only [rclone remote](https://developers.cloudflare.com/r2/examples/rclone/) and set `ASSETS_R2_REMOTE=r2:your-bucket/assets` in `.env.local`. Keep credentials in rclone. Never expose secrets through `PUBLIC_*`.
+Add model files to `assets/l2d/` or `assets/spine/` on the development machine. Run `npm run assets:sync` to compact local model JSON and update the model indexes. Development startup also checks for local changes. Generate the icons locally and manage uploads to R2 separately. The website serves the published icons from `public/model-icons/` and loads model assets from the configured CDN.
 
-```sh
-npm run assets:status
-npm run assets:pull -- --id 88type_5308 --dry-run
-npm run assets:pull -- --id 88type_5308
-npm run assets:sync
-npm run assets:manifest
-```
+### Compare local files with R2
 
-- `status` and `pull` accept `--id`, `--group` and `--engine`. Use `--refresh` to scan R2 directly when its manifest is stale.
-- `pull` downloads new files and skips conflicts. Use `--update` for remote-only changes and `--restore` for local deletions. Keep `node_modules/.cache/assets-sync-state.json` to preserve the last sync baseline.
-- `assets:sync` compacts local model JSON in place and rebuilds indexes. `assets:manifest` rebuilds the local manifest. The project never writes to R2.
+Comparison is optional. Configure a read-only [rclone remote](https://developers.cloudflare.com/r2/examples/rclone/) and set `ASSETS_R2_REMOTE=r2:your-bucket/assets` in `.env.local`. Keep credentials in rclone. Never expose secrets through `PUBLIC_*`.
+
+Click **COMPARE** in `/icon-pipeline#resources` or run `npm run assets:status`. The CLI supports `--id`, `--engine`, `--group` and `--verbose` for filtering or expanding the report. For example, run `npm run assets:status -- --engine live2d --id 88type_5308`.
+
+Each comparison lists the current R2 files and scans the two local model directories. It reports missing paths, size differences and MD5 mismatches. Files of equal size without a remote MD5 are unverified. The dev server reuses local checksums in memory while file metadata is unchanged. Missing local trees count as empty. The comparison never transfers model files or writes manifests. **EXPORT JSON** saves the selected group's differences and unverified items.
 
 <a name="r2-免费额度"></a>
 
 ### R2 usage
 
-The local `/icon-pipeline#resources` panel compares manifest entries only. For account usage, set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` with **Account Analytics Read** in `.env.local`. Set `R2_BILLING_DAY` if the cycle starts after day 1 UTC. If analytics are unavailable, `rclone size` estimates bucket storage and consumes Class A requests.
+Click **REFRESH** separately in `/icon-pipeline#resources` to request usage. For account usage, set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` with **Account Analytics Read** in `.env.local`. Set `R2_BILLING_DAY` if the cycle starts after day 1 UTC. If analytics are unavailable, `rclone size` estimates bucket storage and consumes Class A requests.
 
 ## Icon pipeline
 
-Open `/icon-pipeline` on the dev server. Download the target models before capturing. Install NumPy and Pillow with `python -m pip install -r requirements.txt` in the Python 3 environment used for cropping. SciPy is optional.
+Open `/icon-pipeline` on the dev server. Place the target models in the local assets directory before capturing. Install NumPy and Pillow with `python -m pip install -r requirements.txt` in the Python 3 environment used for cropping. SciPy is optional.
 
 The doctor and pipeline look for Edge, Chrome or Chromium and Python on PATH and in common installation directories. To select a specific executable, set `CAPTURE_BROWSER_BIN` or `PYTHON_BIN` in `.env.local`. Shell settings take priority. The capture CLI also accepts `--edge`. Browser discovery checks the executable without launching a capture.
 
 Astro registers `src/dev/icon-pipeline.astro` and its Vite API only during `astro dev`. Static builds omit the route, gallery link and pipeline scripts.
 
-1. **Capture & Crop** — Check the batch scope. Reuse unchanged raw captures. Never run concurrent captures against the same cache or delete files after a failed write.
+1. **Capture & Crop** — New models and models missing a published avatar or thumbnail are checked by default and listed first. A question mark replaces a missing avatar. Choose **新增与缺图** in the group dropdown to select and show just those models. Check individual models or use **全选结果** to recapture the visible results without reusing raw screenshots. The group limits the batch. Search and type filters preserve existing selections. Use **只看已选** to verify the complete selection. Never run concurrent captures against the same cache or delete files after a failed write.
 2. **Review** — Check the crop, focus and `coverScale`. Confirm low-confidence crops and rerun failures. Save drafts before leaving.
 3. **Generate** — Verify the batch and let publishing finish. Commit the model indexes, `src/data/model-icons.json`, `public/model-icons/` and relevant changes to `scripts/model-icon-overrides.json`.
 
