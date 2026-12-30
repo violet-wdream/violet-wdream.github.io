@@ -6,6 +6,7 @@ import Posts from '../components/home/Posts.astro';
 import Collection from '../components/home/Collection.astro';
 import Gallery from '../components/home/Gallery.astro';
 import Startup from '../components/home/Startup.astro';
+import CurveSketch from '../components/home/CurveSketch.astro';
 import startupStyles from '../styles/home-startup.css?inline';
 import { categories } from '../data/tools';
 import '../styles/home.css';
@@ -48,6 +49,7 @@ const tools = categories.map(category => ({
           ))}
         </nav>
       )}
+      <CurveSketch />
     </div>
 
     <nav class="home-orbit" aria-label="栏目导航">
