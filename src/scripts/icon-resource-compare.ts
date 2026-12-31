@@ -23,6 +23,23 @@ type Report = {
 
 type Difference = ModelRow['differences'][number];
 
+function comparisonSummary(files: Map<string, DifferenceKind>, total: number) {
+  if (!total) return { state: 'EMPTY', text: '' };
+  if (!files.size) return { state: 'MATCH', text: `${total} 项全部一致` };
+  const counts = { localOnly: 0, remoteOnly: 0, changed: 0, unverified: 0 };
+  for (const status of files.values()) counts[status]++;
+  const different = files.size - counts.unverified;
+  const parts = [];
+  if (different) {
+    const count = different.toLocaleString('zh-CN') + ' 个文件';
+    if (counts.remoteOnly === different) parts.push('本地缺少 ' + count);
+    else if (counts.localOnly === different) parts.push('R2 缺少 ' + count);
+    else parts.push(count + '有差异');
+  }
+  if (counts.unverified) parts.push(counts.unverified.toLocaleString('zh-CN') + ' 个文件待验证');
+  return { state: different ? 'DIFF' : 'UNVERIFIED', text: parts.join('，') };
+}
+
 function reason(file: Difference, detailed = false) {
   if (file.status === 'localOnly') return '仅在本地';
   if (file.status === 'remoteOnly') return '仅在 R2';
@@ -32,14 +49,14 @@ function reason(file: Difference, detailed = false) {
 }
 
 function fileType(path: string) {
-  if (/(^|[/.])model3?\.json$/i.test(path)) return '模型配置';
-  if (/(^|[/.])physics3?\.json$/i.test(path)) return '物理配置';
-  if (/\.(motion3?\.json|mtn)$/i.test(path)) return '动作';
-  if (/\.exp3?\.json$/i.test(path)) return '表情';
-  if (/\.(moc3?|skel)$/i.test(path)) return '模型数据';
-  if (/\.atlas$/i.test(path)) return '图集';
-  if (/\.(png|webp|jpe?g|gif)$/i.test(path)) return '图片';
-  if (/\.(mp3|wav|ogg)$/i.test(path)) return '音频';
+  if (/(^|[/.])model3?\.json$/i.test(path)) return 'MODEL CONFIG';
+  if (/(^|[/.])physics3?\.json$/i.test(path)) return 'PHYSICS';
+  if (/\.(motion3?\.json|mtn)$/i.test(path)) return 'MOTION';
+  if (/\.exp3?\.json$/i.test(path)) return 'EXPRESSION';
+  if (/\.(moc3?|skel)$/i.test(path)) return 'MODEL DATA';
+  if (/\.atlas$/i.test(path)) return 'ATLAS';
+  if (/\.(png|webp|jpe?g|gif)$/i.test(path)) return 'IMAGE';
+  if (/\.(mp3|wav|ogg)$/i.test(path)) return 'AUDIO';
   return path.slice(path.lastIndexOf('.') + 1).toUpperCase();
 }
 
@@ -96,7 +113,7 @@ function fileDetails(tr: HTMLTableRowElement, row: ModelRow) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'ip-diff-toggle';
-  button.textContent = [...types].slice(0, 2).join('、') + (types.size > 2 ? `等 ${types.size} 类` : '');
+  button.textContent = [...types].slice(0, 2).join(' / ') + (types.size > 2 ? ` +${types.size - 2}` : '');
   button.setAttribute('aria-label', `${row.name} 的文件明细，${button.textContent}`);
   button.setAttribute('aria-expanded', 'false');
   cell.append(button);
@@ -150,18 +167,18 @@ export function mountResourceCompare(icons: () => Icon[]) {
     const different = all.filter(row => row.differences.length);
     const same = all.length - different.length;
     const files = new Map(different.flatMap(row => row.differences).map(file => [file.path, file.status]));
-    const unverified = [...files.values()].filter(value => value === 'unverified').length;
-    const changed = files.size - unverified;
+    const summary = comparisonSummary(files, all.length);
     const pct = all.length ? Math.round(same * 100 / all.length) : 0;
     const seconds = (ms: number) => (ms / 1000).toFixed(2) + ' s';
     const time = new Date(report.comparedAt).toLocaleTimeString('zh-CN', { hour12: false });
     meta.textContent = `${time} · 本地 ${report.local.files} / R2 ${report.remote.files} 个文件 · ${seconds(report.durationMs)}`;
     meta.title = `R2 列表 ${seconds(report.listMs)} · 本地校验与比对 ${seconds(report.durationMs - report.listMs)}`;
     el('pct').textContent = all.length ? `一致 ${pct}%` : '';
+    el('pct').title = all.length ? `${all.length} 项中有 ${same} 项一致` : '';
     el('fill').style.width = pct + '%';
-    state.textContent = !all.length ? 'EMPTY' : changed ? 'DIFF' : unverified ? 'UNVERIFIED' : 'MATCH';
+    state.textContent = summary.state;
     state.dataset.state = files.size ? 'ready' : 'done';
-    el('summary').textContent = `一致 ${same} / ${all.length} 项  ·  差异 ${changed} 个文件  ·  未验证 ${unverified} 个文件`;
+    el('summary').textContent = summary.text;
     rows.replaceChildren();
     for (const row of [...all].sort((a, b) => b.differences.length - a.differences.length)) {
       if (pending.checked && !row.differences.length) continue;

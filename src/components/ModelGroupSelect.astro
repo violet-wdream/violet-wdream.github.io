@@ -3,15 +3,16 @@ import { modelCatalog, modelGroups } from '../scripts/model-catalog';
 
 interface Props {
   id: string;
+  showPrefix?: boolean;
 }
 
-const { id } = Astro.props;
+const { id, showPrefix = true } = Astro.props;
 ---
 
 <label class="model-group font-mono">
-  <span aria-hidden="true">GROUP //</span>
-  <select id={id} aria-label="模型分组">
-    <option value="">全部分组</option>
+  {showPrefix && <span aria-hidden="true">GROUP //</span>}
+  <select id={id} aria-label="Model group">
+    <option value="">All groups</option>
     <slot />
     {modelGroups.map((group) => {
       const engines = Object.entries(modelCatalog)

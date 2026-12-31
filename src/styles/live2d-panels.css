@@ -1,3 +1,5 @@
+@import './scroll-rail.css';
+
 .l2d-picker[hidden],
 .l2d-setting-row[hidden] {
   display: none !important;
@@ -53,7 +55,6 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  overflow-y: auto;
 }
 
 .l2d-setting-row {
@@ -152,7 +153,6 @@
 }
 
 .l2d-list {
-  overflow-y: auto;
   max-height: 250px;
   display: flex;
   flex-direction: column;
