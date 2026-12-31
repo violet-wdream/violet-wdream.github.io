@@ -9,6 +9,8 @@
 - Name branches `<type>/<short-description>`, e.g. `feat/anime-search`, `fix/gallery-controls`, `docs/project-guidelines` or `ci/upgrade-actions`. Omit tool prefixes.
 - Merge into `master` with `git merge --no-ff`. **Keep `feat/*` branches after merging.**
 - Leave published tags unchanged. `jekyll-backup` (`a97d758`) preserves the Jekyll site. `v2.0.0` (`bc0d960`) marks the Astro 5 and R2 launch.
+- For site milestones, tag the verified `master` commit with an annotated `vMAJOR.MINOR.PATCH` tag. Use a major version for a redesign or incompatible migration, a minor version for new features and a patch version for a significant fix. Routine posts and asset updates need no release.
+- Publish a GitHub Release for that tag with highlights, changes, a screenshot and a comparison to the previous release tag. Pages deploys from `master` independently of releases.
 
 ## Development and deployment
 
