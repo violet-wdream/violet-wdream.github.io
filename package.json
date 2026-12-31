@@ -14,6 +14,7 @@
     "doctor": "node scripts/doctor.mjs",
     "predev": "node scripts/doctor.mjs && node scripts/sync-model-assets.mjs --dev && npm run acg:sync -- --optional",
     "dev": "astro dev",
+    "dev:fast": "astro dev",
     "acg:sync": "node --use-env-proxy scripts/sync-bangumi.mjs",
     "anime:sync": "npm run acg:sync --",
     "assets:sync": "node scripts/sync-model-assets.mjs",
