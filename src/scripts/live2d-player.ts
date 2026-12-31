@@ -929,7 +929,8 @@ export class Live2DPlayer {
       if (!source || seq !== this.loadSeq || this.destroyed || !this.app) return null;
       const release = retainTextures(source);
       const model = await engine.Live2DModel.from(source, {
-        textureOptions: this.getTextureOptions(),
+        // HTML images advertise WebP to the CDN. Pixi's bitmap fetch sends Accept: */*.
+        textureOptions: { ...this.getTextureOptions(), preferCreateImageBitmap: false },
         ticker: this.app.ticker,
         autoUpdate: true,
         autoHitTest: false,
