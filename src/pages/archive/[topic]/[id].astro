@@ -9,6 +9,7 @@ import { getCleanExcerpt, getReadingTime, topicSections, isPrivatePost } from '.
 import { gameTopic } from '../../../utils/study-markers.mjs';
 import { originalPost, topicUrl, studyNumber, studyUrl, volumeUrl, type Topic, type Study } from '../../../utils/studies';
 import '../../../styles/studies.css';
+import '../../../styles/sensitive-image.css';
 
 export async function getStaticPaths() {
   return (await topicSections()).flatMap(({ topic, entries }) =>
@@ -101,4 +102,5 @@ const filterUrl = (name: string, value: string) => topic.data.index
 
 <script>
   import '../../../scripts/post-code';
+  import '../../../scripts/sensitive-image';
 </script>

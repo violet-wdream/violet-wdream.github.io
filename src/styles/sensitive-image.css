@@ -1,0 +1,134 @@
+.prose sensitive-image {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 1.25rem auto;
+  isolation: isolate;
+  overflow: clip;
+  background-color: var(--bg-code);
+}
+
+.prose sensitive-image img {
+  margin: 0;
+}
+
+.prose sensitive-image > span {
+  display: block;
+  transition-property: none;
+}
+
+.prose sensitive-image > span:not([inert]) {
+  --sensitive-filter: none;
+  transition: filter 420ms var(--ease);
+}
+
+/* Fade the tint and fine grain over the blurred image. Re-cover instantly. */
+.prose sensitive-image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition-property: none;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(circle, var(--grid-dot) 0.6px, transparent 0.9px) 0 0 / 3px 3px,
+    linear-gradient(120deg, var(--grid-line), transparent 60%),
+    color-mix(in srgb, var(--bg-card) 34%, transparent);
+}
+
+.prose sensitive-image:has(> button[aria-expanded=true])::after {
+  opacity: 0;
+  transition: opacity 360ms var(--ease);
+}
+
+.prose sensitive-image > button {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  cursor: pointer;
+  container: cover / inline-size;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.prose sensitive-image > button > span {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding-inline: 12px;
+  white-space: nowrap;
+  background-color: color-mix(in srgb, var(--bg-card) 92%, transparent);
+}
+
+.prose sensitive-image .sensitive-icon {
+  border-left: 3px solid var(--accent-line);
+  padding-inline: 10px;
+}
+
+.prose sensitive-image .sensitive-icon::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M3 3l18 18M6 6.5A16 16 0 0 0 1.5 12Q6 19 12 19q3 0 5.5-1.5M10 5.2 12 5q6 0 10.5 7a17 17 0 0 1-2.3 3M9.5 9.5a3.5 3.5 0 0 0 5 5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.prose sensitive-image .sensitive-icon + span {
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+
+.prose sensitive-image .sensitive-icon + span::before {
+  content: '';
+  height: 14px;
+  border-left: 1px solid var(--line-hover);
+  margin-left: -12px;
+  margin-right: 12px;
+}
+
+.prose sensitive-image > button[aria-expanded=true] {
+  container-type: normal;
+  inset: 0 0 auto auto;
+  padding: 6px;
+}
+
+.prose sensitive-image > button[aria-expanded=true] > .sensitive-icon,
+.prose sensitive-image > button[aria-expanded=true] > span::before {
+  display: none;
+}
+
+.prose sensitive-image > button:enabled:is(:hover, :focus-visible) > span {
+  background-color: var(--text);
+  color: var(--bg);
+}
+
+@container cover (max-width: 128px) {
+  .prose sensitive-image .sensitive-icon + span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+@media (hover: hover) {
+  .prose sensitive-image:not(:hover) > button[aria-expanded=true]:not(:focus-visible) {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prose sensitive-image > span:not([inert]),
+  .prose sensitive-image:has(> button[aria-expanded=true])::after {
+    transition: none;
+  }
+}
+
+@media print {
+  .prose sensitive-image { visibility: hidden; }
+}

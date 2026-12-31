@@ -25,20 +25,28 @@ const { title } = Astro.props;
       const { signal } = this.controller;
       const dialog = this.querySelector('dialog')!;
       const full = dialog.querySelector('img')!;
-      const images = Array.from(this.querySelectorAll<HTMLImageElement>('.case-body img:not(a img)'));
-      if (!images.length) return;
-      for (const button of dialog.querySelectorAll<HTMLButtonElement>('[data-step]')) {
-        button.hidden = images.length === 1;
-      }
+      let images: HTMLImageElement[] = [];
       const label = (i: number) => this.dataset.title + ' · ' + (i + 1) + ' / ' + images.length;
-      images.forEach((image, i) => {
-        image.tabIndex = 0;
-        image.setAttribute('role', 'button');
-        image.setAttribute('aria-label', '预览图片 ' + label(i));
-        image.setAttribute('aria-haspopup', 'dialog');
-      });
+      const refresh = () => {
+        if (dialog.open) dialog.close();
+        full.removeAttribute('src');
+        full.alt = '';
+        images = Array.from(this.querySelectorAll<HTMLImageElement>('.case-body img:not(a img, [inert] img)'));
+        for (const button of dialog.querySelectorAll<HTMLButtonElement>('[data-step]')) {
+          button.hidden = images.length < 2;
+        }
+        images.forEach((image, i) => {
+          image.tabIndex = 0;
+          image.setAttribute('role', 'button');
+          image.setAttribute('aria-label', '预览图片 ' + label(i));
+          image.setAttribute('aria-haspopup', 'dialog');
+        });
+      };
+      refresh();
+      this.addEventListener('sensitive-toggle', refresh, { signal });
       let current = 0;
       const show = (index: number) => {
+        if (!images.length) return;
         current = (index + images.length) % images.length;
         const image = images[current];
         full.src = image.src;
