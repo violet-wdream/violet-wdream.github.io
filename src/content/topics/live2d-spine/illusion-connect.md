@@ -1,4 +1,4 @@
-# 幻想连结（Illusion Connect: Re）
+# 梦境连结：Re（Illusion Connect: Re）
 
 - 模型类型
   - [x] Live2D

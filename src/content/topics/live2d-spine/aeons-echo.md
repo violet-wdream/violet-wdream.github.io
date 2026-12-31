@@ -1,4 +1,4 @@
-# 星神少女（Aeon's Echo）
+# 星神少女（Aeons Echo）
 
 - 模型类型
   - [ ] Live2D

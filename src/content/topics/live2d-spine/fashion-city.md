@@ -1,4 +1,4 @@
-# 时尚百货城（Fashion Mall / Fashion Mall City）
+# 时尚百货城（Fashion Mall City）
 
 - 模型类型
   - [ ] Live2D

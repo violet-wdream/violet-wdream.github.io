@@ -1,4 +1,4 @@
-# 少女回战（Shoujokaisen）
+# 少女回战（Shoujo Kaisen / 少女廻戦）
 
 - 模型类型
   - [x] Live2D

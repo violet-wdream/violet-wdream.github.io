@@ -1,4 +1,4 @@
-# 超次元女友（超次元彼女: 神姫放置の幻想楽園 / 神姫放置幻想乐园）
+# 超次元女友（超次元彼女: 神姫放置の幻想楽園 / Super Dimension Girlfriend: Idle Fantasy Paradise of Kamihime）
 
 - 模型类型
   - [ ] Live2D

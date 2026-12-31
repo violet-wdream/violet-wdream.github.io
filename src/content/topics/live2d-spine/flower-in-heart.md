@@ -1,4 +1,4 @@
-# 花亦山心之月（The Moon in the Heart of Flowers and Mountains）
+# 花亦山心之月（The Moonlit Oath）
 
 - 模型类型
   - [x] Live2D

@@ -1,4 +1,4 @@
-# 少女学院（Girl Academy）
+# 少女学院·觉醒（Girls Academy · Awakening）
 
 - 模型类型
   - [x] Live2D

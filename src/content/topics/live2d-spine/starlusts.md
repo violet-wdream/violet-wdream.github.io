@@ -1,4 +1,4 @@
-# 星欲少女（Star Lusts）
+# 星欲少女（StarLusts）
 
 - 模型类型
   - [ ] Live2D

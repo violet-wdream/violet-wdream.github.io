@@ -1,4 +1,4 @@
-# 少女战争（Girl Wars / Girl’s Wars）
+# 少女战争（Girl Wars / 少女ウォーズ）
 
 - 模型类型
   - [x] Live2D
