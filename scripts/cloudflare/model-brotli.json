@@ -1,0 +1,9 @@
+{
+  "description": "Brotli for Live2D and Spine model data",
+  "expression": "(http.host eq \"cdn.wdream.site\" and http.request.method in {\"GET\" \"HEAD\"} and ((starts_with(http.request.uri.path, \"/assets/l2d/\") and http.request.uri.path.extension in {\"moc3\" \"moc\" \"mtn\"}) or (starts_with(http.request.uri.path, \"/assets/spine/\") and http.request.uri.path.extension in {\"skel\" \"atlas\"})))",
+  "action": "compress_response",
+  "action_parameters": {
+    "algorithms": [{ "name": "brotli" }]
+  },
+  "enabled": true
+}

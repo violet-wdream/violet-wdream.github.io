@@ -47,10 +47,10 @@ function primeAssets(settings: Awaited<ReturnType<typeof readSource>>) {
   for (const file of files) {
     if (typeof file === 'string' && file) preloadModelAsset(new URL(file, base).href, 'fetch');
   }
-  // Cubism 2 uses HTMLImageElement. For Cubism 3+ Pixi picks an image
-  // bitmap loader at runtime, so an image hint could cause two transfers.
-  if (!refs && Array.isArray(settings.textures)) {
-    for (const path of settings.textures) preloadModelAsset(new URL(path, base).href, 'image');
+  // Match the player's HTMLImageElement request for both Cubism formats.
+  const textures = refs?.Textures ?? settings.textures;
+  if (Array.isArray(textures)) {
+    for (const path of textures) preloadModelAsset(new URL(path, base).href, 'image');
   }
 }
 
