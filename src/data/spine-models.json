@@ -14,7 +14,7 @@
       "height": 2212
     },
     "defaultAnimation": "Idle",
-    "pma": true,
+    "pma": false,
     "resolution": "2212x2212",
     "sizeBytes": 6327979,
     "atlasPages": [
@@ -28,7 +28,7 @@
     "version": "3.8.99",
     "skel": "/assets/spine/yanusi_4/yanusi_4.skel",
     "atlas": "/assets/spine/yanusi_4/yanusi_4.atlas",
-    "pma": true,
+    "pma": false,
     "resolution": "4096x4096",
     "sizeBytes": 5826556,
     "atlasPages": [
@@ -56,7 +56,7 @@
     "version": "4.1.20",
     "skel": "/assets/spine/Nikke/acpufreeze/acpufreeze_00.skel",
     "atlas": "/assets/spine/Nikke/acpufreeze/acpufreeze_00.atlas",
-    "pma": true,
+    "pma": false,
     "resolution": "2048x2048",
     "sizeBytes": 3369878,
     "atlasPages": [
@@ -70,7 +70,7 @@
     "version": "4.1.20",
     "skel": "/assets/spine/Nikke/aegisthediver/aegisthediver_00.skel",
     "atlas": "/assets/spine/Nikke/aegisthediver/aegisthediver_00.atlas",
-    "pma": true,
+    "pma": false,
     "resolution": "2048x2048",
     "sizeBytes": 2913676,
     "atlasPages": [
