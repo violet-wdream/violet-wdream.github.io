@@ -60,4 +60,10 @@ For a local draft, append `--private` to the `topic:add` command. Git ignores th
 | Page layout and text | [src/pages/](src/pages/), including [Home](src/pages/index.astro) and [About](src/pages/about.astro) |
 | Light and dark theme colors | [src/styles/global.css](src/styles/global.css) |
 
+## Credits and usage
+
+Wdream reserves all rights to the original site code and articles. This repository grants no new open-source or content license.
+
+The site began as a fork of [leopardpan/leopardpan.github.io](https://github.com/leopardpan/leopardpan.github.io). Upstream code and third-party libraries, [fonts](public/font-licenses.txt), models and images belong to their respective rights holders. Their existing terms still apply.
+
 [Project notes](docs/PROJECT_NOTES.md) · [Engineering guidelines](AGENTS.md) · [TODO](TODO.md)

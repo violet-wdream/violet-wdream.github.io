@@ -60,4 +60,10 @@ npm run topic:add -- frontend "动画入门" --slug animation
 | 页面布局和文案 | [src/pages/](src/pages/)，如 [首页](src/pages/index.astro)、[关于我](src/pages/about.astro) |
 | 明暗主题配色 | [src/styles/global.css](src/styles/global.css) |
 
+## 内容归属与使用
+
+Wdream 保留本站原创代码和文章的所有权利。本仓库未额外授予开源许可或内容使用许可。
+
+本站最初从 [leopardpan/leopardpan.github.io](https://github.com/leopardpan/leopardpan.github.io) 派生。上游代码、第三方库、[字体](public/font-licenses.txt)、模型和图片的权利归各自权利人所有，仍适用各自的原有条款。
+
 [项目说明](docs/PROJECT_NOTES.md) · [开发规范](AGENTS.md) · [待办事项](TODO.md)
