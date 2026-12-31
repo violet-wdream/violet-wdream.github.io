@@ -82,7 +82,7 @@ The site serves all icons locally. The source column lists the original link or 
 | [Omniheroes](../src/content/topics/live2d-spine/omniheroes.md) | `omniheroes.webp` | [App Store · US](https://apps.apple.com/us/app/id1620283683) |
 | [Forgotten Journey](../src/content/topics/live2d-spine/forgotten-journey.md) | `forgotten-journey.webp` | [QooApp](https://apps.qqaoop.com/app/138533) |
 | [Burst Witch](../src/content/topics/live2d-spine/burst-witch.md) | `burst-witch.webp` | [TapTap](https://www.taptap.cn/app/78879) |
-| [Sketchy Massage](../src/content/topics/live2d-spine/sketchy-massage.md) | `sketchy-massage.webp` | [Steam](https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/3408850/a9cf5208910f3fa573e154c7c0c0d0017f59c6ad.jpg) |
+| [Sketchy Massage](../src/content/topics/live2d-spine/sketchy-massage.md) | `sketchy-massage.webp` | Supplied artwork, face crop (`sketchy-massage.webp`) |
 | [Mobile Goddess](../src/content/topics/live2d-spine/mobile-goddess.md) | `mobile-goddess.webp` | [TapTap](https://www.taptap.cn/app/835980) |
 | [Daoyou Qing Liubu](../src/content/topics/live2d-spine/dao-you.md) | `dao-you.webp` | [App Store · CN](https://apps.apple.com/cn/app/id874173594) |
 | [Illusion Connect: Re](../src/content/topics/live2d-spine/illusion-connect.md) | `illusion-connect.webp` | [App Store · JP](https://apps.apple.com/jp/app/id6758970424) |
