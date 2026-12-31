@@ -47,6 +47,15 @@ Edit the generated files in `src/content/topics/frontend/`.
 
 Use GitHub Raw or jsDelivr links to `violet-wdream/Drawio` files in `WEBP/`. Pages [bundles the referenced images](docs/PROJECT_NOTES.md#article-images) on each deployment.
 
+**Sensitive images** can use either a `<NSFW>` marker in the description or an `"NSFW"` image title. Both are case-insensitive.
+
+```md
+![<NSFW> Scene screenshot](https://example.org/scene.webp)
+![Scene screenshot](https://example.org/scene.webp "NSFW")
+```
+
+For HTML images, add `title="NSFW"` to the `<img>` tag. The image loads at its normal size behind a frosted overlay. Readers can reveal and hide it in place. The URL remains public and other Markdown viewers may show the original image immediately.
+
 For a local draft, append `--private` to the `topic:add` command. Git ignores the topic's `private/` directory. Drafts appear only in development.
 
 ## Edit pages

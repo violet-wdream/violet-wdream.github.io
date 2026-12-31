@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { visit } from 'unist-util-visit';
+import { SKIP, visit } from 'unist-util-visit';
 import sizes from '../src/data/post-image-sizes.json' with { type: 'json' };
 
 // Keep local image URLs out of the tracked dimensions manifest.
@@ -40,8 +40,51 @@ function withCodeHeader(pre) {
   };
 }
 
+function markSensitive(props) {
+  const tagged = /<nsfw>/i.test(props.alt ?? '');
+  const titled = /^(?:nsfw|<nsfw>)$/i.test(props.title?.trim() ?? '');
+  if (tagged) props.alt = props.alt.replace(/<nsfw>/gi, '').trim();
+  if (titled) delete props.title;
+  return tagged || titled;
+}
+
+// Keep the original media in normal flow. Cover the entire link or picture
+// so keyboard focus and the gallery cannot bypass an unrevealed image.
+function coverImages(tree, sensitive) {
+  visit(tree, 'element', (node, index, parent) => {
+    let cover = sensitive.has(node);
+    if (node.tagName === 'a' || node.tagName === 'picture') {
+      visit(node, { type: 'element', tagName: 'img' }, image => {
+        if (sensitive.has(image)) cover = true;
+      });
+    }
+    if (!cover) return;
+    parent.children[index] = {
+      type: 'element', tagName: 'sensitive-image', properties: {},
+      children: [{
+        type: 'element', tagName: 'button',
+        properties: { type: 'button', ariaExpanded: 'false', disabled: true },
+        children: [
+          { type: 'element', tagName: 'span',
+            properties: { className: ['sensitive-icon'], role: 'img', ariaLabel: '敏感内容' },
+            children: [] },
+          { type: 'element', tagName: 'span', properties: {},
+            children: [{ type: 'text', value: '已隐藏' }] },
+        ],
+      }, {
+        type: 'element', tagName: 'span',
+        // Also obscure the image before the stylesheet and JS arrive.
+        properties: { inert: true, style: 'filter:var(--sensitive-filter,blur(40px))' },
+        children: [node],
+      }],
+    };
+    return SKIP;
+  });
+}
+
 export default function postMedia() {
   return tree => {
+    const sensitive = new Set();
     let first = true;
     let lead = 0;
     visit(tree, (node, index, parent) => {
@@ -59,6 +102,8 @@ export default function postMedia() {
       if (first && /^(?:p|h[1-6]|li|br|pre|tr)$/.test(node.tagName)) lead += 28;
       if (node.tagName !== 'img' || typeof props.src !== 'string') return;
 
+      if (markSensitive(props)) sensitive.add(node);
+
       // Roughly one desktop intro (900px viewport, including headings).
       // The budget includes block spacing, so long code-first posts stay lazy.
       const hero = first && lead <= 720;
@@ -74,5 +119,6 @@ export default function postMedia() {
         [props.width, props.height] = size;
       }
     });
+    if (sensitive.size) coverImages(tree, sensitive);
   };
 }

@@ -47,6 +47,15 @@ npm run topic:add -- frontend "动画入门" --slug animation
 
 文章插图可使用 `violet-wdream/Drawio` 仓库 `WEBP/` 下的 GitHub Raw 或 jsDelivr 链接。Pages 发布时会[按需同步图片](docs/PROJECT_NOTES.md#article-images)。
 
+**敏感图片**　把 `<NSFW>` 写在图片说明开头或末尾，也可以把图片标题设为 `"NSFW"`。两种写法任选一种，大小写不限。
+
+```md
+![<NSFW> 场景截图](https://example.org/scene.webp)
+![场景截图](https://example.org/scene.webp "NSFW")
+```
+
+带缩放的 HTML 图片可写成 `<img src="scene.webp" alt="场景截图" title="NSFW" style="zoom:50%">`。图片按正常尺寸加载，默认覆盖磨砂层。点击「显示图片」可原地揭开，点击「隐藏图片」可重新遮住。原图地址仍然公开，其他 Markdown 阅读器可能直接显示原图。
+
 写本地草稿时，在 `topic:add` 命令末尾加 `--private`。Git 会忽略专题下的 `private/` 目录，草稿仅在开发环境可见。
 
 ## 修改页面

@@ -7,6 +7,7 @@ import { runInNewContext } from 'node:vm';
 import { gzipSync } from 'node:zlib';
 import { createMarkdownProcessor, parseFrontmatter } from '@astrojs/markdown-remark';
 import { fromHtml } from 'hast-util-from-html';
+import rehypeRaw from 'rehype-raw';
 import ts from 'typescript';
 import { visit } from 'unist-util-visit';
 import { SITE } from '../src/config.ts';
@@ -58,6 +59,46 @@ test('Markdown preserves fragments, downloads, manual sizes and low-priority ima
   assert.deepEqual([lead.width, lead.height, lead.style], [150, 80, 'zoom: 75%']);
   assert.equal(lead.fetchPriority, 'high');
   assert.deepEqual([next.loading, other.loading], ['lazy', 'lazy']);
+});
+
+test('sensitive images stay inert and keep their descriptions, links and dimensions', async () => {
+  const processor = await createMarkdownProcessor({
+    syntaxHighlight: false, rehypePlugins: [rehypeRaw, postMedia],
+  });
+  const { code } = await processor.render([
+    '![<NSFW> 第一张](/one.webp "原始标题")',
+    '[![第二张 <nsfw>](/two.webp)](/archive)',
+    '![第三张](/three.webp "NSFW")',
+    '<picture><source srcset="/wide.webp"><img src="/small.webp" alt="<NSFW> 第四张" width="120" height="60" loading="eager" fetchpriority="high"></picture>',
+    '![NSFW 是普通文字](/visible.webp "NSFW guide")',
+    '`![<NSFW> 示例](/code.webp)`',
+  ].join('\n\n'));
+  const tree = fromHtml(code, { fragment: true });
+  const all = [], covers = [];
+  visit(tree, 'element', node => {
+    if (node.tagName === 'sensitive-image') covers.push(node);
+    if (node.tagName === 'img') all.push(node.properties);
+  });
+  assert.equal(covers.length, 4);
+  for (const cover of covers) {
+    const [button, media] = cover.children;
+    assert.ok('inert' in media.properties);
+    assert.match(media.properties.style, /blur\(/);
+    assert.equal(button.tagName, 'button');
+    assert.equal(button.properties.ariaExpanded, 'false');
+    assert.equal(button.children[0].properties.role, 'img');
+    assert.equal(button.children[0].properties.ariaLabel, '敏感内容');
+  }
+  assert.equal(all[4].src, '/visible.webp');
+  assert.equal(all[4].title, 'NSFW guide');
+  assert.deepEqual(all.map(p => p.alt), ['第一张', '第二张', '第三张', '第四张', 'NSFW 是普通文字']);
+  assert.equal(all[0].fetchPriority, 'high');
+  assert.equal(all[1].loading, 'lazy');
+  assert.equal(all[0].title, '原始标题');
+  assert.equal(all[2].title, undefined);
+  assert.deepEqual([all[3].width, all[3].height], [120, 60]);
+  assert.equal(covers[1].children[1].children[0].properties.href, '/archive/');
+  assert.equal(covers[3].children[1].children[0].tagName, 'picture');
 });
 
 test('built routes, search records and post images', () => {

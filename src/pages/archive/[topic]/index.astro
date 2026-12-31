@@ -1,6 +1,7 @@
 ---
 import { existsSync } from 'node:fs';
 import StudyLayout from '../../../layouts/StudyLayout.astro';
+import '../../../styles/sensitive-image.css';
 import { topicSections, isPrivatePost } from '../../../utils/posts';
 import { studyNumber, studyUrl, volumeUrl, type Topic, type Study } from '../../../utils/studies';
 import { render } from 'astro:content';
@@ -148,4 +149,5 @@ for (const { data } of entries) {
 
 <script>
   import '../../../scripts/study-index';
+  import '../../../scripts/sensitive-image';
 </script>

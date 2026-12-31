@@ -2,6 +2,7 @@
 import { getCollection, getEntry, render } from 'astro:content';
 import katexStyles from 'katex/dist/katex.min.css?url';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import '../../../styles/sensitive-image.css';
 import Toc from '../../../components/Toc.astro';
 import Comments from '../../../components/Comments.astro';
 import LegacyVolume from '../../../components/studies/LegacyVolume.astro';
@@ -281,4 +282,5 @@ const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 4);
 
 <script>
   import '../../../scripts/post-code';
+  import '../../../scripts/sensitive-image';
 </script>
