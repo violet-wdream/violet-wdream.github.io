@@ -1,4 +1,4 @@
-# 战姬收藏（Senki Collections）
+# 战姬收藏（Senki Collection / 戦姫コレクション）
 
 - 模型类型
   - [x] Live2D

@@ -1,4 +1,4 @@
-# 天下布魔（TenkafuMA: Diablo's Harem）
+# 天下布魔（TenkafuMA!）
 
 - 模型类型
   - [ ] Live2D

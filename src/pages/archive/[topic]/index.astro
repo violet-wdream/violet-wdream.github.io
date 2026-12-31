@@ -1,4 +1,5 @@
 ---
+import { existsSync } from 'node:fs';
 import StudyLayout from '../../../layouts/StudyLayout.astro';
 import { topicSections, isPrivatePost } from '../../../utils/posts';
 import { studyNumber, studyUrl, volumeUrl, type Topic, type Study } from '../../../utils/studies';
@@ -94,14 +95,28 @@ for (const { data } of entries) {
       <ol>
         {entries.map(entry => {
           const { title, aliases, models, engine, status, attributes } = entry.data;
+          const icon = game && '/game-icons/' + entry.id.slice(topic.id.length + 1) + '.webp';
           const facets = Object.fromEntries(attributes.map(({ name, values }) => ['attr.' + name, values]));
           return (
             <li data-facets={JSON.stringify(game ? { model: models, engine: [engine ?? '未注明'], ...facets } : facets)} data-status={game ? status : undefined}>
               <a class="game-row" data-astro-prefetch="false" href={studyUrl(entry)}>
                 <span class="game-no font-mono">{studyNumber(entry)}</span>
-                <span class="game-name">
-                  <strong>{title}{isPrivatePost(entry) && <small> 仅本地</small>}</strong>
-                  {aliases.length > 0 && <small>{aliases.join(' · ')}</small>}
+                <span class:list={['game-name', { 'with-icon': game }]}>
+                  {icon && <span class="game-icon" aria-hidden="true">
+                    {existsSync('public' + icon) ? (
+                      <img src={icon} width="44" height="44" loading="lazy" decoding="async" alt="" />
+                    ) : (
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M8 6h8q3 0 4 4l1.5 6q.5 3-2 3-1 0-4.5-4H9q-3.5 4-4.5 4-2.5 0-2-3L4 10q1-4 4-4Z" />
+                        <path d="M6 11h5M8.5 8.5v5" />
+                        <circle cx="15" cy="12" r=".5" /><circle cx="17.5" cy="9.5" r=".5" />
+                      </svg>
+                    )}
+                  </span>}
+                  <span>
+                    <strong>{title}{isPrivatePost(entry) && <small> 仅本地</small>}</strong>
+                    {aliases.length > 0 && <small>{aliases.join(' · ')}</small>}
+                  </span>
                 </span>
                 {game ? <>
                   <span class="game-types">{models.length ? models.map(model => <span>{model}</span>) : '未注明'}</span>

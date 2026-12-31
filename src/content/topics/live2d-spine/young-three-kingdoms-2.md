@@ -1,4 +1,4 @@
-# 少年三国志2（Dynasty Scrolls / Dynasty Origins: Pioneer / YoungThreeKingdoms）
+# 少年三国志2（Dynasty Scrolls / Dynasty Origins: Pioneer）
 
 - 模型类型
   - [ ] Live2D

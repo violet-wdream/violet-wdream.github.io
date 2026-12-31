@@ -1,4 +1,4 @@
-# 城市里的欧派（水花乱舞 / Boobs in the city）
+# 城市里的欧派（Squirt☆Pew! - Secret Coaching / 水花乱舞）
 
 - 模型类型
   - [ ] Live2D

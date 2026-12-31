@@ -1,3 +1,4 @@
+import '../components/ScrollRail';
 import panels from '../components/live2d-panels.html?raw';
 import panelStyles from '../styles/live2d-panels.css?inline';
 import catalogStyles from '../styles/model-catalog.css?inline';

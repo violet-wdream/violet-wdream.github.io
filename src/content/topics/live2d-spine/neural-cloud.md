@@ -1,4 +1,4 @@
-# 少女前线:云图计划（Neural Cloud / Project Neural Cloud）
+# 少女前线：云图计划（Neural Cloud / Project Neural Cloud）
 
 - 模型类型
   - [x] Live2D

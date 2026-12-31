@@ -46,6 +46,7 @@ To preview this step locally, run `npm run build` followed by `node scripts/bund
 - Use `getSortedPosts()` for routes, adjacent articles, search and RSS. `src/pages/search.json.ts` uses `getSearchText()` to index full posts, including code and tables.
 - Use `background-color` on `.cut-frame` to preserve the diagonal border.
 - `/gallery` shares Live2D and Spine models with the widget. Keep IDs stable and unique per engine. Change `name` or `group` for display updates. Append models to preserve legacy capture and calibration numbers.
+- Model panels share `<wd-scroll>` from `src/components/ScrollRail.ts` and `src/styles/scroll-rail.css`. Place the native scroll container first inside the component, give it a unique ID and use its `aria-label` or the wrapper's `data-label` to name the scrollbar. The component tracks filtering and layout changes automatically. The widget loads these styles with its optional panels.
 - In PixiJS v8, calling `src.update()` when changing texture quality can flip Live2D textures. Use `src.style.update()` and call `src.updateMipmaps?.()` only when enabling mipmaps.
 
 ## Topics
@@ -181,7 +182,7 @@ The doctor and pipeline look for Edge, Chrome or Chromium and Python on PATH and
 
 Astro registers `src/dev/icon-pipeline.astro` and its Vite API only during `astro dev`. Static builds omit the route, gallery link and pipeline scripts.
 
-1. **Capture & Crop** — New models and models missing a published avatar or thumbnail are checked by default and listed first. A question mark replaces a missing avatar. Choose **新增与缺图** in the group dropdown to select and show just those models. Check individual models or use **全选结果** to recapture the visible results without reusing raw screenshots. The group limits the batch. Search and type filters preserve existing selections. Use **只看已选** to verify the complete selection. Never run concurrent captures against the same cache or delete files after a failed write.
+1. **Capture & Crop** — New models and models missing a published avatar or thumbnail are checked by default and listed first. A question mark replaces a missing avatar. Choose **New or missing** under **All groups** to reset the queue to those models. Check avatars individually or select all filtered results to recapture models without reusing raw screenshots. Manual picks stay in the queue across group, type and search filters. Click a queued model to remove it. Use **只看已选** to review the full batch. Never run concurrent captures against the same cache or delete files after a failed write.
 2. **Review** — Check the crop, focus and `coverScale`. Confirm low-confidence crops and rerun failures. Save drafts before leaving.
 3. **Generate** — Verify the batch and let publishing finish. Commit the model indexes, `src/data/model-icons.json`, `public/model-icons/` and relevant changes to `scripts/model-icon-overrides.json`.
 

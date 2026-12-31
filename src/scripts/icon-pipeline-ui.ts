@@ -173,6 +173,19 @@ export function mountIconPipelinePage() {
   setWorkspace(location.hash === '#resources');
 
   const picker = mountCapturePicker(changeScope);
+  const captureProgress = $<HTMLElement>('ip-capture-progress')!;
+  const panels = Array.from(root.querySelectorAll<HTMLButtonElement>('#ip-picker button[aria-controls]'), button => ({
+    button, panel: $<HTMLElement>(button.getAttribute('aria-controls')!)!,
+  }));
+  function showPanel(id: string | null) {
+    for (const { button, panel } of panels) {
+      panel.hidden = panel.id !== id;
+      button.setAttribute('aria-expanded', String(!panel.hidden));
+    }
+  }
+  for (const { button, panel } of panels) {
+    button.addEventListener('click', () => showPanel(panel.hidden ? panel.id : null));
+  }
   const assetsWarning = $<HTMLElement>('ip-assets-warning')!;
   const captureResults = $<HTMLElement>('ip-capture-results')!;
   const s1Fill = $<HTMLElement>('ip-s1-fill');
@@ -948,7 +961,7 @@ export function mountIconPipelinePage() {
 
   function actionLabel(button: HTMLButtonElement, label: string, title: string) {
     const text = button.querySelector('span')!;
-    if (text.textContent === label) return;
+    if (text.textContent === label && button.title === title) return;
     text.textContent = label;
     button.title = title;
     button.setAttribute('aria-label', title);
@@ -985,14 +998,24 @@ export function mountIconPipelinePage() {
     const recheck = !selected;
     assetsWarning.hidden = !selected || data.assetsExists;
     captureResults.hidden = !items.length;
+    captureProgress.hidden = !(preparing || (failed && job.task !== 'finalize') || data.batchError || ready);
     if (capResumeEl?.parentElement) capResumeEl.parentElement.hidden = manual;
     if (capRunBtn) {
       capRunBtn.disabled = busy || !!dirty || planState === 'loading' || (!recheck && !data.assetsExists);
       capRunBtn.toggleAttribute('data-recheck', recheck);
-      if (recheck) actionLabel(capRunBtn, 'RECHECK', '重新检查缺失的图标');
-      else actionLabel(capRunBtn, manual ? '重拍 ' + selected + ' 项' : '处理 ' + selected + ' 项', '开始截图并自动裁剪');
+      if (recheck) actionLabel(capRunBtn, 'RECHECK', 'Recheck for new models and missing icons');
+      else {
+        const action = manual ? 'Retake screenshots without reusing originals' : 'Capture and auto-crop';
+        const models = selected === 1 ? '1 model' : selected + ' models';
+        actionLabel(capRunBtn, manual ? 'RETAKE' : 'CAPTURE', data.assetsExists
+          ? action + ' · ' + models
+          : action + ' · Add local model files to assets/ first');
+      }
     }
-    if (capKillBtn) capKillBtn.disabled = !preparing;
+    if (capKillBtn) {
+      capKillBtn.hidden = !preparing;
+      capKillBtn.disabled = !preparing || pendingRequest;
+    }
     capRunBtn?.setAttribute('aria-busy', String(preparing));
     s4FinalizeBtn?.setAttribute('aria-busy', String(running && job.task === 'finalize'));
     if (preparing) {
@@ -1138,7 +1161,7 @@ export function mountIconPipelinePage() {
         if (errors) showToast(`${errors} 项处理失败，请查看运行日志`, true);
         else showToast(job.task === 'finalize' ? '正式图标已生成' : '截图与裁剪已完成');
       } else if (job.status === 'error') {
-        if (job.task !== 'finalize') $<HTMLDetailsElement>('ip-job-log')!.open = true;
+        if (job.task !== 'finalize') showPanel('ip-job-log');
         showToast('处理失败，请查看日志', true);
       }
     }

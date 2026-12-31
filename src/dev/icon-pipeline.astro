@@ -1,4 +1,5 @@
 ---
+import '../styles/scroll-rail.css';
 import PipelineIcon from '../components/PipelineIcon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ModelGroupSelect from '../components/ModelGroupSelect.astro';
@@ -34,8 +35,8 @@ import IconCapturePicker from './IconCapturePicker.astro';
     </header>
 
     <nav class="ip-views font-mono" aria-label="工作区">
-      <button type="button" aria-pressed="true" aria-controls="ip-workflow" id="ip-show-workflow">图标处理 <span>// PIPELINE</span></button>
-      <button type="button" aria-pressed="false" aria-controls="ip-resources" id="ip-show-resources">资源比对 <span>// COMPARE</span></button>
+      <button type="button" aria-pressed="true" aria-controls="ip-workflow" id="ip-show-workflow" title="图标处理">PIPELINE</button>
+      <button type="button" aria-pressed="false" aria-controls="ip-resources" id="ip-show-resources" title="资源比对">COMPARE</button>
     </nav>
 
     <div id="ip-workflow" class="ip-vertical-pipeline">
@@ -45,14 +46,14 @@ import IconCapturePicker from './IconCapturePicker.astro';
           <h2 class="ip-step-title-wrap">
             <span class="ip-step-index font-mono">01</span>
             <span>
-              <span class="en-sub">STEP 01 // CAPTURE &amp; CROP</span>
-              <span class="ip-step-title">截图、自动裁剪与分级</span>
+              <span class="en-sub"><span class="ip-step-prefix">STEP 01 // </span>CAPTURE &amp; CROP</span>
+              <span class="ip-step-title" title="截图后自动裁剪并按置信度分级">截图与裁剪</span>
             </span>
           </h2>
           <span id="ip-s1-state" class="ip-step-state font-mono" data-state="ready">READY</span>
         </summary>
 
-        <div class="ip-progress-block font-mono">
+        <div id="ip-capture-progress" class="ip-progress-block font-mono" hidden>
           <div class="ip-progress-head">
             <span id="ip-s1-meta">准备就绪</span>
             <strong id="ip-s1-pct">0%</strong>
@@ -62,74 +63,77 @@ import IconCapturePicker from './IconCapturePicker.astro';
           </div>
         </div>
 
-        <IconCapturePicker />
-        <div class="ip-step-body">
-          <div class="ip-step-ctrl-col">
-            <div class="ip-batch-note" id="ip-assets-warning" hidden>本地缺少模型资源，请先将模型放入 assets 目录。</div>
-            <details class="ip-advanced">
-              <summary>高级设置</summary>
-              <div class="ip-form-grid ip-form-2 font-mono">
-                <label class="ip-field">
-                  <span title="高置信度阈值">HIGH</span>
-                  <input id="ip-high-thresh" type="number" min="0.1" max="1" step="0.02" value="0.78" />
-                </label>
-                <label class="ip-field">
-                  <span title="中等置信度阈值">MED</span>
-                  <input id="ip-med-thresh" type="number" min="0.05" max="0.95" step="0.02" value="0.48" />
-                </label>
-              </div>
-              <label class="ip-check">
-                <input type="checkbox" id="ip-capture-resume" checked />
-                <span>按模型类型和 ID 复用原始截图</span>
+        <IconCapturePicker>
+          <Fragment slot="tools">
+            <button type="button" aria-label="高级设置" aria-controls="ip-advanced" aria-expanded="false"><PipelineIcon name="settings" /></button>
+            <button type="button" aria-label="运行日志" aria-controls="ip-job-log" aria-expanded="false"><PipelineIcon name="log" /></button>
+          </Fragment>
+          <Fragment slot="panels">
+            <div id="ip-advanced" class="ip-advanced font-mono" hidden>
+              <label class="ip-field" title="高置信度阈值">
+                <span>HIGH</span>
+                <input id="ip-high-thresh" type="number" min="0.1" max="1" step="0.02" value="0.78" />
               </label>
-            </details>
-            <div class="ip-btn-row font-mono">
-              <button type="button" id="ip-run-capture" class="btn ip-btn-accent ip-action" aria-label="开始截图并自动裁剪" title="开始截图并自动裁剪" disabled><PipelineIcon name="run" /><PipelineIcon name="reset" /><PipelineIcon name="busy" /><span>RUN</span></button>
-              <button type="button" id="ip-kill-s1" class="btn ip-icon-only ip-action" aria-label="停止当前任务" title="停止当前任务" disabled><PipelineIcon name="stop" /></button>
+              <label class="ip-field" title="中等置信度阈值">
+                <span>MED</span>
+                <input id="ip-med-thresh" type="number" min="0.05" max="0.95" step="0.02" value="0.48" />
+              </label>
+              <label class="ip-check" title="按模型类型和 ID 复用原始截图">
+                <input type="checkbox" id="ip-capture-resume" checked />
+                <span>复用原始截图</span>
+              </label>
+            </div>
+            <div id="ip-job-log" hidden>
+              <pre id="ip-s1-log" class="ip-log-box font-mono">等待开始处理</pre>
+            </div>
+          </Fragment>
+          <Fragment slot="run">
+            <span id="ip-assets-warning" title="本地缺少模型资源，请先将模型放入 assets 目录。" role="img" aria-label="本地缺少模型资源，请先将模型放入 assets 目录。" hidden><PipelineIcon name="warning" /></span>
+            <button type="button" id="ip-run-capture" class="btn ip-btn-accent ip-action" aria-label="Capture and auto-crop" disabled><PipelineIcon name="camera" /><PipelineIcon name="reset" /><PipelineIcon name="busy" /><span>CAPTURE</span></button>
+            <button type="button" id="ip-kill-s1" class="btn ip-icon-only ip-action" aria-label="停止当前任务" title="停止当前任务" hidden disabled><PipelineIcon name="stop" /></button>
+          </Fragment>
+        </IconCapturePicker>
+        <div class="ip-step-preview-col" id="ip-capture-results" hidden>
+          <div class="ip-preview-bar font-mono">
+            <div class="ip-mini-filters">
+              <button type="button" id="ip-view-crops" class="ip-btn ip-icon-only active ip-action" aria-label="查看自动裁剪结果" title="查看自动裁剪结果" aria-pressed="true"><PipelineIcon name="crop" /></button>
+              <button type="button" id="ip-view-captures" class="ip-btn ip-icon-only ip-action" aria-label="查看原始截图" title="查看原始截图" aria-pressed="false"><PipelineIcon name="image" /></button>
+            </div>
+            <div class="ip-summary-row font-mono">
+              <span>TOTAL <strong id="ip-sum-total">0</strong></span>
+              <span class="is-ok">HIGH <strong id="ip-sum-high">0</strong></span>
+              <span class="is-med">MED <strong id="ip-sum-med">0</strong></span>
+              <span class="is-low">LOW <strong id="ip-sum-low">0</strong></span>
+              <span class="is-ovr">OVR <strong id="ip-sum-ovr">0</strong></span>
             </div>
           </div>
-          <div class="ip-step-preview-col" id="ip-capture-results" hidden>
-            <div class="ip-preview-bar font-mono">
-              <div class="ip-mini-filters">
-                <button type="button" id="ip-view-crops" class="ip-btn ip-icon-only active ip-action" aria-label="查看自动裁剪结果" title="查看自动裁剪结果" aria-pressed="true"><PipelineIcon name="crop" /></button>
-                <button type="button" id="ip-view-captures" class="ip-btn ip-icon-only ip-action" aria-label="查看原始截图" title="查看原始截图" aria-pressed="false"><PipelineIcon name="image" /></button>
-              </div>
-              <div class="ip-summary-row font-mono">
-                <span>TOTAL <strong id="ip-sum-total">0</strong></span>
-                <span class="is-ok">HIGH <strong id="ip-sum-high">0</strong></span>
-                <span class="is-med">MED <strong id="ip-sum-med">0</strong></span>
-                <span class="is-low">LOW <strong id="ip-sum-low">0</strong></span>
-                <span class="is-ovr">OVR <strong id="ip-sum-ovr">0</strong></span>
-              </div>
+          <div id="ip-preview-crops">
+            <div id="ip-s2-filter" class="ip-mini-filters font-mono">
+              <button type="button" class="ip-btn active" data-s2f="all">ALL</button>
+              <button type="button" class="ip-btn" data-s2f="auto">HIGH</button>
+              <button type="button" class="ip-btn" data-s2f="spot-check">MED</button>
+              <button type="button" class="ip-btn" data-s2f="manual-queue">LOW</button>
+              <button type="button" class="ip-btn" data-s2f="override">OVR</button>
             </div>
-            <div id="ip-preview-crops">
-              <div id="ip-s2-filter" class="ip-mini-filters font-mono">
-                <button type="button" class="ip-btn active" data-s2f="all">ALL</button>
-                <button type="button" class="ip-btn" data-s2f="auto">HIGH</button>
-                <button type="button" class="ip-btn" data-s2f="spot-check">MED</button>
-                <button type="button" class="ip-btn" data-s2f="manual-queue">LOW</button>
-                <button type="button" class="ip-btn" data-s2f="override">OVR</button>
-              </div>
+            <wd-scroll data-label="自动裁剪结果">
               <div id="ip-s2-preview-grid" class="ip-s2-preview-grid"></div>
-            </div>
-            <div id="ip-preview-captures" hidden>
-              <div class="ip-preview-bar font-mono">
-                <span id="ip-s1-preview-stat">暂无截图结果</span>
-                <div id="ip-s1-filter" class="ip-mini-filters">
-                  <button type="button" class="ip-btn active" data-s1f="all">ALL</button>
-                  <button type="button" class="ip-btn" data-s1f="live2d">LIVE2D</button>
-                  <button type="button" class="ip-btn" data-s1f="spine">SPINE</button>
-                  <button type="button" class="ip-btn" data-s1f="error">ERR</button>
-                </div>
+            </wd-scroll>
+          </div>
+          <div id="ip-preview-captures" hidden>
+            <div class="ip-preview-bar font-mono">
+              <span id="ip-s1-preview-stat">暂无截图结果</span>
+              <div id="ip-s1-filter" class="ip-mini-filters">
+                <button type="button" class="ip-btn active" data-s1f="all">ALL</button>
+                <button type="button" class="ip-btn" data-s1f="live2d">LIVE2D</button>
+                <button type="button" class="ip-btn" data-s1f="spine">SPINE</button>
+                <button type="button" class="ip-btn" data-s1f="error">ERR</button>
               </div>
-              <div id="ip-s1-preview-grid" class="ip-s1-preview-grid"></div>
             </div>
+            <wd-scroll data-label="原始截图">
+              <div id="ip-s1-preview-grid" class="ip-s1-preview-grid"></div>
+            </wd-scroll>
           </div>
         </div>
-        <details id="ip-job-log" class="ip-log font-mono">
-          <summary title="查看截图与裁剪日志">RUN LOG</summary>
-          <pre id="ip-s1-log" class="ip-log-box font-mono">等待开始处理</pre>
-        </details>
       </details>
 
       <div class="ip-connector font-mono">▼ NEXT // STEP 02</div>
@@ -171,7 +175,7 @@ import IconCapturePicker from './IconCapturePicker.astro';
             <button type="button" class="ip-btn" data-f="spine">SPINE</button>
           </div>
           <div class="ip-wb-tools">
-            <input id="ip-search" type="search" class="ip-search font-mono" placeholder="SEARCH NAME / KEY..." />
+            <input id="ip-search" type="search" class="ip-search font-mono" aria-label="Search by name or key" placeholder="Name or key" />
             <button type="button" id="ip-toggle-view" class="ip-view-btn cut-frame font-mono" aria-label="切换到网格视图" title="切换到网格视图">
               <svg id="ip-toggle-view-icon" class="ip-ico" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <rect x="2" y="2" width="5" height="5" stroke="currentColor" stroke-width="1.4" />
@@ -188,7 +192,9 @@ import IconCapturePicker from './IconCapturePicker.astro';
             <div class="ip-queue-head font-mono">
               <span id="ip-queue-stat">0 / 0</span>
             </div>
-            <div id="ip-queue-list" class="ip-queue-list"></div>
+            <wd-scroll data-label="校准队列">
+              <div id="ip-queue-list" class="ip-queue-list"></div>
+            </wd-scroll>
           </aside>
 
           <div class="ip-wb-main">
@@ -323,9 +329,11 @@ import IconCapturePicker from './IconCapturePicker.astro';
             <div class="ip-preview-bar font-mono">
               <ModelGroupSelect id="ip-s4-group" />
               <span id="ip-s4-preview-stat" role="status">正式图标效果预览</span>
-              <input id="ip-s4-search" type="search" class="ip-search font-mono" aria-label="搜索预览模型" placeholder="FILTER INDEX / FILE..." />
+              <input id="ip-s4-search" type="search" class="ip-search font-mono" aria-label="Filter previews by index or file" placeholder="Index or file" />
             </div>
-            <div id="ip-s4-preview-grid" class="ip-s4-preview-grid"></div>
+            <wd-scroll data-label="正式图标预览">
+              <div id="ip-s4-preview-grid" class="ip-s4-preview-grid"></div>
+            </wd-scroll>
           </div>
         </div>
         <pre id="ip-s4-log" class="ip-log-box font-mono">等待生成正式图标</pre>
@@ -357,7 +365,7 @@ import IconCapturePicker from './IconCapturePicker.astro';
       <div id="ip-s5-results" hidden>
         <div class="ip-s5-toolbar font-mono">
           <span id="ip-s5-summary"></span>
-          <label><input type="checkbox" id="ip-s5-pending" checked />只看差异和未验证项</label>
+          <label><input type="checkbox" id="ip-s5-pending" checked />Hide matches</label>
         </div>
         <div class="ip-s5-table">
           <table aria-label="模型文件比对结果">
@@ -375,7 +383,10 @@ import IconCapturePicker from './IconCapturePicker.astro';
             <div class="en-sub">R2 // STANDARD</div>
             <h3 id="ip-quota-title" class="ip-step-title">账户免费额度</h3>
           </div>
-          <span id="ip-quota-time" class="font-mono"></span>
+          <span id="ip-quota-period" class="ip-quota-info" tabindex="0" aria-describedby="ip-quota-snapshot" hidden>
+            <span id="ip-quota-time" class="font-mono"></span>
+            <span id="ip-quota-snapshot" role="tooltip"></span>
+          </span>
           <button id="ip-quota-refresh" type="button" class="btn ip-action" aria-label="刷新 R2 用量">
             <PipelineIcon name="reset" /><PipelineIcon name="busy" /><span>REFRESH</span>
           </button>
@@ -386,16 +397,20 @@ import IconCapturePicker from './IconCapturePicker.astro';
             ['classA', 'A 类操作', 'CLASS A OPERATIONS', '1M'],
             ['classB', 'B 类操作', 'CLASS B OPERATIONS', '10M'],
           ].map(([key, title, label, limit]) => (
-            <div class="ip-quota-item" data-metric={key}>
+            <div class="ip-quota-item ip-quota-info" data-metric={key} tabindex="0"
+              role="group" aria-label={title} aria-describedby={`ip-quota-${key}-hint`}>
               <div class="ip-quota-label"><strong>{title}</strong><span class="font-mono">{label}</span></div>
               <div class="ip-quota-values font-mono">
                 <span><b data-used>—</b>{key === 'storage' ? ' / ' : '/'}{limit}</span><strong data-percent>—</strong>
               </div>
               <div class="ip-progress-track" role="progressbar" aria-label={title} aria-valuetext="暂无数据">
                 <div class="ip-progress-fill"></div>
-                {key === 'storage' && <span class="ip-quota-mark" title="95% 警戒线 · 9.5 GB" aria-hidden="true"></span>}
+                {key === 'storage' && <span class="ip-quota-mark" aria-hidden="true"></span>}
               </div>
-              <span data-remaining>{key === 'storage' ? '95% 警戒线 · 9.5 GB' : '本期剩余 —'}</span>
+              <span id={`ip-quota-${key}-hint`} role="tooltip">
+                <span data-remaining>{key === 'storage' ? '95% 警戒线 · 9.5 GB' : '暂无用量数据'}</span>
+                <span data-exact></span>
+              </span>
             </div>
           ))}
           <div class="ip-quota-item" data-metric="unknown">
@@ -410,6 +425,7 @@ import IconCapturePicker from './IconCapturePicker.astro';
 </BaseLayout>
 
 <script>
+  import '../components/ScrollRail';
   import { mountIconPipelinePage, unmountIconPipelinePage } from '../scripts/icon-pipeline-ui';
 
   mountIconPipelinePage();
@@ -481,17 +497,16 @@ import IconCapturePicker from './IconCapturePicker.astro';
     font-size: 13px;
     font-weight: 600;
   }
-  .ip-views button span { font-size: 10px; letter-spacing: .1em; margin-left: 5px; }
   .ip-views button[aria-pressed=true] { border-bottom-color: var(--accent); color: var(--text); background-color: var(--accent-soft); }
   .ip-views button:hover { background-color: var(--text); color: var(--bg-card); }
-  .ip-batch-note, .ip-log summary, .ip-advanced summary { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
-  .ip-log summary { cursor: pointer; width: fit-content; }
-  .ip-advanced summary { cursor: pointer; padding-block: 3px; }
-  .ip-advanced summary:is(:hover, :focus-visible) { color: var(--accent-text); }
-  .ip-advanced > :not(summary) { margin-top: 8px; }
+  .ip-advanced, #ip-job-log { margin-top: 10px; }
+  .ip-advanced { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
+  .ip-advanced .ip-field { flex-direction: row; align-items: center; }
+  .ip-advanced .ip-field input { width: 76px; }
+  #ip-assets-warning { display: flex; color: var(--accent-text); cursor: help; }
   #ip-preview-crops .ip-mini-filters { margin-bottom: 10px; }
   .ip-step { scroll-margin-top: 84px; }
-  @media (max-width: 570px) { .ip-views button span { display: none; } }
+  @media (max-width: 570px) { .ip-step-prefix { display: none; } }
 
   /* Vertical pipeline layout */
   .ip-vertical-pipeline {
@@ -614,7 +629,27 @@ import IconCapturePicker from './IconCapturePicker.astro';
     background-image: repeating-linear-gradient(-45deg, var(--line-hover) 0 1px, transparent 1px 3px);
   }
   .ip-quota [data-reached] { border-left: 3px solid var(--accent); padding-left: 11px; background-color: var(--bg-code); }
-  .ip-quota [data-reached] [data-remaining] { font-weight: 700; color: var(--text); }
+  .ip-quota-info { position: relative; cursor: help; }
+  .ip-quota-info:focus-visible { outline: 2px solid var(--accent-line); outline-offset: -2px; }
+  .ip-quota-info [role=tooltip] {
+    position: absolute;
+    left: 6px;
+    bottom: calc(100% - 4px);
+    z-index: 2;
+    width: max-content;
+    max-width: calc(100% - 12px);
+    padding: 6px 9px;
+    background-color: var(--text);
+    color: var(--bg-card);
+    pointer-events: none;
+    visibility: hidden;
+  }
+  .ip-quota-info:is(:hover, :focus-visible) [role=tooltip] { visibility: visible; }
+  @media (hover: none) {
+    .ip-quota-info:focus [role=tooltip] { visibility: visible; }
+  }
+  .ip-quota-info [data-exact] { display: block; font-size: 11px; }
+  #ip-quota-snapshot { bottom: auto; top: calc(100% + 4px); left: 0; max-width: 100%; white-space: pre-line; }
   #ip-quota-status { overflow-wrap: anywhere; }
   #ip-quota-time { font-size: 11px; }
   @container (max-width: 900px) {
@@ -622,8 +657,7 @@ import IconCapturePicker from './IconCapturePicker.astro';
   }
   @container (max-width: 460px) {
     .ip-quota-grid { grid-template-columns: 1fr; }
-    #ip-quota-time { order: 1; flex-basis: 100%; }
-    #ip-quota-time:empty { display: none; }
+    #ip-quota-period { order: 1; flex-basis: 100%; }
   }
 
   .ip-step.is-locked {
@@ -815,7 +849,6 @@ import IconCapturePicker from './IconCapturePicker.astro';
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 8px;
     max-height: 260px;
-    overflow-y: auto;
   }
 
   :global(.ip-mini-card) {
@@ -871,13 +904,13 @@ import IconCapturePicker from './IconCapturePicker.astro';
   /* Automatic crop preview cards (aligned with Gallery 132x164 Poster Card + Avatar) */
   .ip-s2-preview-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr));
     gap: 8px;
     max-height: 360px;
-    overflow-y: auto;
   }
 
   :global(.ip-s2-card) {
+    min-width: 0;
     border: 1px solid var(--line);
     background-color: var(--bg-card);
     padding: 8px;
@@ -910,7 +943,7 @@ import IconCapturePicker from './IconCapturePicker.astro';
 
   :global(.ip-s2-imgs) {
     display: grid;
-    grid-template-columns: 132px 1fr;
+    grid-template-columns: 132px minmax(0, 1fr);
     gap: 8px;
     align-items: start;
   }
@@ -935,7 +968,6 @@ import IconCapturePicker from './IconCapturePicker.astro';
     grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
     gap: 8px;
     max-height: 360px;
-    overflow-y: auto;
   }
 
   .ip-s4-preview-grid :global(.ip-s4-card) {
@@ -1043,16 +1075,6 @@ import IconCapturePicker from './IconCapturePicker.astro';
   }
 
   /* Form controls & shared UI */
-  .ip-form-grid {
-    display: grid;
-    gap: 8px;
-    font-size: 12px;
-  }
-
-  .ip-form-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .ip-field {
     display: flex;
     flex-direction: column;
@@ -1099,7 +1121,7 @@ import IconCapturePicker from './IconCapturePicker.astro';
   .ip-action :global([data-symbol=busy]),
   .ip-action[aria-busy=true] :global(svg:not([data-symbol=busy])),
   #ip-run-capture:not([data-recheck]) :global([data-symbol=reset]),
-  #ip-run-capture[data-recheck] :global([data-symbol=run]),
+  #ip-run-capture[data-recheck] :global([data-symbol=camera]),
   #ip-save-ovr-btn:not([data-next]) :global([data-symbol=next]) { display: none; }
   .ip-action[aria-busy=true] :global([data-symbol=busy]) { display: block; }
   .ip-action[aria-busy=true] { opacity: 1; cursor: progress; }
@@ -1377,7 +1399,6 @@ import IconCapturePicker from './IconCapturePicker.astro';
   }
 
   .ip-queue-list {
-    overflow-y: auto;
     padding: 6px;
     display: flex;
     flex-direction: column;

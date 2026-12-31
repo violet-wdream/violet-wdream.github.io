@@ -1,4 +1,4 @@
-# 女武神契约（OmniHeroes）
+# 女武神契约（Omniheroes）
 
 - 模型类型
   - [ ] Live2D

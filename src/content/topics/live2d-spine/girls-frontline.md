@@ -1,4 +1,4 @@
-# 少女前线1（Girls' Frontline）
+# 少女前线（Girls' Frontline）
 
 - 模型类型
   - [x] Live2D

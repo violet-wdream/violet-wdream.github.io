@@ -1,4 +1,4 @@
-# 绯色回响（Echocalypse: The Scarlet Covenant / 绯红神约）
+# 绯色回响（Echocalypse: The Scarlet Covenant / 绯红的神约）
 
 - 模型类型
   - [ ] Live2D

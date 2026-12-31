@@ -1,4 +1,5 @@
 ---
+import '../styles/scroll-rail.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import '../styles/model-catalog.css';
 import ModelGroupSelect from '../components/ModelGroupSelect.astro';
@@ -113,7 +114,7 @@ const spine = spineModels.map(({ atlas, atlasPages, skel, json, background }) =>
           </div>
         </div>
 
-        <div class="gal-seg-group gal-seg-2" role="tablist" aria-label="模型引擎分组">
+        <div class="gal-seg-group gal-seg-2" role="tablist" aria-label="Model engine">
           <button
             type="button"
             class="gal-seg-btn font-mono is-active"
@@ -139,11 +140,14 @@ const spine = spineModels.map(({ atlas, atlasPages, skel, json, background }) =>
           type="search"
           id="gal-search"
           class="gal-search font-mono"
-          placeholder="搜索名称 / ID / 版本..."
+          aria-label="Search models by name, ID, version or group"
+          placeholder="Name, ID or version"
           autocomplete="off"
         />
 
-        <div id="gal-list" class="gal-list" role="listbox" aria-label="模型列表"></div>
+        <wd-scroll>
+          <div id="gal-list" class="gal-list" role="listbox" aria-label="模型列表"></div>
+        </wd-scroll>
       </aside>
 
       <!-- 中央：主舞台 -->
@@ -234,7 +238,9 @@ const spine = spineModels.map(({ atlas, atlasPages, skel, json, background }) =>
             </span>
             <button type="button" id="gal-motion-random" class="gal-ctrl-btn font-mono">RANDOM</button>
           </div>
-          <div id="gal-motion-list" class="gal-list" role="listbox" aria-label="动作与表情列表"></div>
+          <wd-scroll>
+            <div id="gal-motion-list" class="gal-list" role="listbox" aria-label="动作与表情列表"></div>
+          </wd-scroll>
         </div>
 
         <div id="gal-pane-settings" class="gal-inspector-pane" hidden>
@@ -243,110 +249,112 @@ const spine = spineModels.map(({ atlas, atlasPages, skel, json, background }) =>
             <button type="button" id="gal-settings-reset" class="gal-ctrl-btn font-mono">DEFAULT</button>
           </div>
 
-          <div class="gal-settings-body">
-            <div class="gal-setting-row" data-cfg-scope="live2d">
-              <span class="gal-setting-label font-mono"><span>PRESET</span><span class="gal-setting-zh">画质预设</span></span>
-              <div class="gal-seg-group gal-seg-3">
-                <button type="button" class="gal-seg-btn font-mono" data-gal-preset="eco">ECO</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-preset="balanced">BALANCED</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-preset="high">HIGH</button>
+          <wd-scroll data-label="渲染设置">
+            <div id="gal-settings-body" class="gal-settings-body">
+              <div class="gal-setting-row" data-cfg-scope="live2d">
+                <span class="gal-setting-label font-mono"><span>PRESET</span><span class="gal-setting-zh">画质预设</span></span>
+                <div class="gal-seg-group gal-seg-3">
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-preset="eco">ECO</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-preset="balanced">BALANCED</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-preset="high">HIGH</button>
+                </div>
               </div>
-            </div>
 
-            <div class="gal-setting-row" data-cfg-scope="live2d">
-              <span class="gal-setting-label font-mono"><span>MOUSE FOLLOW</span><span class="gal-setting-zh">鼠标跟随</span></span>
-              <div class="gal-seg-group gal-seg-2">
-                <button type="button" class="gal-seg-btn font-mono" data-gal-follow="0">OFF</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-follow="1">ON</button>
+              <div class="gal-setting-row" data-cfg-scope="live2d">
+                <span class="gal-setting-label font-mono"><span>MOUSE FOLLOW</span><span class="gal-setting-zh">鼠标跟随</span></span>
+                <div class="gal-seg-group gal-seg-2">
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-follow="0">OFF</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-follow="1">ON</button>
+                </div>
               </div>
-            </div>
 
-            <div class="gal-setting-row" data-cfg-scope="live2d">
-              <span class="gal-setting-label font-mono"><span>HIT AREA</span><span class="gal-setting-zh">点击区域</span></span>
-              <div class="gal-seg-group gal-seg-2">
-                <button type="button" class="gal-seg-btn font-mono" data-gal-hitarea="0">OFF</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-hitarea="1">ON</button>
+              <div class="gal-setting-row" data-cfg-scope="live2d">
+                <span class="gal-setting-label font-mono"><span>HIT AREA</span><span class="gal-setting-zh">点击区域</span></span>
+                <div class="gal-seg-group gal-seg-2">
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-hitarea="0">OFF</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-hitarea="1">ON</button>
+                </div>
               </div>
-            </div>
 
-            <div class="gal-setting-row" data-cfg-scope="live2d">
-              <span class="gal-setting-label font-mono"><span>TEXTURE LOD</span><span class="gal-setting-zh">贴图压缩</span></span>
-              <div class="gal-seg-group gal-seg-3">
-                <button type="button" class="gal-seg-btn font-mono" data-gal-lod="quarter">1/4</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-lod="half">1/2</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-lod="full">FULL</button>
+              <div class="gal-setting-row" data-cfg-scope="live2d">
+                <span class="gal-setting-label font-mono"><span>TEXTURE LOD</span><span class="gal-setting-zh">贴图压缩</span></span>
+                <div class="gal-seg-group gal-seg-3">
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-lod="quarter">1/4</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-lod="half">1/2</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-lod="full">FULL</button>
+                </div>
               </div>
-            </div>
 
-            <div class="gal-setting-row" data-cfg-scope="live2d">
-              <span class="gal-setting-label font-mono"><span>ANISOTROPY</span><span class="gal-setting-zh">各向异性过滤</span></span>
-              <div class="gal-seg-group gal-seg-3">
-                <button type="button" class="gal-seg-btn font-mono" data-gal-aniso="1">OFF</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-aniso="2">2X</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-aniso="4">4X</button>
+              <div class="gal-setting-row" data-cfg-scope="live2d">
+                <span class="gal-setting-label font-mono"><span>ANISOTROPY</span><span class="gal-setting-zh">各向异性过滤</span></span>
+                <div class="gal-seg-group gal-seg-3">
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-aniso="1">OFF</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-aniso="2">2X</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-aniso="4">4X</button>
+                </div>
               </div>
-            </div>
 
-            <div class="gal-setting-row" data-cfg-scope="spine" hidden>
-              <span class="gal-setting-label font-mono"><span>SPEED</span><span class="gal-setting-zh">播放倍速</span></span>
-              <div class="gal-seg-group gal-seg-4">
-                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-speed="0.5">0.5x</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-speed="1">1.0x</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-speed="1.5">1.5x</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-speed="2">2.0x</button>
+              <div class="gal-setting-row" data-cfg-scope="spine" hidden>
+                <span class="gal-setting-label font-mono"><span>SPEED</span><span class="gal-setting-zh">播放倍速</span></span>
+                <div class="gal-seg-group gal-seg-4">
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-spine-speed="0.5">0.5x</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-spine-speed="1">1.0x</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-spine-speed="1.5">1.5x</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-spine-speed="2">2.0x</button>
+                </div>
               </div>
-            </div>
 
-            <div class="gal-setting-row" data-cfg-scope="spine" hidden>
-              <span class="gal-setting-label font-mono"><span>LOOP</span><span class="gal-setting-zh">循环播放</span></span>
-              <div class="gal-seg-group gal-seg-2">
-                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-loop="0">OFF</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-loop="1">ON</button>
+              <div class="gal-setting-row" data-cfg-scope="spine" hidden>
+                <span class="gal-setting-label font-mono"><span>LOOP</span><span class="gal-setting-zh">循环播放</span></span>
+                <div class="gal-seg-group gal-seg-2">
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-spine-loop="0">OFF</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-spine-loop="1">ON</button>
+                </div>
               </div>
-            </div>
 
-            <div class="gal-setting-row" data-cfg-scope="spine" hidden>
-              <span class="gal-setting-label font-mono"><span>PMA</span><span class="gal-setting-zh">预乘透明</span></span>
-              <div class="gal-seg-group gal-seg-2">
-                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-pma="0">OFF</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-pma="1">ON</button>
+              <div class="gal-setting-row" data-cfg-scope="spine" hidden>
+                <span class="gal-setting-label font-mono"><span>PMA</span><span class="gal-setting-zh">预乘透明</span></span>
+                <div class="gal-seg-group gal-seg-2">
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-spine-pma="0">OFF</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-spine-pma="1">ON</button>
+                </div>
               </div>
-            </div>
 
-            <div class="gal-setting-row" data-cfg-scope="spine" hidden>
-              <span class="gal-setting-label font-mono"><span>MIX TIME</span><span class="gal-setting-zh">动作融合</span></span>
-              <div class="gal-seg-group gal-seg-3">
-                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-mix="0">0s</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-mix="0.2">0.2s</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-mix="0.4">0.4s</button>
+              <div class="gal-setting-row" data-cfg-scope="spine" hidden>
+                <span class="gal-setting-label font-mono"><span>MIX TIME</span><span class="gal-setting-zh">动作融合</span></span>
+                <div class="gal-seg-group gal-seg-3">
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-spine-mix="0">0s</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-spine-mix="0.2">0.2s</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-spine-mix="0.4">0.4s</button>
+                </div>
               </div>
-            </div>
 
-            <div class="gal-setting-row" id="gal-spine-bg-row" data-cfg-scope="spine" hidden>
-              <span class="gal-setting-label font-mono"><span>BACKGROUND</span><span class="gal-setting-zh">背景图层</span></span>
-              <div class="gal-seg-group gal-seg-2">
-                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-bg="0">OFF</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-spine-bg="1">ON</button>
+              <div class="gal-setting-row" id="gal-spine-bg-row" data-cfg-scope="spine" hidden>
+                <span class="gal-setting-label font-mono"><span>BACKGROUND</span><span class="gal-setting-zh">背景图层</span></span>
+                <div class="gal-seg-group gal-seg-2">
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-spine-bg="0">OFF</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-spine-bg="1">ON</button>
+                </div>
               </div>
-            </div>
 
-            <div class="gal-setting-row">
-              <span class="gal-setting-label font-mono"><span>RENDER SCALE</span><span class="gal-setting-zh">渲染倍率</span></span>
-              <div class="gal-seg-group gal-seg-3">
-                <button type="button" class="gal-seg-btn font-mono" data-gal-scale="1">1.0x</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-scale="1.5">1.5x</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-scale="2">2.0x</button>
+              <div class="gal-setting-row">
+                <span class="gal-setting-label font-mono"><span>RENDER SCALE</span><span class="gal-setting-zh">渲染倍率</span></span>
+                <div class="gal-seg-group gal-seg-3">
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-scale="1">1.0x</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-scale="1.5">1.5x</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-scale="2">2.0x</button>
+                </div>
               </div>
-            </div>
 
-            <div class="gal-setting-row">
-              <span class="gal-setting-label font-mono"><span>ANTIALIAS</span><span class="gal-setting-zh">边缘抗锯齿</span></span>
-              <div class="gal-seg-group gal-seg-2">
-                <button type="button" class="gal-seg-btn font-mono" data-gal-aa="0">OFF</button>
-                <button type="button" class="gal-seg-btn font-mono" data-gal-aa="1">ON</button>
+              <div class="gal-setting-row">
+                <span class="gal-setting-label font-mono"><span>ANTIALIAS</span><span class="gal-setting-zh">边缘抗锯齿</span></span>
+                <div class="gal-seg-group gal-seg-2">
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-aa="0">OFF</button>
+                  <button type="button" class="gal-seg-btn font-mono" data-gal-aa="1">ON</button>
+                </div>
               </div>
             </div>
-          </div>
+          </wd-scroll>
         </div>
       </aside>
     </div>
@@ -511,24 +519,12 @@ const spine = spineModels.map(({ atlas, atlasPages, skel, json, background }) =>
     border-color: var(--accent-line);
   }
 
+  .gal-panel wd-scroll { flex: 1; }
+
   .gal-list {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding-right: 2px;
-  }
-
-  .gal-list::-webkit-scrollbar,
-  .gal-settings-body::-webkit-scrollbar {
-    width: 5px;
-  }
-
-  .gal-list::-webkit-scrollbar-thumb,
-  .gal-settings-body::-webkit-scrollbar-thumb {
-    background: var(--line-hover);
   }
 
   :global(#gal-list .l2d-item),
@@ -628,8 +624,9 @@ const spine = spineModels.map(({ atlas, atlasPages, skel, json, background }) =>
     border-color: var(--accent-line);
   }
 
+  #gal-list { container-type: inline-size; }
+
   :global(#gal-list.is-poster) {
-    container-type: inline-size;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: 164px;
@@ -1062,13 +1059,9 @@ const spine = spineModels.map(({ atlas, atlasPages, skel, json, background }) =>
   }
 
   .gal-settings-body {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 9px;
-    padding-right: 2px;
   }
 
   .gal-setting-row {
@@ -1109,10 +1102,16 @@ const spine = spineModels.map(({ atlas, atlasPages, skel, json, background }) =>
     }
   }
 
-  @media (min-width: 861px) and (max-width: 1180px) {
+  @container (max-width: 235px) {
     :global(#gal-list:not(.is-poster) .l2d-item) {
-      column-gap: 5px;
-      padding-inline: 4px;
+      grid-template-columns: auto 38px minmax(0, 1fr) auto;
+      column-gap: 4px;
+      padding-inline: 3px;
+    }
+
+    :global(#gal-list:not(.is-poster) .l2d-item-avatar-wrap) {
+      width: 38px;
+      height: 38px;
     }
 
     :global(#gal-list:not(.is-poster) .l2d-item-sub) {
@@ -1152,6 +1151,7 @@ const spine = spineModels.map(({ atlas, atlasPages, skel, json, background }) =>
 </style>
 
 <script>
+  import '../components/ScrollRail';
   import { isGalleryRoute, L2D_STORAGE_KEYS } from '../scripts/model-route';
   import { prepareLive2D } from '../scripts/live2d-resources';
   import { navigate } from 'astro:transitions/client';
